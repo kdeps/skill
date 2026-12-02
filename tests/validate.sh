@@ -21,6 +21,15 @@ if ! command -v kdeps >/dev/null 2>&1; then
   exit 1
 fi
 
+# The skill pins one kdeps release (SKILL.md metadata.kdeps). Test with it.
+PIN=$(sed -n 's/^  kdeps: "\([^"]*\)".*/\1/p' "$ROOT/skills/kdeps/SKILL.md")
+HAVE=$(kdeps --version 2>&1 | sed -n 's/^kdeps version \([^ ]*\).*/\1/p')
+if [ -z "$PIN" ] || [ "$HAVE" != "$PIN" ]; then
+  echo "error: the skill pins kdeps ${PIN:-<missing>}, but kdeps on PATH is ${HAVE:-unknown}" >&2
+  echo "install it: V=v$PIN; curl -LsSf \"https://raw.githubusercontent.com/kdeps/kdeps/\$V/install.sh\" | sh -s -- \"\$V\"" >&2
+  exit 1
+fi
+
 validate_path() {
   local label="$1"
   local path="$2"

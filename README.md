@@ -18,6 +18,17 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 - Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`,
   `kdeps bundle`, `kdeps verify`, `kdeps submit`)
 
+## kdeps version
+
+This skill targets kdeps **v3.16.0**. Every key, command and example here is
+checked against that release. Install the same version:
+
+```bash
+V=v3.16.0
+curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
+kdeps --version   # 3.16.0
+```
+
 ## Install
 
 ```bash
@@ -66,7 +77,7 @@ tests/                      # CI only — not installed with the skill
 Requires `kdeps` on your PATH:
 
 ```bash
-./tests/validate.sh          # 81 checks: validate, manifests, registry, bundle, install
+./tests/validate.sh          # 84 checks: pinned version, validate, manifests, registry, bundle, install
 ./tests/validate.sh --run    # +9 runtime smokes (90 total, 1 skip on older kdeps)
 ./tests/npx-skills-install.sh
 ```
