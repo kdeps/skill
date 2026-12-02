@@ -59,12 +59,34 @@ The `mcp` component calls a tool of any MCP server, local (stdio) or remote
 (Streamable HTTP). A `chat` lists servers under `mcp:` to offer their tools.
 To serve a workflow as MCP tools, see `workflow-input.md` (MCP server).
 
+## OAuth2 (expiring tokens)
+
+An HTTP connection in `~/.kdeps/config.yaml` can get its token from a token
+endpoint. kdeps caches it and gets a new one when it expires:
+
+```yaml
+http_connections:
+  crm:
+    auth:
+      type: oauth2
+      tokenUrl: https://auth.example.com/oauth/token
+      clientId: "${CRM_CLIENT_ID}"
+      clientSecret: "${secret:crm_client_secret}"
+      refreshToken: "${secret:crm_refresh_token}"   # leave out: client_credentials
+      scopes: [read]
+```
+
+Use it with `component: {name: http_request, with: {url: ..., connectionName: crm}}`.
+Without `tokenUrl`, `type: oauth2` sends `token:` as is. A tool asset uses an
+`http.oauth2:` block with the same fields (templates over `.env`); after a
+401 it gets a new token and retries once. Tokens live in the process only.
+
 ## Add a connector
 
 A connector is two YAML files, no Go code:
 
 1. `assets/tools/<name>.yaml` - the `http:` block (`env:`, `method`, `url`,
-   `headers`).
+   `headers`, optional `oauth2:`).
 2. `assets/components/<name>/component.yaml` - calls the tool on the kdeps API.
 
 Give the tool a tier in `assets/policy/permission.yaml`: `T0` reads, `T1` writes.

@@ -20,13 +20,13 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 
 ## kdeps version
 
-This skill targets kdeps **v3.16.0**. Every key, command and example here is
+This skill targets kdeps **v3.17.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.16.0
+V=v3.17.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.16.0
+kdeps --version   # 3.17.0
 ```
 
 ## Install
@@ -60,7 +60,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     resources.md            # chat, agent, component inputs, apiResponse
     expressions.md          # expression functions and operators
     workflow-input.md       # deploy.input sources, listeners, run control, MCP server
-    connectors.md           # connectors, secrets vault, MCP client
+    connectors.md           # connectors, secrets vault, MCP client, OAuth2
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
   scripts/
