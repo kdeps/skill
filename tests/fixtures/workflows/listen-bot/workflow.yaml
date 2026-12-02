@@ -1,0 +1,14 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-listen-bot
+  version: "1.0.0"
+  description: Skill fixture - Telegram bot as a listener and a connector reply
+  targetActionId: reply
+
+deploy:
+  input:
+    listen:
+      - listener: telegram_updates          # token: TELEGRAM_BOT_TOKEN or vault telegram_bot_token
+        key: "{{.event.message.chat.id}}"   # one chat in order, other chats in parallel

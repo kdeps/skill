@@ -11,7 +11,8 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 - Choosing between a component, an agent, or an agency
 - Scaffolding `workflow.yaml`, `component.yaml`, and `agency.yaml`
 - Writing resources: all 22 primary actions plus `apiResponse`
-- Workflow input (`api`, `bot`, `file`), `webServer`, session, and agent mode
+- Workflow input (`api`, `file`, listeners for webhooks, schedules and chat services), run control (approve, cancel, replay), `webServer`, session, and agent mode
+- Connectors with vault secrets, MCP client and server
   (`kdeps [path]`)
 - Components, agencies, expressions, validation, and error handling
 - Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`,
@@ -47,7 +48,8 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
   references/
     resources.md            # chat, agent, component inputs, apiResponse
     expressions.md          # expression functions and operators
-    workflow-input.md       # deploy.input sources (api, bot, file)
+    workflow-input.md       # deploy.input sources, listeners, run control, MCP server
+    connectors.md           # connectors, secrets vault, MCP client
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
   scripts/

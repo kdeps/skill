@@ -1,18 +1,23 @@
 # Workflow Input Reference
 
-`deploy.input` declares how a workflow receives data. Combine sources when a
-workflow needs multiple entry points (e.g. HTTP API plus a Telegram bot).
+`deploy.input` declares how a workflow receives data. Each event starts one run.
+`input.sources` takes `api`, `file` and `interactive`. `input.listen` adds
+long-running listeners: webhooks, websockets, polled tools, schedules, files,
+named pipes and chat services (Telegram, Slack, Discord, WhatsApp).
 
 ## Sources
 
 | Source | When to use | Server/listener started? |
 |---|---|---|
 | `api` | HTTP requests (default when `apiServer` is set) | Yes, when `apiServer:` is configured |
-| `bot` | Discord, Slack, Telegram, WhatsApp | Yes for `polling`; no for `stateless` |
-| `file` | Single-shot file processing | No — runs once and exits |
+| `file` | Single-shot file processing | No - runs once and exits |
+| `interactive` | A prompt: each line is one run | No - reads stdin |
+| `listen:` (not a source) | Webhooks, chat services, schedules, polls, files | Yes - each listener runs until kdeps stops |
 
-Valid values: `api`, `bot`, `file`. Omit `deploy.input` entirely when
-`apiServer` handles HTTP and no bot or file input is needed.
+Valid `sources` values: `api`, `file`, `interactive`. There is no `bot`
+source and no `botReply` resource (removed in v3.6.0): use a listener plus a
+connector such as `telegram_post` (see `connectors.md`). Omit `deploy.input`
+entirely when `apiServer` handles HTTP and nothing else is needed.
 
 ### API (HTTP)
 
@@ -43,48 +48,6 @@ deploy:
 The workflow's `metadata.name` becomes the component name when installed or
 referenced. Inputs arrive through the caller's `with:` map and are read with
 `input('key')` inside the sub-workflow's resources.
-
-### Bot
-
-Credentials live in `~/.kdeps/config.yaml` under `bot_connections:` (never in
-`workflow.yaml`). Platform-specific blocks under `deploy.input.bot` configure
-polling intervals, guild filters, and webhook ports.
-
-**Polling** (long-running listener):
-
-```yaml
-deploy:
-  input:
-    sources: [bot]
-    bot:
-      executionType: polling   # default
-      telegram:
-        pollIntervalSeconds: 1
-      discord:
-        guildId: ""            # optional: restrict to one guild
-      slack:
-        mode: socket           # default
-      whatsApp:
-        webhookPort: 16396     # embedded webhook server for Meta Cloud API
-```
-
-**Stateless** (one-shot stdin JSON → stdout reply):
-
-```yaml
-deploy:
-  input:
-    sources: [bot]
-    bot:
-      executionType: stateless
-```
-
-```bash
-echo '{"message":"hello"}' | kdeps run workflow.yaml
-```
-
-The target resource's `apiResponse` response is the platform reply (or stdout in
-stateless mode). Bot webhook fields (`CallSid`, `From`, `SpeechResult`, …) are available
-via `get('field')` inside resources.
 
 ### File
 
@@ -129,26 +92,122 @@ kdeps run workflow.yaml --file ./document.txt
 KDEPS_FILE_PATH=./doc.txt kdeps run workflow.yaml
 ```
 
-## Combining sources
+### MCP server
+
+`apiServer.mcp` serves the workflow as MCP tools: each route that takes `POST`
+is one tool (`/v1/triage` becomes `v1_triage`). The input schema comes from
+`validations.required` and `validations.rules` of the resources on the route.
 
 ```yaml
 deploy:
   apiServer:
-    portNum: 16395
     routes:
-      - path: /api/v1/chat
+      - path: /triage
         methods: [POST]
-  input:
-    sources: [api, bot]
-    bot:
-      executionType: polling
-      telegram:
-        pollIntervalSeconds: 2
+        description: Give a support ticket a priority   # the tool description
+    mcp:
+      path: /mcp   # default; Streamable HTTP, behind the API auth token
 ```
 
-Each source activates its own runner. Resources gate themselves with
-`validations.routes` / `validations.methods` when they only apply to one entry
-point.
+A client that starts its servers itself (Claude Desktop, an IDE) runs
+`kdeps run /path/to/workflow.yaml --mcp`: JSON-RPC on stdin and stdout, no port.
+
+## Listeners (`input.listen`)
+
+Each listener runs until kdeps stops; each event starts one run. The event
+fields are the run input: `input('field')`.
+
+```yaml
+deploy:
+  input:
+    listen:
+      - id: github                     # names the listener; default listen-<index>
+        key: "{{.event.repository.full_name}}"   # same key: in order; other keys: in parallel
+        idempotency:
+          key: "{{.event.id}}"         # a repeated key gets the first result, no new run
+        webhook:
+          path: /hooks/github          # default addr :16396
+          verify:                      # a POST without a matching HMAC gets 401
+            secret: [GITHUB_WEBHOOK_SECRET, "secret:github_webhook_secret"]
+            signature: '{{trimPrefix (index .headers "X-Hub-Signature-256") "sha256="}}'
+      - id: weekly-scan
+        schedule:
+          cron: "0 9 * * 1"            # or every: 15m; input('time') is the tick
+          timezone: Europe/Amsterdam
+          event: {task: scan}
+      - id: notifications
+        poll:
+          tool: github_get             # any kdeps API tool; its reply must be JSON
+          with: {path: "notifications?since={{.cursor}}"}
+          every: 60s
+          cursor: "{{.item.updated_at}}"
+      - id: inbox
+        file: {path: /data/inbox.ndjson, framing: json}   # followed like tail -f
+```
+
+Other transports: `fifo:` (named pipe), `websocket:` (connect, identify,
+heartbeat). Templates in listener blocks use Go template syntax over `.event`,
+`.cursor`, `.item`, `.body` and `.headers` - not kdeps expressions.
+
+Per-listener queue controls:
+
+| Key | Effect |
+|---|---|
+| `key` | Events with the same key run in order; different keys in parallel |
+| `idempotency.key`, `.ttl` | A key that ran before gets that result; default ttl 24h |
+| `ttl` | An event that waits in the queue longer does not run (state `expired`) |
+| `delay` | Hold each event this long before it runs |
+| `debounce` | Per key, only the last event of a burst runs; the replaced run is `cancelled` |
+| `webhook.items` | One POST body list starts one run per item (a batch); max 1000 |
+| `webhook.wait: true` | Run first, answer the POST with the result |
+
+### Ready-made listeners and replies
+
+`listener:` names a listener asset. Reply with the service's connector:
+
+```yaml
+# workflow.yaml
+deploy:
+  input:
+    listen:
+      - listener: telegram_updates     # or slack_events, discord_gateway, whatsapp_webhook, browser_cdp
+        key: "{{.event.message.chat.id}}"
+
+# resources/reply.yaml
+actionId: reply
+name: Reply
+component:
+  name: telegram_post
+  with:
+    path: sendMessage
+    body:
+      chat_id: "{{ input('message').chat.id }}"
+      text: "{{ output('answer') }}"
+```
+
+| Listener | Token | Reply with |
+|---|---|---|
+| `telegram_updates` | `TELEGRAM_BOT_TOKEN` or vault `telegram_bot_token` | `telegram_post` |
+| `slack_events` | `SLACK_APP_TOKEN` (`xapp-`) or vault `slack_app_token` | `slack_post` |
+| `discord_gateway` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | `discord_post` |
+| `whatsapp_webhook` | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | `whatsapp_post` |
+| `browser_cdp` | none (Chrome with `--remote-debugging-port=9222`) | the `browser` component |
+
+### Run control (webhook runs)
+
+A webhook that answers `202` names the run: `{"run": "<id>"}`.
+
+| Request | Effect |
+|---|---|
+| `GET /_kdeps/runs/<id>` | State: `queued`, `running`, `waiting`, `done`, `failed`, `cancelled`, `expired` |
+| same, `Accept: text/event-stream` | One `step` event per step, then the final `state` |
+| `POST /_kdeps/runs/<id>/approve` or `/reject` | Decide a step with `approval:` (see resources.md) |
+| `POST /_kdeps/runs/<id>/cancel` | Stop a run that is not finished |
+| `POST /_kdeps/runs/<id>/replay` | New run with the same event (`replayOf` in the answer) |
+| `GET /_kdeps/batches/<id>` | The runs of a `webhook.items` batch |
+
+The POSTs need `Authorization: Bearer $KDEPS_API_AUTH_TOKEN`. kdeps keeps runs
+24h on disk; a waiting run survives a restart and a scale to zero.
 
 ## Interactive prompt (`interactive` source)
 
@@ -159,7 +218,7 @@ sets the prompt text and the session id:
 ```yaml
 deploy:
   input:
-    sources: [interactive]   # add api, bot or file to keep those running too
+    sources: [interactive]   # add api or file to keep those running too
 repl:
   prompt: "You: "            # default "> "
   sessionId: llm-chat-session

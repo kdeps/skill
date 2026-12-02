@@ -1,0 +1,12 @@
+actionId: deploy
+name: Deploy
+flow:
+  requires: [build]
+approval:
+  name: deploy-prod
+  message: "Deploy {{ input('service') }}?"
+  timeout: 2h          # no answer in time fails the run
+component:
+  name: exec
+  with:
+    command: "echo deploy {{ input('service') }}"

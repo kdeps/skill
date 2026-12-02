@@ -1,0 +1,7 @@
+actionId: answer
+name: Answer
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ input('message').text }}"

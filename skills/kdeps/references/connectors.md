@@ -1,0 +1,70 @@
+# Connectors, Secrets and MCP Reference
+
+A connector is a component for one web service. It calls a tool asset whose
+`http:` block fixes the host, the headers and the auth. A workflow step and
+the agent loop (`chat` with `loop:`) use the same tool.
+
+## Call a connector
+
+```yaml
+# resources/issues.yaml
+actionId: issues
+name: Open issues
+component:
+  name: github_get
+  with:
+    path: repos/OWNER/REPO/issues?state=open
+```
+
+The result is the parsed JSON body: `output('issues')`.
+
+| Components | Token sources (first set wins) |
+|---|---|
+| `github_get`, `github_post` | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` |
+| `slack_get`, `slack_post` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN`, vault `slack_token` |
+| `notion_get`, `notion_post`, `notion_patch` | `NOTION_TOKEN`, `NOTION_API_KEY`, vault `notion_token` |
+| `airtable_get`, `airtable_post`, `airtable_patch` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY`, vault `airtable_token` |
+| `stripe_get`, `stripe_post` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY`, vault `stripe_secret_key` |
+| `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (or vault) |
+| `telegram_get`, `telegram_post` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN`, vault `telegram_bot_token` |
+| `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` |
+| `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` |
+
+Slack reports a failure as HTTP 200 with `ok: false`: check `output('x').ok`.
+With no token, the call fails and names every source it tried. In the agent
+loop, a connector with no token is not offered to the model.
+
+## Secrets vault
+
+Never put a key in `workflow.yaml`. Store it in the age-encrypted vault:
+
+```bash
+kdeps secret set github_token   # project vault (secrets.age next to workflow.yaml)
+                                # outside a project: ~/.kdeps/secrets.age
+```
+
+| Where | Read it with |
+|---|---|
+| a resource expression | `secret('github_token')` |
+| `~/.kdeps/config.yaml` | `${secret:github_token}` (and `${NAME}` for env vars) |
+| a tool asset `env:` list | `"secret:github_token"` |
+
+The vault password comes from `KDEPS_VAULT_PASSWORD`,
+`KDEPS_VAULT_PASSWORD_FILE`, or a prompt. `deploy.runtime.env` values are
+literal: no `${...}` expansion.
+
+## MCP client
+
+The `mcp` component calls a tool of any MCP server, local (stdio) or remote
+(Streamable HTTP). A `chat` lists servers under `mcp:` to offer their tools.
+To serve a workflow as MCP tools, see `workflow-input.md` (MCP server).
+
+## Add a connector
+
+A connector is two YAML files, no Go code:
+
+1. `assets/tools/<name>.yaml` - the `http:` block (`env:`, `method`, `url`,
+   `headers`).
+2. `assets/components/<name>/component.yaml` - calls the tool on the kdeps API.
+
+Give the tool a tier in `assets/policy/permission.yaml`: `T0` reads, `T1` writes.

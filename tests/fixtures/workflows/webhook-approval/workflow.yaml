@@ -1,0 +1,18 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-webhook-approval
+  version: "1.0.0"
+  description: Skill fixture - a webhook run that waits for a person before it deploys
+  targetActionId: deploy
+
+deploy:
+  input:
+    listen:
+      - id: deploys
+        key: "{{.event.service}}"    # one service in order
+        debounce: 30s                # a burst for one service runs once
+        ttl: 1h                      # a run that waits longer in the queue expires
+        webhook:
+          path: /deploy
