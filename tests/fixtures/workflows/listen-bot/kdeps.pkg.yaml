@@ -1,0 +1,6 @@
+name: skill-test-listen-bot
+version: "1.0.0"
+type: workflow
+description: "Skill fixture - Telegram listener with a connector reply"
+license: Apache-2.0
+tags: [listen, telegram, test]

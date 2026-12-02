@@ -1,0 +1,14 @@
+actionId: build
+name: Build
+component:
+  name: exec
+  with:
+    command: "echo build {{ input('service') }}"
+flow:
+  onError:
+    action: retry
+    maxRetries: 4
+    retryDelay: 1s
+    backoff: 2        # 1s, 2s, 4s
+    maxDelay: 10s
+    jitter: true

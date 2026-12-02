@@ -3,7 +3,9 @@ name: kdeps
 description: >
   Create kdeps components, agents (workflows), and agencies. Use when the user
   wants to build a kdeps project, write workflow.yaml, component.yaml, or
-  agency.yaml, configure workflow input (api, bot, file), add resources (chat,
+  agency.yaml, configure workflow input (api, file, listeners for webhooks,
+  schedules and chat services), call connectors (GitHub, Slack, Telegram and
+  others) with vault secrets, serve a workflow as MCP tools, add resources (chat,
   agent, component calls such as http_request, sql, python, exec, web_scraper,
   web_search, file, git, and apiResponse),
   wire multi-agent pipelines, package/deploy a kdeps app, or publish to kdeps.io.
@@ -160,7 +162,7 @@ For `apiServer` auth, TLS, rate limits, and session, read
 | User wants | Create | Manifests |
 |---|---|---|
 | A reusable capability callable from any workflow (like a function library) | **Component** | `component.yaml` + `kdeps.pkg.yaml` |
-| A single app: API endpoint, pipeline, bot, file processor | **Agent** (workflow) | `workflow.yaml` + `kdeps.pkg.yaml` |
+| A single app: API endpoint, pipeline, chat bot (listener), file processor | **Agent** (workflow) | `workflow.yaml` + `kdeps.pkg.yaml` |
 | Multiple cooperating agents that delegate to each other | **Agency** | `agency.yaml` + `kdeps.pkg.yaml` + one `workflow.yaml` per agent |
 
 Rules of thumb:
@@ -225,7 +227,8 @@ Rules of thumb:
   `set('k', v)` stores a value; `input('name')` reads a component input;
   `env('VAR')` reads an environment variable. For all functions, operators,
   and iteration contexts, read `references/expressions.md`. For workflow input
-  sources (`api`, `bot`, `file`), read `references/workflow-input.md`. For
+  sources and listeners, read `references/workflow-input.md`. For connectors,
+  secrets and MCP, read `references/connectors.md`. For
   `apiServer`, auth, TLS, and `agentSettings`, read `references/workflow-settings.md`.
 
 ## Creating an agent (workflow)
@@ -339,7 +342,7 @@ kdeps bundle package .           # -> my-agent-1.0.0.kdeps
 | `chat` | response map; text at `.message.content` | `chat: { model: { name: llama3.2:1b }, context: { prompt: "..." } }` |
 | `agent` | target agent's apiResponse | `agent: { name: other-agent, params: { k: v } }` |
 | `component` | component output | `component: { name: http_request, with: { url: "https://..." } }` |
-| `apiResponse` | HTTP response (or a bot's reply) | `apiResponse: { success: true, response: { ... } }` |
+| `apiResponse` | HTTP response (or the result of a listener run) | `apiResponse: { success: true, response: { ... } }` |
 
 Shipped components called through `component:`:
 
@@ -412,15 +415,18 @@ works. Requires kdeps from 2026-06-12 or later; details and the proxy
 ### Workflow input
 
 Declare how the workflow receives data via `deploy.input`. Valid sources:
-`api`, `bot`, `file` — combine them when needed. For the full schema (bot
-platform config, file path resolution, combining sources, `agent:` REPL),
-read `references/workflow-input.md`.
+`api`, `file`, `interactive`. `deploy.input.listen` adds listeners: webhooks,
+schedules, polls, files, websockets, and chat services. There is no `bot`
+source and no `botReply` (removed in v3.6.0): a chat bot is a listener plus a
+connector reply. For the full schema, run control (approve, cancel, replay)
+and MCP serving, read `references/workflow-input.md`.
 
-| Source | Use case |
+| Input | Use case |
 |---|---|
 | `api` | HTTP requests to `apiServer` routes (default when `apiServer` is set) |
-| `bot` | Discord, Slack, Telegram, WhatsApp (`polling` or `stateless`) |
 | `file` | Single-shot: `--file`, stdin, or `KDEPS_FILE_PATH` |
+| `interactive` | A prompt: each line is one run |
+| `listen:` | `webhook`, `schedule`, `poll`, `file`, `fifo`, `websocket`, or `listener: telegram_updates` (also `slack_events`, `discord_gateway`, `whatsapp_webhook`, `browser_cdp`) |
 
 ```yaml
 # File input — runs once and exits
@@ -433,13 +439,13 @@ deploy:
 ```
 
 ```yaml
-# Stateless bot — stdin JSON in, stdout reply out
+# Telegram bot - a listener, and a step that replies with the connector
 deploy:
   input:
-    sources: [bot]
-    bot:
-      executionType: stateless
-# The target resource's apiResponse response is the reply text
+    listen:
+      - listener: telegram_updates      # token: TELEGRAM_BOT_TOKEN or vault telegram_bot_token
+        key: "{{.event.message.chat.id}}"
+# resources/reply.yaml: component: {name: telegram_post, with: {path: sendMessage, body: {...}}}
 ```
 
 ```yaml
@@ -457,8 +463,9 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/component-caller/` (parent + local component),
 `tests/fixtures/workflows/llm-repl/` (`kdeps [path]` / stdin REPL),
 `tests/fixtures/workflows/session/` (session storage),
-`tests/fixtures/workflows/control-flow/` (`items:` + `before:`), and
-`tests/fixtures/resources/botReply/`.
+`tests/fixtures/workflows/control-flow/` (`items:` + `before:`),
+`tests/fixtures/workflows/listen-bot/` (Telegram listener + reply), and
+`tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
 
 ### Built-in input component
 
@@ -710,7 +717,7 @@ Run the skill's fixture suite (requires `kdeps` on PATH):
 
 ```bash
 ./tests/validate.sh          # validate, kdeps.pkg.yaml presence, verify, bundle
-./tests/validate.sh --run    # adds HTTP, bot, file, component, and agency smokes
+./tests/validate.sh --run    # adds HTTP, file, component, and agency smokes
 ```
 
 Every fixture package root includes `kdeps.pkg.yaml` — workflows, standalone
@@ -768,6 +775,7 @@ Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
 |---|---|
 | `references/resources.md` | Full schema per resource action |
 | `references/expressions.md` | Functions, operators, Jinja2 rules |
-| `references/workflow-input.md` | `deploy.input` sources (api, bot, file) |
+| `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP server |
+| `references/connectors.md` | Connectors, secrets vault, MCP client |
 | `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings` |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |

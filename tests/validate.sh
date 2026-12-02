@@ -176,7 +176,7 @@ echo "fixtures: $FIXTURES"
 echo
 
 # --- Resources (one workflow per primary action) ---
-for action in exec httpClient python sql scraper searchWeb searchLocal embedding chat botReply file git; do
+for action in exec httpClient python sql scraper searchWeb searchLocal embedding chat file git; do
   validate_path "resource/$action" "$FIXTURES/resources/$action"
 done
 
@@ -186,6 +186,8 @@ validate_path "component/echo" "$FIXTURES/components/echo"
 # --- Workflow patterns ---
 validate_path "workflow/inline-resources" "$FIXTURES/workflows/inline-resources"
 validate_path "workflow/file-input" "$FIXTURES/workflows/file-input"
+validate_path "workflow/listen-bot" "$FIXTURES/workflows/listen-bot"
+validate_path "workflow/webhook-approval" "$FIXTURES/workflows/webhook-approval"
 validate_path "workflow/component-input" "$FIXTURES/workflows/component-input"
 validate_path "workflow/component-caller" "$FIXTURES/workflows/component-caller"
 validate_path "workflow/llm-repl" "$FIXTURES/workflows/llm-repl"
@@ -266,9 +268,6 @@ if $RUN_TESTS; then
 
   run_smoke "exec (kdeps test evals)" \
     "KDEPS_API_AUTH_TOKEN=skill-test-token kdeps test \"$FIXTURES/resources/exec\" >/dev/null 2>&1"
-
-  run_smoke "botReply (stateless)" \
-    "printf '%s\n' '{\"message\":\"test\"}' | kdeps run \"$FIXTURES/resources/botReply\" 2>/dev/null | grep -q 'Hello from skill test'"
 
   run_smoke "file-input (stdin)" \
     "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" >/dev/null 2>&1"

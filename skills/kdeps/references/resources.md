@@ -363,8 +363,9 @@ apiResponse:
     backend: file
 ```
 
-In a bot workflow (`deploy.input.sources: [bot]`), the target resource's
-`response` is the reply sent to the platform (or printed in stateless mode).
+In a listener run, the target resource's `response` is the run result
+(`GET /_kdeps/runs/<id>`). To answer a chat service, call its connector in a
+step (`telegram_post`, `slack_post`; see `connectors.md`).
 
 ## Common cross-cutting fields
 
@@ -391,8 +392,11 @@ flow:
 
   onError:
     action: continue          # continue (use fallback), retry, fail (default)
-    maxRetries: 3             # retry only
-    retryDelay: "1s"          # retry only
+    maxRetries: 3             # retry only: total attempts, the first included
+    retryDelay: "1s"          # retry only: the first wait
+    backoff: 2                # multiply the wait after each failure: 1s, 2s, 4s
+    maxDelay: "30s"           # cap for the wait that backoff grows
+    jitter: true              # random wait between half the wait and the wait
     fallback:                 # continue only: what get('id') returns on failure
       status: "error"
     expr:                     # run when an error is caught
@@ -400,6 +404,11 @@ flow:
     when:                     # apply onError only if one is true; else propagate
       - error.type == 'TIMEOUT'
       - error.message contains 'connection refused'
+approval:                   # wait for a person before the step runs
+  name: deploy-prod
+  message: "Deploy {{ input('version') }}?"
+  timeout: 2h               # default 24h; no answer fails the run
+
 validations:
   methods: [POST]           # gate by request method
   routes: [/api/v1/x]       # gate by route
@@ -421,6 +430,12 @@ after:                      # expressions after the action
   - set('summary', get('myResource'))
 
 ```
+
+`approval:` decides by `POST /_kdeps/runs/<id>/approve` or `/reject` (API
+auth token), the `approval_grant` / `approval_revoke` tools, or a connector
+message that carries the run link (`info('ID')` is the run id). A webhook run
+that waits is saved on disk and resumes after a restart, only on the same
+workflow files.
 
 Timeout defaults can be set globally via env vars: `KDEPS_CHAT_TIMEOUT`,
 `KDEPS_HTTP_TIMEOUT`, `KDEPS_PYTHON_TIMEOUT`, `KDEPS_EXEC_TIMEOUT`,

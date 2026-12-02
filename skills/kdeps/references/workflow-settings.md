@@ -119,6 +119,27 @@ Affects local `kdeps run` and Docker builds. Python packages install via `uv`.
 `env:` applies on local runs too (an already-set process variable wins), and
 becomes `ENV` directives in Docker images.
 
+## scale (scale to zero, Kubernetes)
+
+```yaml
+deploy:
+  scale:
+    min: 0          # 0 = scale to zero: the first request starts a copy; 1+ = always up
+    max: 5          # Kubernetes only
+    idle: 5m        # stop the last copy 5m after the last request
+    engine: knative # Kubernetes only: knative (default) or keda
+```
+
+With no `scale`, a workflow that one HTTP port can wake scales to zero. A
+webhook or schedule listener wakes a sleeping workflow, but keeps one copy up
+unless `min: 0` is set.
+
+## OpenTelemetry traces
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP over HTTP) and kdeps exports each run:
+a `workflow <name>` span with a `step <actionId>` span per step. Optional
+`OTEL_SERVICE_NAME` (default `kdeps`). Needs kdeps v3.16.0 or later.
+
 ### LLM backend default
 
 Chat resources run on the **file backend (llamafile)** unless configured
@@ -160,7 +181,7 @@ See `tests/fixtures/workflows/session/`.
 
 ## input and repl
 
-See `references/workflow-input.md` for `deploy.input` (api, bot, file) and
+See `references/workflow-input.md` for `deploy.input` (api, file, interactive, listeners) and
 `repl:` (stdin REPL for `kdeps [path]` / `kdeps run --interactive`).
 
 ## Per-agent config overrides
