@@ -13,18 +13,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.16.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.17.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.16.0**. Every key, command and example here is
+This skill targets kdeps **v3.17.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.16.0
+V=v3.17.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.16.0
+kdeps --version   # 3.17.0
 ```
 
 ## Install this skill
@@ -786,6 +786,6 @@ Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
 | `references/resources.md` | Full schema per resource action |
 | `references/expressions.md` | Functions, operators, Jinja2 rules |
 | `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP server |
-| `references/connectors.md` | Connectors, secrets vault, MCP client |
+| `references/connectors.md` | Connectors, secrets vault, MCP client, OAuth2 |
 | `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings` |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |
