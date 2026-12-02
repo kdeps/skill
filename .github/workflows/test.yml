@@ -12,8 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install kdeps
-        run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+      - name: Install the pinned kdeps
+        run: |
+          V="v$(sed -n 's/^  kdeps: "\([^"]*\)".*/\1/p' skills/kdeps/SKILL.md)"
+          curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
 
       - name: Add kdeps to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -29,8 +31,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install kdeps
-        run: curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh
+      - name: Install the pinned kdeps
+        run: |
+          V="v$(sed -n 's/^  kdeps: "\([^"]*\)".*/\1/p' skills/kdeps/SKILL.md)"
+          curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
 
       - name: Add kdeps to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"

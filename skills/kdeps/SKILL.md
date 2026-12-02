@@ -13,9 +13,19 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
+  kdeps: "3.16.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
+
+This skill targets kdeps **v3.16.0**. Every key, command and example here is
+checked against that release. Install the same version:
+
+```bash
+V=v3.16.0
+curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
+kdeps --version   # 3.16.0
+```
 
 ## Install this skill
 
