@@ -59,6 +59,30 @@ The `mcp` component calls a tool of any MCP server, local (stdio) or remote
 (Streamable HTTP). A `chat` lists servers under `mcp:` to offer their tools.
 To serve a workflow as MCP tools, see `workflow-input.md` (MCP server).
 
+## A2A client
+
+Call a skill of another A2A agent (protocol 0.3.0), local or remote. The
+arguments are one data part of `message/send`, so the remote run sees them as
+its body.
+
+```yaml
+# resources/triage.yaml: a fixed step, no model
+actionId: triage
+name: Triage
+component:
+  name: a2a
+  with:
+    skill: triage
+    arguments: {ticket: "{{ input('ticket') }}"}
+    url: https://agent.example/a2a          # or server: kdeps, args: [run, triage/workflow.yaml, --a2a]
+    headers: {Authorization: "Bearer {{ secret('a2a_token') }}"}
+```
+
+Set exactly one of `server` and `url`. `operation: list` returns the agent's
+skills. The result is `{"text": ..., "structured": {...}}`. In a chat, a tool
+with an `a2a:` block (`server`/`args`/`env` or `url`/`headers`) offers the skill
+to the model; the tool name is the skill name.
+
 ## OAuth2 (expiring tokens)
 
 An HTTP connection in `~/.kdeps/config.yaml` can get its token from a token

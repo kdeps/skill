@@ -1,0 +1,9 @@
+actionId: lookup
+name: Lookup
+component:
+  name: a2a
+  with:
+    url: https://crm.example/a2a
+    skill: customer
+    arguments:
+      ticket: "{{ input('ticket') }}"

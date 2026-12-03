@@ -1,0 +1,9 @@
+actionId: reply
+name: Reply
+flow:
+  requires: [lookup]
+apiResponse:
+  success: true
+  response:
+    ticket: "{{ input('ticket') }}"
+    customer: "{{ output('lookup') }}"

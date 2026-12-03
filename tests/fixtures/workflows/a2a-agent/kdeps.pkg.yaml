@@ -1,0 +1,6 @@
+name: skill-test-a2a-agent
+version: "1.0.0"
+type: workflow
+description: "Skill fixture - a workflow served as MCP tools and an A2A agent, calling another A2A agent"
+license: Apache-2.0
+tags: [a2a, mcp, test]
