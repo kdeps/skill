@@ -1,0 +1,18 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-a2a-agent
+  version: "1.0.0"
+  description: Skill fixture - give a ticket a priority, as MCP tools and an A2A agent
+  targetActionId: reply
+
+deploy:
+  apiServer:
+    portNum: 16395
+    routes:
+      - path: /triage
+        methods: [POST]
+        description: Give a support ticket a priority
+    mcp: {}          # MCP server card at /mcp/server-card
+    a2a: {}          # A2A agent card at /.well-known/agent-card.json

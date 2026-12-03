@@ -112,6 +112,52 @@ deploy:
 A client that starts its servers itself (Claude Desktop, an IDE) runs
 `kdeps run /path/to/workflow.yaml --mcp`: JSON-RPC on stdin and stdout, no port.
 
+### A2A agent
+
+`apiServer.a2a` makes the workflow an A2A agent (protocol 0.3.0): each route
+that takes `POST` is one skill, and `message/send` runs that route.
+
+```yaml
+deploy:
+  apiServer:
+    routes:
+      - path: /triage
+        methods: [POST]
+        description: Give a support ticket a priority   # the skill description
+    a2a:
+      path: /a2a   # default; JSON-RPC, behind the API auth token
+```
+
+Data parts are the body fields; text parts become `input('message')`. With
+more than one skill, the client sets `metadata.skill`. The result is an agent
+`message` (a `data` part for an object); a failed run is a `task` with
+`status.state: failed`. kdeps keeps no tasks and does not stream.
+`kdeps run workflow.yaml --a2a` serves the same skills on stdin and stdout
+(no port, no token); `--mcp` and `--a2a` cannot go together.
+
+### Discovery cards (public, no token)
+
+| Path | When |
+|---|---|
+| `<mcp path>/server-card`, `/.well-known/mcp/server-card.json`, `/.well-known/mcp-server-card.json`, `/.well-known/mcp.json` | `apiServer.mcp` is set (MCP server card, SEP-2127) |
+| `/.well-known/agent-card.json`, `/.well-known/agent.json` | `apiServer.a2a` is set (A2A 0.3.0 agent card) |
+
+## Prompt and skill input
+
+A run can start from a prompt template (`~/.kdeps/prompts`, `.kdeps/prompts`)
+or a skill (`~/.kdeps/skills`, `~/.agents/skills`, `.kdeps/skills`). The
+rendered text is `input('message')`.
+
+```bash
+kdeps run workflow.yaml --prompt "review chapter"        # first word: the name; the rest: arguments
+kdeps run workflow.yaml --skill "ghost-review chapter"
+```
+
+An API body, an MCP tool call, and an A2A data part use the same fields:
+`{"prompt": "review", "args": ["chapter"]}` or `{"skill": "ghost-review", "args": ["chapter"]}`.
+A `message` that is already text stays as written. `--prompt` and `--skill`
+do not go with `--mcp` or `--a2a`.
+
 ## Listeners (`input.listen`)
 
 Each listener runs until kdeps stops; each event starts one run. The event
