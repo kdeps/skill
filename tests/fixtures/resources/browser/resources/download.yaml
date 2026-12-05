@@ -1,0 +1,11 @@
+actionId: download
+name: Download Report
+flow:
+  requires: [session]
+component:
+  name: browser
+  with:
+    url: "{{ get('url') }}"
+    sessionId: reports
+    actions:
+      - {action: download, selector: "a.csv"}

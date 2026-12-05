@@ -1,0 +1,8 @@
+actionId: respond
+name: API Response
+flow:
+  requires: [download]
+apiResponse:
+  success: true
+  response:
+    content: output('download')
