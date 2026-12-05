@@ -1,0 +1,8 @@
+actionId: respond
+name: API Response
+flow:
+  requires: [task]
+apiResponse:
+  success: true
+  response:
+    content: output('task')

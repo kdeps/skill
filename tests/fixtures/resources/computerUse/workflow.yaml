@@ -1,0 +1,17 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-computer-use
+  version: "1.0.0"
+  description: Skill fixture - computer_use component
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    portNum: 17641
+    routes:
+      - path: /api/v1/task
+        methods: [POST]
+  runtime:
+    timezone: UTC

@@ -1,0 +1,7 @@
+actionId: task
+name: Screen Task
+component:
+  name: computer_use
+  with:
+    task: "{{ get('task') }}"
+    maxSteps: 15

@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.18.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.19.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.18.0**. Every key, command and example here is
+This skill targets kdeps **v3.19.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.18.0
+V=v3.19.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.18.0
+kdeps --version   # 3.19.0
 ```
 
 ## Install this skill
@@ -368,6 +368,9 @@ Shipped components called through `component:`:
 | `embedding` | `operation`, `text`, `collection`, `dbPath` |
 | `file` | `operation` (read, write, ...), `path`, `content` |
 | `git` | `operation` (status, commit, ...), `workingDir`, `message` |
+| `browser` | `url`, `actions` (click, fill, download, screenshot, ...), `sessionId`, `engine`, `headless`, `extract` |
+| `browser_session` | `action` (open, list, close, replays), `sessionId`, `headless`, `viewport`, `record`, `idleTimeout` |
+| `computer_use` | `task` (required), `provider`, `model`, `groundModel`, `maxSteps`, `outputDir` |
 
 For the full schema (chat groups, component inputs, onError), read
 `references/resources.md`.
@@ -784,7 +787,7 @@ Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
 
 | File | Contents |
 |---|---|
-| `references/resources.md` | Full schema per resource action |
+| `references/resources.md` | Full schema per resource action, browser and computer use |
 | `references/expressions.md` | Functions, operators, Jinja2 rules |
 | `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |

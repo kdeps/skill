@@ -1,0 +1,9 @@
+actionId: session
+name: Open Session
+component:
+  name: browser_session
+  with:
+    action: open
+    sessionId: reports
+    record: true
+    idleTimeout: 5m

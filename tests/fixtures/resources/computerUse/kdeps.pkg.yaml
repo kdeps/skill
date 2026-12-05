@@ -1,0 +1,8 @@
+name: skill-test-computer-use
+version: 1.0.0
+type: workflow
+description: "Skill fixture - computer_use resource"
+license: Apache-2.0
+tags:
+- test
+- workflow

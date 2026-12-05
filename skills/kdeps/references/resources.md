@@ -252,6 +252,60 @@ component:
   with:
     url: "..."        # required: Page URL
 ```
+## browser (component)
+
+Drive a real browser with Playwright. The first call downloads the engine's browser.
+
+```yaml
+component:
+  name: browser
+  with:
+    url: "https://example.com/reports"
+    sessionId: reports            # keep cookies and the page between calls
+    actions:
+      - {action: fill, selector: "#q", value: "march"}
+      - {action: press, key: Enter}
+      - {action: download, selector: "a.csv"}   # result has file, name, size
+    extract: main                 # text of this selector goes in output text
+```
+
+Steps: `navigate`, `click`, `check`, `uncheck`, `hover`, `clear`, `fill`, `type`, `select`, `upload`, `download`, `press`, `scroll`, `evaluate`, `screenshot`, `wait`.
+Without `outputFile`, `download` saves to `~/.kdeps/browser-sessions/downloads/<sessionId>/`.
+The output is `{success, url, title, text, hash, changed, sessionId, actionResults}`.
+
+## browser_session (component)
+
+Open, list or close a long-lived Chromium with a CDP URL and a live view.
+A `browser` call with the same `sessionId` drives that window.
+
+```yaml
+component:
+  name: browser_session
+  with:
+    action: open                  # open, list, close or replays
+    sessionId: reports
+    viewport: {width: 1280, height: 800}
+    record: true                  # at close, an MP4 goes to ~/.kdeps/browser-sessions/replays/<sessionId>/
+    idleTimeout: 5m               # stop with no client for 5m; 0 keeps it open
+```
+
+`open` returns `cdpUrl`, `webSocketDebuggerUrl` and `liveViewUrl`. `replays` lists the MP4 files of a `sessionId`.
+
+## computer_use (component)
+
+Do a task on this computer's screen with Agent S. It needs a vision model; the default is OpenRouter (`OPENROUTER_API_KEY`).
+
+```yaml
+component:
+  name: computer_use
+  with:
+    task: "Open the Downloads folder and sort it by date"
+    maxSteps: 15                  # stop after 15 steps
+    outputDir: ./steps            # one screenshot per step
+```
+
+The output is `{success, finished, failed, steps, screen}`.
+
 ## web_search (component)
 
 Search the web through the kdeps API.

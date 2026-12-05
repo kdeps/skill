@@ -1,0 +1,17 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-browser
+  version: "1.0.0"
+  description: Skill fixture - browser_session and browser download
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    portNum: 17640
+    routes:
+      - path: /api/v1/report
+        methods: [POST]
+  runtime:
+    timezone: UTC
