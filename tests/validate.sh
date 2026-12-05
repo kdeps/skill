@@ -185,7 +185,7 @@ echo "fixtures: $FIXTURES"
 echo
 
 # --- Resources (one workflow per primary action) ---
-for action in exec httpClient python sql scraper searchWeb searchLocal embedding chat file git; do
+for action in exec httpClient python sql scraper searchWeb searchLocal embedding chat file git browser computerUse; do
   validate_path "resource/$action" "$FIXTURES/resources/$action"
 done
 
