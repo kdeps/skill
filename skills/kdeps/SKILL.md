@@ -378,7 +378,8 @@ For the full schema (chat groups, component inputs, onError), read
 Optional per-resource fields: `description`, `category`,
 `flow:` with `requires:`, `items:` (run once per list item; read
 `get('current')`, `get('index')`), `loop:` (`while:` expression with
-`maxIterations`, optional `every:`/`at:`) and `onError:`,
+`maxIterations`, optional `every:`/`at:`; this repeats the resource, unlike
+`chat.loop`, the agent loop in `references/resources.md`) and `onError:`,
 `before:`/`after:` (expression lists run around the action), and
 `validations:` (`methods`/`routes`/`headers`/`params` gates, `skip:` silent
 no-op conditions, `check:` + `error:` hard validation).

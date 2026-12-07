@@ -1,0 +1,10 @@
+actionId: assistant
+name: Assistant
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('q', 'list the files here') }}"
+  loop:
+    tools: [read_file, list_files]
+    maxRounds: 8

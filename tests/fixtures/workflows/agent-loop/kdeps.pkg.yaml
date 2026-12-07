@@ -1,0 +1,8 @@
+name: skill-test-agent-loop
+version: 1.0.0
+type: workflow
+description: "Skill fixture - a chat with loop: (the agent loop) limited to read-only tools"
+license: Apache-2.0
+tags:
+- test
+- workflow

@@ -131,6 +131,36 @@ request body, so a persistent memory key named `history` silently shadows the
 request value. Use a distinct name or `input('history')` (strictly request
 data) if you also store conversation state server-side.
 
+### Agent loop (`chat` with `loop:`)
+
+Without `loop:`, a `chat` makes one model call. With `loop:`, it runs the
+kdeps agent loop: the model calls built-in tools over many rounds, then
+answers, and the next resource runs. This `loop:` sits directly under
+`chat:`. It is not the resource-level `flow.loop` (`while:`), which repeats a
+whole resource.
+
+```yaml
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('q') }}"
+  loop:
+    tools: [read_file, edit_file, bash_exec]  # built-in tools by name; omit to offer ALL of them
+    maxRounds: 25                             # tool rounds per request; 0 = the agent default
+    session: "{{ get('session') }}"           # same id = same stored conversation; omit for a fresh one
+```
+
+- The output has the plain chat shape: the reply is at `get('id').message.content`.
+- File tools stay inside the workspace (the working directory of `kdeps run`,
+  or `KDEPS_WORKSPACE_ROOT`).
+- An unknown tool name fails the resource and lists the built-in tools.
+- Always list `tools:` when the prompt carries text you do not control (a
+  webhook body, an email, a web page): with no list, the model can call
+  `bash_exec` and `edit_file`.
+- Use the agent loop for open-ended tasks. For a fixed sequence of steps, keep
+  separate resources joined by `flow.requires`: they are deterministic.
+
 ## http_request (component)
 
 Make an HTTP request through the kdeps API.
@@ -171,6 +201,15 @@ component:
     timeout: "..."              # Statement timeout as a duration (default KDEPS_SQL_TIMEOUT, else 30s)
     maxRows: 0                  # SELECT rows to return at most (default KDEPS_SQL_MAX_ROWS, else 1000)
 ```
+
+Put every value in `params:` and keep `query:` a fixed string. Never build the
+statement with `{{ }}`: a request value spliced into SQL text is an injection.
+
+```yaml
+query: "SELECT * FROM orders WHERE customer = $1 AND status = $2"
+params: ["{{ get('customer') }}", "{{ get('status') }}"]
+```
+
 ## python (component)
 
 Run a Python script through the kdeps API.
