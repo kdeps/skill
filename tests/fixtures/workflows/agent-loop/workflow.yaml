@@ -1,0 +1,16 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-agent-loop
+  version: "1.0.0"
+  description: "Skill fixture - a chat with loop: (the agent loop) limited to read-only tools"
+  targetActionId: assistant
+
+deploy:
+  input:
+    sources: [interactive]
+  runtime:
+    timezone: UTC
+repl:
+  prompt: "You: "
