@@ -133,11 +133,18 @@ data) if you also store conversation state server-side.
 
 ### Agent loop (`chat` with `loop:`)
 
-Without `loop:`, a `chat` makes one model call. With `loop:`, it runs the
-kdeps agent loop: the model calls built-in tools over many rounds, then
-answers, and the next resource runs. This `loop:` sits directly under
-`chat:`. It is not the resource-level `flow.loop` (`while:`), which repeats a
-whole resource.
+A `chat` makes one model call unless `loop:` turns on the kdeps agent loop:
+the model calls built-in tools over many rounds, then answers, and the next
+resource runs. This `loop:` sits directly under `chat:`. It is not the
+resource-level `flow.loop` (`while:`), which repeats a whole resource.
+
+`loop:` takes three forms:
+
+| Form | Meaning |
+|---|---|
+| left out, or `loop: false` | one model call (the default) |
+| `loop: true` | the agent loop with its defaults (same as `loop: {}`): every built-in tool |
+| a mapping (`tools:`, `maxRounds:`, `session:`) | the agent loop with those rules |
 
 ```yaml
 chat:
