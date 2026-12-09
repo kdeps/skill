@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.19.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.20.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.19.0**. Every key, command and example here is
+This skill targets kdeps **v3.20.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.19.0
+V=v3.20.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.19.0
+kdeps --version   # 3.20.0
 ```
 
 ## Install this skill
@@ -243,6 +243,19 @@ Rules of thumb:
   `apiServer`, auth, TLS, and `agentSettings`, read `references/workflow-settings.md`.
 
 ## Creating an agent (workflow)
+
+Scaffold it with `kdeps new` when kdeps is installed, then edit the files:
+
+```bash
+kdeps new my-agent                          # a workflow
+kdeps new my-agent --template api-service   # from a template
+kdeps new my-agency --template agency       # an agency
+kdeps new my-tool --template component      # a component; under components/ inside a workflow
+```
+
+Every new workflow and agency gets an `AGENTS.md` for coding agents: it says
+to use this skill, or else follow the rules it lists. Keep it; an `AGENTS.md`
+the template already has is not replaced.
 
 Structure:
 
@@ -499,6 +512,9 @@ component:
 See `examples/input-component/` in the kdeps repo.
 
 ## Creating a component
+
+`kdeps new my-tool --template component` scaffolds one (one input, one chat):
+under `components/my-tool/` when run inside a workflow, else in `my-tool/`.
 
 **Local use** — auto-discovered from `components/` next to a workflow; no
 registration in `workflow.yaml` needed:
