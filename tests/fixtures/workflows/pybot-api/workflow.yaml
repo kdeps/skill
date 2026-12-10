@@ -1,0 +1,16 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-pybot-api
+  version: "1.0.0"
+  description: Skill fixture - the kdeps new api-service shape on PyBot
+  targetActionId: response
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17640
+    routes:
+      - path: /api/v1/chat
+        methods: [POST]
