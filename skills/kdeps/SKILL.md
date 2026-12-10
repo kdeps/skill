@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.22.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.23.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.22.0**. Every key, command and example here is
+This skill targets kdeps **v3.23.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.22.0
+V=v3.23.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.22.0
+kdeps --version   # 3.23.0
 ```
 
 ## Install this skill
@@ -305,6 +305,7 @@ name: LLM Chat
 validations:
   methods: [POST]
   routes: [/api/v1/chat]
+  required: [q]             # kdeps run prints a curl command that sends each required field
   check:
     - get('q') != ''        # reject the request if false
   error:
@@ -337,7 +338,7 @@ Run and test:
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml
-kdeps run workflow.yaml          # add --dev for hot reload
+kdeps run workflow.yaml          # prints a "Try it" curl command; --dev reloads once per save
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
@@ -381,8 +382,10 @@ Optional per-resource fields: `description`, `category`,
 `maxIterations`, optional `every:`/`at:`; this repeats the resource, unlike
 `chat.loop`, the agent loop in `references/resources.md`) and `onError:`,
 `before:`/`after:` (expression lists run around the action), and
-`validations:` (`methods`/`routes`/`headers`/`params` gates, `skip:` silent
-no-op conditions, `check:` + `error:` hard validation).
+`validations:` (`methods`/`routes`/`headers`/`params` gates, `required:` body
+fields, `skip:` silent no-op conditions, `check:` + `error:` hard validation).
+`kdeps new --template` accepts `agency`, `api-service` (the default, on PyBot),
+`assistant`, `component`, `sql-agent` and `whatsapp-bot`; another name is an error.
 
 ### LLM tools in a chat resource
 
