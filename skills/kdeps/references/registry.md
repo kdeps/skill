@@ -144,10 +144,44 @@ kdeps create https://github.com/<owner>/<repo>/archive/refs/tags/v1.0.0.tar.gz
 After merge, consumers install from anywhere:
 
 ```bash
-kdeps search my-agent             # text, or /regex/
+kdeps search my-agent             # text, or /regex/; assets show as their id (tools/web_search)
 kdeps install my-agent
 kdeps install my-agent@1.0.0
 kdeps install owner/repo          # directly from GitHub
+kdeps list                        # installed packages, then every asset
+kdeps list components             # one shelf
+```
+
+kdeps' own assets are published as `base-<type>-<name>` formulas (for example
+`base-tool-web_search`). Install them by id: `kdeps install tools/web_search`.
+
+### Offline mirror
+
+`kdeps mirror DIR` copies every registry index, package archive and kdeps
+asset into one folder. Point an air-gapped machine at it:
+
+```bash
+kdeps mirror /mnt/kdeps-mirror                     # on a machine with the internet
+export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror     # or https://mirror.internal/kdeps
+kdeps update && kdeps install my-agent             # reads only from the mirror
+```
+
+### Signed formulas
+
+An author signs a formula with an SSH key; the `.sig` file goes next to the
+formula in the registry PR:
+
+```bash
+ssh-keygen -Y sign -n kdeps-formula -f ~/.ssh/id_ed25519 formulas/my-agent.yaml
+```
+
+Trusted keys live in `~/.kdeps/config.yaml`, never in `workflow.yaml`:
+
+```yaml
+registry_keys:
+  acme/tools:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... alice
+require_signed: false   # true: install only formulas with a trusted signature
 ```
 
 ## Checklist before finishing

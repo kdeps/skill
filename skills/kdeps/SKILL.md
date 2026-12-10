@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.19.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.22.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.19.0**. Every key, command and example here is
+This skill targets kdeps **v3.22.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.19.0
+V=v3.22.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.19.0
+kdeps --version   # 3.22.0
 ```
 
 ## Install this skill
@@ -764,6 +764,10 @@ Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
   refuses to start without it.
+- Leaving a `kdeps validate` warning such as `resource.restrictToRoutes moved
+  to resource.validations.routes`: kdeps ignores the old key, so move it.
+- Setting `llm.backend` to a name kdeps does not know with no `base_url`:
+  chat calls fail with `unknown LLM backend`.
 - Using dot-notation prose instead of actual YAML when explaining config to
   the user.
 - Omitting `kdeps.pkg.yaml` on a project meant for distribution (required for

@@ -1,0 +1,21 @@
+actionId: llm
+name: LLM Chat
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/chat]
+  check:
+    - get('q') != ''
+  error:
+    code: 400
+    message: "'q' is required"
+
+chat:
+  model:
+    # PyBot: rule-based chatbot, no model weights (14 MB, needs python3).
+    # Set a model alias such as ministral3 for a language model.
+    name: pybot
+    timeout: 60s
+  context:
+    role: user
+    prompt: "{{ get('q') }}"
