@@ -1,0 +1,14 @@
+actionId: findUser
+name: Find User
+
+validations:
+  methods: [POST]
+  routes: [/api/user]
+  required: [id]
+
+component:
+  name: sql
+  with:
+    connectionName: main          # KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION or sql_connections.main
+    query: "SELECT id, name FROM users WHERE id = $1"
+    params: ["{{ get('id') }}"]

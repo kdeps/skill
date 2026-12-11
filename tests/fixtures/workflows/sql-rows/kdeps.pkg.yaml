@@ -1,0 +1,8 @@
+name: skill-test-sql-rows
+version: "1.0.0"
+type: workflow
+description: "Skill fixture - a SELECT returns the rows envelope; one row is data[0]"
+license: Apache-2.0
+tags:
+- test
+- workflow
