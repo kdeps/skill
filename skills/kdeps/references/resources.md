@@ -202,6 +202,20 @@ component:
     maxRows: 0                  # SELECT rows to return at most (default KDEPS_SQL_MAX_ROWS, else 1000)
 ```
 
+A `SELECT` with the default format returns the same envelope for 0, 1 or
+many rows. Read one row as `get('id').data[0]`, not `get('id').name`.
+
+```yaml
+# get('findUser') after: SELECT id, name FROM users WHERE id = $1
+rowsAffected: 1                 # the number of rows in data
+columns: [id, name]
+data:
+  - {id: 7, name: ann}          # get('findUser').data[0].name is "ann"
+```
+
+A missing connection names its env var: `sql connection 'main' is not set:
+export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION`.
+
 Put every value in `params:` and keep `query:` a fixed string. Never build the
 statement with `{{ }}`: a request value spliced into SQL text is an injection.
 

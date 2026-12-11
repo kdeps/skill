@@ -20,13 +20,13 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 
 ## kdeps version
 
-This skill targets kdeps **v3.23.0**. Every key, command and example here is
+This skill targets kdeps **v3.24.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.23.0
+V=v3.24.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.23.0
+kdeps --version   # 3.24.0
 ```
 
 ## Install

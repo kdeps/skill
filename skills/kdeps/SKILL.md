@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.23.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.24.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.23.0**. Every key, command and example here is
+This skill targets kdeps **v3.24.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.23.0
+V=v3.24.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.23.0
+kdeps --version   # 3.24.0
 ```
 
 ## Install this skill
@@ -339,6 +339,7 @@ Run and test:
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml
 kdeps run workflow.yaml          # prints a "Try it" curl command; --dev reloads once per save
+                                 # and a failed request answers with its cause
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
@@ -361,7 +362,7 @@ Shipped components called through `component:`:
 | Component | Inputs (`with:`) |
 |---|---|
 | `http_request` | `url`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls` |
-| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params`, `format` |
+| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params`, `format`; a `SELECT` returns `{rowsAffected, columns, data}` |
 | `python` | `script` or `scriptFile`, `args`, `packages`, `timeout` |
 | `exec` | `command`, `args`, `env`, `workingDir`, `timeout` |
 | `web_scraper` / `web_search` | `url` / `query` |
