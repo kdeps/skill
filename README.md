@@ -11,7 +11,7 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 - Choosing between a component, an agent, or an agency
 - Scaffolding `workflow.yaml`, `component.yaml`, and `agency.yaml`
 - Writing resources: all 22 primary actions plus `apiResponse`
-- Workflow input (`api`, `file`, listeners for webhooks, schedules and chat services), run control (approve, cancel, replay), `webServer`, session, and agent mode
+- Workflow input (`api`, `file`, listeners for webhooks, schedules and chat services), run control (approve, cancel, replay), `webServer`, and session
 - Connectors with vault secrets, MCP client and server
   (`kdeps [path]`)
 - Components, agencies, expressions, validation, and error handling
@@ -20,13 +20,13 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 
 ## kdeps version
 
-This skill targets kdeps **v3.24.0**. Every key, command and example here is
+This skill targets kdeps **v3.25.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.24.0
+V=v3.25.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.24.0
+kdeps --version   # 3.25.0
 ```
 
 ## Install
@@ -92,7 +92,7 @@ CI runs all three on every push to `main`.
 | `workflows/file-input` | `input.sources: [file]` |
 | `workflows/component-input` | Api-only sub-workflow (no server) |
 | `workflows/component-caller` | Parent workflow + `component:` call |
-| `workflows/llm-repl` | `agent:` stdin REPL (`kdeps [path]`) |
+| `workflows/llm-repl` | `repl:` stdin input (`kdeps run --interactive`) |
 | `workflows/webserver` | Static `webServer` |
 | `workflows/session` | `session:` SQLite config |
 | `workflows/control-flow` | `items:` iteration + `before:` expressions |
