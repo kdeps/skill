@@ -30,6 +30,10 @@ if [ -z "$PIN" ] || [ "$HAVE" != "$PIN" ]; then
   exit 1
 fi
 
+# kdeps validate fails while a named sql connection is not set; the sql
+# fixtures name "main".
+export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="${KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION:-sqlite://:memory:}"
+
 validate_path() {
   local label="$1"
   local path="$2"

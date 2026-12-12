@@ -213,8 +213,10 @@ data:
   - {id: 7, name: ann}          # get('findUser').data[0].name is "ann"
 ```
 
-A missing connection names its env var: `sql connection 'main' is not set:
-export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION`.
+`kdeps validate` and `kdeps run` fail while a named connection is not set. The
+error names the variable to export:
+`export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION=<secret>`, then
+`Error: missing runtime configuration: sql connection "main"`.
 
 Put every value in `params:` and keep `query:` a fixed string. Never build the
 statement with `{{ }}`: a request value spliced into SQL text is an injection.
