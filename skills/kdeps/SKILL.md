@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.25.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.26.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.25.0**. Every key, command and example here is
+This skill targets kdeps **v3.26.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.25.0
+V=v3.26.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.25.0
+kdeps --version   # 3.26.0
 ```
 
 ## Install this skill
@@ -647,6 +647,7 @@ kdeps export k8s my-agency/                # Kubernetes manifests
 kdeps bundle prepackage my-agency-1.0.0.kagency --output dist/   # single binary
 kdeps bundle prepackage my-agency-1.0.0.kagency --include-models  # binary + embedded
                                            # llamafiles: runs fully offline (~1.1 GB/model)
+                                           # PyBot is not bundled: run kdeps model llama3.2 first
 ```
 
 Publish to kdeps.io: `references/registry.md`.
