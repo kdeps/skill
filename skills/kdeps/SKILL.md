@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.26.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.27.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.26.0**. Every key, command and example here is
+This skill targets kdeps **v3.27.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.26.0
+V=v3.27.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.26.0
+kdeps --version   # 3.27.0
 ```
 
 ## Install this skill
@@ -290,6 +290,8 @@ export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value
 kdeps run workflow.yaml          # prints a "Try it" curl command; --dev reloads once per save
                                  # and a failed request answers with its cause
+kdeps run workflow.yaml --plan   # shows the port, models, disk and RAM; starts nothing
+kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
@@ -341,6 +343,8 @@ fields, `skip:` silent no-op conditions, `check:` + `error:` hard validation).
 `kdeps model llama3.2` (or `ministral3`, `claude-sonnet-4-6`, `pybot`) changes
 only the `name:`/`backend:` lines under `chat.model`. A cloud model also writes
 `backend:` and prints the API key variable to set.
+For a local model, it warns when free disk or RAM is too small.
+`kdeps model llama3.2 --plan` shows the change and that check, and writes nothing.
 
 ### LLM tools in a chat resource
 
