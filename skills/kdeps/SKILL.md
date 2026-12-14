@@ -203,9 +203,9 @@ kdeps new my-agency --template agency       # an agency
 kdeps new my-tool --template component      # a component; under components/ inside a workflow
 ```
 
-Every new workflow and agency gets an `AGENTS.md` for coding agents: it says
-to use this skill, or else follow the rules it lists. Keep it; an `AGENTS.md`
-the template already has is not replaced.
+Every new project gets an `AGENTS.md` for coding agents: it says to use this
+skill, or else follow the rules it lists. Keep it; an `AGENTS.md` the
+template already has is not replaced.
 
 Structure:
 
