@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.27.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.28.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.27.0**. Every key, command and example here is
+This skill targets kdeps **v3.28.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.27.0
+V=v3.28.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.27.0
+kdeps --version   # 3.28.0
 ```
 
 ## Install this skill
@@ -664,7 +664,7 @@ Always validate, verify registry readiness, then run:
 kdeps validate .                 # exit 2 = validation error; run from package root
 kdeps verify .                   # exit 1 = hardcoded secrets; WARN = review model names
 export KDEPS_API_AUTH_TOKEN=dev-token   # required whenever apiServer is set
-kdeps run <path>
+kdeps run                        # no path = the workflow in the current folder
 ```
 
 Confirm `kdeps.pkg.yaml` exists with the correct `type` and matching `version`.
@@ -688,8 +688,10 @@ evals:
 ```
 
 ```bash
-kdeps test .                     # in-process, no port bound: exit 0 = all pass, 1 = failure
+kdeps test                       # in-process, no port bound: exit 0 = all pass, 1 = failure
 ```
+
+`kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run.
 
 Run the skill's fixture suite (requires `kdeps` on PATH):
 
@@ -702,6 +704,10 @@ Every fixture package root includes `kdeps.pkg.yaml` — workflows, standalone
 components, and agencies are registry-ready by default.
 
 Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
+`kdeps doctor .` also connects to each MCP server that a chat tool names and
+checks that each tool the workflow calls is there. `--instrument=<name>`
+(or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
+to debug.
 
 ## Common mistakes to avoid
 
