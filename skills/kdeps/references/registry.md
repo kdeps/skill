@@ -144,53 +144,45 @@ kdeps create https://github.com/<owner>/<repo>/archive/refs/tags/v1.0.0.tar.gz
 After merge, consumers install from anywhere:
 
 ```bash
-kdeps search my-agent             # text, or /regex/
+kdeps search my-agent             # text, or /regex/; assets show as their id (tools/web_search)
 kdeps install my-agent
 kdeps install my-agent@1.0.0
 kdeps install owner/repo          # directly from GitHub
+kdeps list                        # installed packages, then every asset
+kdeps list components             # one shelf
 ```
 
-`kdeps search` names kdeps assets by their id (`components/email`,
-`tools/web_search`) and resources as `resource/<name>`; install those ids
-as shown. `kdeps list` shows installed packages, then every asset;
-`kdeps list <shelf>` (for example `components`, `tools`, `templates`) shows one
-shelf, and `kdeps list --assets` only the assets. kdeps' own registry packages
-are named `base-<type>-<name>` (for example `base-component-email`).
+kdeps' own assets are published as `base-<type>-<name>` formulas (for example
+`base-tool-web_search`). Install them by id: `kdeps install tools/web_search`.
+
+### Offline mirror
+
+`kdeps mirror DIR` copies every registry index, package archive and kdeps
+asset into one folder. Point an air-gapped machine at it:
+
+```bash
+kdeps mirror /mnt/kdeps-mirror                     # on a machine with the internet
+export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror     # or https://mirror.internal/kdeps
+kdeps update && kdeps install my-agent             # reads only from the mirror
+```
 
 ### Signed formulas
 
-A formula can carry an SSH signature. Sign with an existing SSH key; this
-writes `formulas/<name>.yaml.sig`, which goes in the registry PR with the
-formula:
+An author signs a formula with an SSH key; the `.sig` file goes next to the
+formula in the registry PR:
 
 ```bash
 ssh-keygen -Y sign -n kdeps-formula -f ~/.ssh/id_ed25519 formulas/my-agent.yaml
 ```
 
-Consumers trust keys per registry in `~/.kdeps/config.yaml`:
+Trusted keys live in `~/.kdeps/config.yaml`, never in `workflow.yaml`:
 
 ```yaml
 registry_keys:
-  kdeps/registry:
-    - ssh-ed25519 AAAA... alice     # authorized_keys lines
-require_signed: false               # true (or KDEPS_REQUIRE_SIGNED=1): refuse unsigned formulas
+  acme/tools:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... alice
+require_signed: false   # true: install only formulas with a trusted signature
 ```
-
-`kdeps install` and `kdeps upgrade` refuse a signature that does not match, or
-a signer the registry does not trust. An unsigned formula installs with a
-warning when the registry lists keys, and is refused under `require_signed`.
-`kdeps info <name>` shows a formula's signature.
-
-### Offline and air-gapped installs
-
-```bash
-kdeps mirror /mnt/kdeps-mirror                       # on a machine with internet
-export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror       # offline: the folder, or a URL serving it
-kdeps update && kdeps install my-agent
-```
-
-The mirror holds every registry index, package archive (checked by sha256)
-and asset version; signatures come along, so checks work offline.
 
 ## Checklist before finishing
 

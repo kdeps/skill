@@ -1,0 +1,12 @@
+actionId: response
+name: API Response
+flow:
+  requires:
+    - findUser
+
+apiResponse:
+  success: true
+  response:
+    # a SELECT returns {rowsAffected, columns, data}, also for one row
+    found: get('findUser').rowsAffected
+    name: get('findUser').data[0].name

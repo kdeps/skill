@@ -1,0 +1,16 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-sql-rows
+  version: "1.0.0"
+  description: Skill fixture - a SELECT returns the rows envelope; one row is data[0]
+  targetActionId: response
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17641
+    routes:
+      - path: /api/user
+        methods: [POST]

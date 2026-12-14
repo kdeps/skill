@@ -1,0 +1,15 @@
+actionId: response
+name: API Response
+flow:
+  requires:
+    - llm
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/chat]
+
+apiResponse:
+  success: true
+  response:
+    # chat output is the raw response object; the reply text is at .message.content
+    answer: get('llm').message.content

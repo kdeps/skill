@@ -182,7 +182,7 @@ See `tests/fixtures/workflows/session/`.
 ## input and repl
 
 See `references/workflow-input.md` for `deploy.input` (api, file, interactive, listeners) and
-`repl:` (stdin REPL for `kdeps [path]` / `kdeps run --interactive`).
+`repl:` (stdin REPL for `kdeps run --interactive`).
 
 ## Per-agent config overrides
 

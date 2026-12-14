@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.20.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.29.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.20.0**. Every key, command and example here is
+This skill targets kdeps **v3.29.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.20.0
+V=v3.29.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.20.0
+kdeps --version   # 3.29.0
 ```
 
 ## Install this skill
@@ -46,68 +46,21 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.cursor/skills/kdeps   # Cursor
 cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 ```
 
-kdeps builds AI apps from YAML. Two modes:
-
-- **Workflow mode** (`kdeps run`): deterministic DAG pipeline. Resources run in
-  dependency order; one resource's output feeds the next; an `apiResponse`
-  resource returns the HTTP response.
-- **Agent mode** (`kdeps [path]`): interactive LLM REPL. Whole workflows,
-  agencies, and components register as callable tools; the LLM routes between
-  them. Multi-turn conversation memory, session persistence, skills.
-
-### Agent mode (`kdeps [path]`)
-
-Each workflow becomes one LLM tool named after `metadata.name`. The model reads
-from stdin in a REPL, picks tools, and synthesizes a final answer. Individual
-resources are never exposed -- only whole workflows, agencies, and installed
-components.
+kdeps builds AI apps from YAML. A `workflow.yaml` runs its resources as a
+deterministic DAG in `requires:` order; one resource's output feeds the next,
+and an `apiResponse` resource returns the HTTP response. `kdeps run
+workflow.yaml` (or bare `kdeps [path]`) serves it. The agent loop is one step
+of that workflow: a `chat` resource with `loop:` calls tools over many rounds
+(see `references/resources.md`). `kdeps run --interactive` also reads prompts
+from stdin (`repl:`). There is no separate agent mode.
 
 ```bash
-kdeps                                                # model-only REPL, no tools
-kdeps ./my-agent/                                    # one workflow = one tool
-kdeps ./agents/                                      # every workflow in folder
-kdeps ./my-agency/ --model llama3.2 \
-  --system "You are a DevOps assistant."
-kdeps --skill ~/.kdeps/skills/                       # load skill files
-kdeps --resume <session-id>                          # continue a saved session
+kdeps new my-agent        # project on PyBot (rule-based, offline)
+cd my-agent
+kdeps model llama3.2      # optional: switch the chat step to a local llamafile
+kdeps validate workflow.yaml
+kdeps run --dev           # the current folder; prints Server ready! and a Try it curl command
 ```
-
-```bash
-KDEPS_AGENT_MODEL=claude-3-5-sonnet
-KDEPS_AGENT_BACKEND=anthropic
-```
-
-REPL slash commands:
-
-| Command | Description |
-|---------|-------------|
-| `/help` | Show all commands |
-| `/clear` | Summarize and clear conversation |
-| `/model [name]` | Show or switch LLM model (TUI picker when no arg) |
-| `/model default [name]` | Show or persist startup model to `~/.kdeps/agent-loop-settings.yaml` |
-| `/models` | List all available models with provider status |
-| `/processes` | List running local model servers (llamafile/gguf) with PID, port, health |
-| `/processes kill <model>` | Kill a running local model server |
-| `/processes switch <model>` | Switch to an already-running local server |
-| `/hff search <query>` | Search HuggingFace for GGUF repos (sorted by downloads) |
-| `/hff info <repo>` | List GGUF files and sizes in a HuggingFace repo |
-| `/hff download <repo> [file]` | Download a GGUF from HuggingFace, register alias, suggest `/model` |
-| `/skills` | List loaded skills |
-| `/<skill-name> [prompt]` | Invoke a skill or prompt template |
-| `/compact` | Summarize history to free context |
-| `/history` | Show conversation history |
-| `/thinking [off\|low\|medium\|high\|auto]` | Set extended reasoning mode |
-| `/session list\|save\|load\|delete\|checkpoint\|goto` | Manage saved sessions |
-| `/settings` | Open tool/skill selector |
-| `/reload` | Reload skills and prompt templates from disk |
-| `/exit` | Exit the REPL |
-| `! <cmd>` | Run a shell command; result added to LLM context |
-| `!! <cmd>` | Run a shell command without adding to context |
-
-After `/model <local-gguf>`, the REPL blocks with a progress indicator until the
-server is fully ready - no network errors on the first prompt.
-
-Sessions are saved as JSONL under `~/.kdeps/sessions/` and resumed with `--resume`.
 
 Opt-in component tools inside a `chat:` resource:
 
@@ -164,7 +117,7 @@ commands.
 http, zapier) for CI/automation, keeping file, code, sql, memory, and
 orchestration tools.
 
-For `agent:` stdin REPL config, read `references/workflow-input.md`.
+For input sources, read `references/workflow-input.md`.
 For `apiServer` auth, TLS, rate limits, and session, read
 `references/workflow-settings.md`.
 
@@ -212,9 +165,6 @@ Rules of thumb:
   `llama3.2:1b-q6`, `llama3.2:1b-q8`). The **gguf backend** serves GGUF files
   via `llama-server` (llama.cpp): `backend: gguf`, aliases include `qwen3.5-4b`,
   `llama3.2-3b`, `phi4-mini`, `gemma3-4b`, `mistral-7b`, `deepseek-r1-7b`.
-  Discover and download any GGUF from HuggingFace directly in the REPL:
-  `/hff search llama3` -> `/hff info <repo>` -> `/hff download <repo> <file>` ->
-  `/model <alias>`. Uses `HF_TOKEN` env var for gated models.
   Ollama is an explicit opt-in: `installOllama: true` plus
   `runtime.env: {KDEPS_DEFAULT_BACKEND: ollama}`.
   Cloud backends: `openai`, `anthropic`, `google`, `mistral`, `groq`, `together`,
@@ -286,9 +236,9 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 
 metadata:
-  name: my-agent            # alphanumeric + hyphens; becomes the tool name in agent mode
+  name: my-agent            # alphanumeric + hyphens
   version: "1.0.0"          # semantic version, required
-  description: "What this agent does"   # shown to the LLM in agent mode
+  description: "What this agent does"
   targetActionId: response  # resource whose output becomes the HTTP response
 
 deploy:
@@ -318,6 +268,7 @@ name: LLM Chat
 validations:
   methods: [POST]
   routes: [/api/v1/chat]
+  required: [q]             # kdeps run prints a curl command that sends each required field
   check:
     - get('q') != ''        # reject the request if false
   error:
@@ -349,8 +300,11 @@ Run and test:
 
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
-kdeps validate workflow.yaml
-kdeps run workflow.yaml          # add --dev for hot reload
+kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value
+kdeps run workflow.yaml          # prints a "Try it" curl command; --dev reloads once per save
+                                 # and a failed request answers with its cause
+kdeps run workflow.yaml --plan   # shows the port, models, disk and RAM; starts nothing
+kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
@@ -373,7 +327,7 @@ Shipped components called through `component:`:
 | Component | Inputs (`with:`) |
 |---|---|
 | `http_request` | `url`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls` |
-| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params`, `format` |
+| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params`, `format`; a `SELECT` returns `{rowsAffected, columns, data}` |
 | `python` | `script` or `scriptFile`, `args`, `packages`, `timeout` |
 | `exec` | `command`, `args`, `env`, `workingDir`, `timeout` |
 | `web_scraper` / `web_search` | `url` / `query` |
@@ -394,8 +348,16 @@ Optional per-resource fields: `description`, `category`,
 `maxIterations`, optional `every:`/`at:`; this repeats the resource, unlike
 `chat.loop`, the agent loop in `references/resources.md`) and `onError:`,
 `before:`/`after:` (expression lists run around the action), and
-`validations:` (`methods`/`routes`/`headers`/`params` gates, `skip:` silent
-no-op conditions, `check:` + `error:` hard validation).
+`validations:` (`methods`/`routes`/`headers`/`params` gates, `required:` body
+fields, `skip:` silent no-op conditions, `check:` + `error:` hard validation).
+`kdeps new --template` accepts `agency`, `api-service` (the default, on PyBot),
+`assistant`, `component`, `sql-agent` and `whatsapp-bot`; another name is an error.
+`kdeps model` (run in the project folder) shows the model of each chat step;
+`kdeps model llama3.2` (or `ministral3`, `claude-sonnet-4-6`, `pybot`) changes
+only the `name:`/`backend:` lines under `chat.model`. A cloud model also writes
+`backend:` and prints the API key variable to set.
+For a local model, it warns when free disk or RAM is too small.
+`kdeps model llama3.2 --plan` shows the change and that check, and writes nothing.
 
 ### LLM tools in a chat resource
 
@@ -489,7 +451,7 @@ deploy:
 See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/component-input/` (api-only sub-workflow),
 `tests/fixtures/workflows/component-caller/` (parent + local component),
-`tests/fixtures/workflows/llm-repl/` (`kdeps [path]` / stdin REPL),
+`tests/fixtures/workflows/llm-repl/` (`kdeps run --interactive` / stdin REPL),
 `tests/fixtures/workflows/session/` (session storage),
 `tests/fixtures/workflows/control-flow/` (`items:` + `before:`),
 `tests/fixtures/workflows/listen-bot/` (Telegram listener + reply), and
@@ -705,6 +667,7 @@ kdeps export k8s my-agency/                # Kubernetes manifests
 kdeps bundle prepackage my-agency-1.0.0.kagency --output dist/   # single binary
 kdeps bundle prepackage my-agency-1.0.0.kagency --include-models  # binary + embedded
                                            # llamafiles: runs fully offline (~1.1 GB/model)
+                                           # PyBot is not bundled: run kdeps model llama3.2 first
 ```
 
 Publish to kdeps.io: `references/registry.md`.
@@ -717,7 +680,7 @@ Always validate, verify registry readiness, then run:
 kdeps validate .                 # exit 2 = validation error; run from package root
 kdeps verify .                   # exit 1 = hardcoded secrets; WARN = review model names
 export KDEPS_API_AUTH_TOKEN=dev-token   # required whenever apiServer is set
-kdeps run <path>
+kdeps run                        # no path = the workflow in the current folder
 ```
 
 Confirm `kdeps.pkg.yaml` exists with the correct `type` and matching `version`.
@@ -741,8 +704,10 @@ evals:
 ```
 
 ```bash
-kdeps test .                     # in-process, no port bound: exit 0 = all pass, 1 = failure
+kdeps test                       # in-process, no port bound: exit 0 = all pass, 1 = failure
 ```
+
+`kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run.
 
 Run the skill's fixture suite (requires `kdeps` on PATH):
 
@@ -754,8 +719,14 @@ Run the skill's fixture suite (requires `kdeps` on PATH):
 Every fixture package root includes `kdeps.pkg.yaml` — workflows, standalone
 components, and agencies are registry-ready by default.
 
-For agent mode testing: `kdeps <path>` (tool name = `metadata.name`).
-Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
+Use `--debug` to troubleshoot. `kdeps doctor` checks this computer: disk,
+RAM, the default port, `python3` and PyBot, and the network. Each check that
+fails prints one fix command. When `kdeps run` cannot start a model, it tells
+you to run `kdeps doctor`.
+`kdeps doctor .` also connects to each MCP server that a chat tool names and
+checks that each tool the workflow calls is there. `--instrument=<name>`
+(or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
+to debug.
 
 ## Common mistakes to avoid
 
@@ -780,6 +751,10 @@ Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
   refuses to start without it.
+- Leaving a `kdeps validate` warning such as `resource.restrictToRoutes moved
+  to resource.validations.routes`: kdeps ignores the old key, so move it.
+- Setting `llm.backend` to a name kdeps does not know with no `base_url`:
+  chat calls fail with `unknown LLM backend`.
 - Using dot-notation prose instead of actual YAML when explaining config to
   the user.
 - Omitting `kdeps.pkg.yaml` on a project meant for distribution (required for

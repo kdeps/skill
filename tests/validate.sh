@@ -30,6 +30,10 @@ if [ -z "$PIN" ] || [ "$HAVE" != "$PIN" ]; then
   exit 1
 fi
 
+# kdeps validate fails while a named sql connection is not set; the sql
+# fixtures name "main".
+export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="${KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION:-sqlite://:memory:}"
+
 validate_path() {
   local label="$1"
   local path="$2"
@@ -203,6 +207,7 @@ validate_path "workflow/component-caller" "$FIXTURES/workflows/component-caller"
 validate_path "workflow/llm-repl" "$FIXTURES/workflows/llm-repl"
 validate_path "workflow/agent-loop" "$FIXTURES/workflows/agent-loop"
 validate_path "workflow/webserver" "$FIXTURES/workflows/webserver"
+validate_path "workflow/sql-rows" "$FIXTURES/workflows/sql-rows"
 validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
 validate_path "workflow/session" "$FIXTURES/workflows/session"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
