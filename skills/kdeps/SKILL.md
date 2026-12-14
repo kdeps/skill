@@ -194,6 +194,19 @@ Rules of thumb:
 
 ## Creating an agent (workflow)
 
+Scaffold it with `kdeps new` when kdeps is installed, then edit the files:
+
+```bash
+kdeps new my-agent                          # a workflow
+kdeps new my-agent --template api-service   # from a template
+kdeps new my-agency --template agency       # an agency
+kdeps new my-tool --template component      # a component; under components/ inside a workflow
+```
+
+Every new project gets an `AGENTS.md` for coding agents: it says to use this
+skill, or else follow the rules it lists. Keep it; an `AGENTS.md` the
+template already has is not replaced.
+
 Structure:
 
 ```
@@ -461,6 +474,9 @@ component:
 See `examples/input-component/` in the kdeps repo.
 
 ## Creating a component
+
+`kdeps new my-tool --template component` scaffolds one (one input, one chat):
+under `components/my-tool/` when run inside a workflow, else in `my-tool/`.
 
 **Local use** — auto-discovered from `components/` next to a workflow; no
 registration in `workflow.yaml` needed:
