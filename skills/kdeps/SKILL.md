@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.28.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.29.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.28.0**. Every key, command and example here is
+This skill targets kdeps **v3.29.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.28.0
+V=v3.29.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.28.0
+kdeps --version   # 3.29.0
 ```
 
 ## Install this skill
@@ -59,7 +59,7 @@ kdeps new my-agent        # project on PyBot (rule-based, offline)
 cd my-agent
 kdeps model llama3.2      # optional: switch the chat step to a local llamafile
 kdeps validate workflow.yaml
-kdeps run workflow.yaml   # prints Server ready! and a Try it curl command
+kdeps run --dev           # the current folder; prints Server ready! and a Try it curl command
 ```
 
 Opt-in component tools inside a `chat:` resource:
@@ -703,7 +703,10 @@ Run the skill's fixture suite (requires `kdeps` on PATH):
 Every fixture package root includes `kdeps.pkg.yaml` — workflows, standalone
 components, and agencies are registry-ready by default.
 
-Use `--debug` to troubleshoot. `kdeps doctor` checks the environment.
+Use `--debug` to troubleshoot. `kdeps doctor` checks this computer: disk,
+RAM, the default port, `python3` and PyBot, and the network. Each check that
+fails prints one fix command. When `kdeps run` cannot start a model, it tells
+you to run `kdeps doctor`.
 `kdeps doctor .` also connects to each MCP server that a chat tool names and
 checks that each tool the workflow calls is there. `--instrument=<name>`
 (or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
