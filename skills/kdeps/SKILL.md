@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.29.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.30.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.29.0**. Every key, command and example here is
+This skill targets kdeps **v3.30.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.29.0
+V=v3.30.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.29.0
+kdeps --version   # 3.30.0
 ```
 
 ## Install this skill
@@ -310,8 +310,29 @@ curl -X POST http://localhost:16395/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"q": "hello"}'
 kdeps verify .                   # before publishing to kdeps.io
-kdeps bundle package .           # -> my-agent-1.0.0.kdeps
+kdeps bundle package .           # -> my-agent-1.0.0.kdeps, plus docker-compose.yml for the built image
 ```
+
+Add a step with `kdeps add` (run it in the project folder). It writes
+`resources/<name>.yaml`, which calls a component or is a chat, and adds the
+step to the `requires:` of the `targetActionId` step:
+
+```bash
+kdeps add http_request fetch     # required inputs are written empty: fill them in
+kdeps add python transform
+kdeps add chat summarize
+kdeps validate
+```
+
+`kdeps info components` lists the components, and `kdeps info components/NAME`
+shows the inputs of one.
+
+A busy or rate-limited model (429, 5xx) is retried before the first byte:
+`model.retries` on the chat sets the count (default 3). When the retries run
+out, the chat fails and a served API answers 503 with
+`"code": "MODEL_UNAVAILABLE"` or `"MODEL_RATE_LIMITED"` and a next step. The
+`model-busy-fallback` event in `~/.kdeps/events/` can make PyBot answer
+instead (`fallback: pybot`).
 
 ### Resource action cheat sheet
 

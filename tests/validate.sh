@@ -212,6 +212,20 @@ validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
 validate_path "workflow/session" "$FIXTURES/workflows/session"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 
+# --- kdeps add: the new step validates ---
+printf '%-40s ' "add/python-and-chat"
+ADD_DIR=$(mktemp -d)
+cp -R "$FIXTURES/workflows/pybot-api/." "$ADD_DIR/"
+if (cd "$ADD_DIR" && kdeps add python transform >/dev/null 2>&1 && kdeps add chat >/dev/null 2>&1 &&
+  grep -q transform resources/response.yaml && kdeps validate . >/dev/null 2>&1); then
+  echo "OK (add)"
+  PASS=$((PASS + 1))
+else
+  echo "FAIL (add)"
+  FAIL=$((FAIL + 1))
+fi
+rm -rf "$ADD_DIR"
+
 # --- Agency (also exercises agent: resource) ---
 validate_path "agency/simple" "$FIXTURES/agencies/simple"
 
