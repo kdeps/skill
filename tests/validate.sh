@@ -216,8 +216,11 @@ validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 printf '%-40s ' "add/python-and-chat"
 ADD_DIR=$(mktemp -d)
 cp -R "$FIXTURES/workflows/pybot-api/." "$ADD_DIR/"
+# kdeps add writes required inputs empty: validate must fail until script is set.
 if (cd "$ADD_DIR" && kdeps add python transform >/dev/null 2>&1 && kdeps add chat >/dev/null 2>&1 &&
-  grep -q transform resources/response.yaml && kdeps validate . >/dev/null 2>&1); then
+  grep -q transform resources/response.yaml && ! kdeps validate . >/dev/null 2>&1 &&
+  sed -i.bak 's/^    script: "".*/    script: "print(1)"/' resources/transform.yaml && rm -f resources/transform.yaml.bak &&
+  kdeps validate . >/dev/null 2>&1); then
   echo "OK (add)"
   PASS=$((PASS + 1))
 else

@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.30.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.32.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.30.0**. Every key, command and example here is
+This skill targets kdeps **v3.32.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.30.0
+V=v3.32.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.30.0
+kdeps --version   # 3.32.0
 ```
 
 ## Install this skill
@@ -172,7 +172,11 @@ Rules of thumb:
   All configured in `~/.kdeps/config.yaml` under `llm.backend` and the matching
   `*_api_key` field.
 - Credentials never go in `workflow.yaml`. SQL DSNs, SMTP/IMAP, HTTP auth, and
-  search API keys live in `~/.kdeps/config.yaml`. The API auth token comes from
+  search API keys live in `~/.kdeps/config.yaml`. Per-project values such as
+  `ANTHROPIC_API_KEY` can go in `.env` next to `workflow.yaml`: `kdeps run`,
+  `validate`, `test`, `env` and `model` read it (shell > `.env` >
+  `config.yaml`), and `kdeps bundle package` leaves it out. A `secret('NAME')`
+  that no vault holds, or a locked vault, stops `kdeps run` before it starts. The API auth token comes from
   `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`.
 - **Every distributable project** needs `kdeps.pkg.yaml` at the package root
   (`type: workflow | component | agency`). Version must match `metadata.version`.
@@ -320,9 +324,15 @@ step to the `requires:` of the `targetActionId` step:
 ```bash
 kdeps add http_request fetch     # required inputs are written empty: fill them in
 kdeps add python transform
-kdeps add chat summarize
+kdeps add chat summarize         # its text is get('summarize').message.content
+kdeps add ../mycomp ask          # a component you wrote: copied into components/mycomp/
 kdeps validate
 ```
+
+`kdeps validate` fails until each required input that `kdeps add` wrote empty
+is set. In an agency folder (it has `agency.yaml`), `kdeps add agent NAME`
+writes `agents/NAME/workflow.yaml`, lists it in `agency.yaml` and prints the
+`agent:` resource that calls it; add steps to it with `--dir agents/NAME`.
 
 `kdeps info components` lists the components, and `kdeps info components/NAME`
 shows the inputs of one.
@@ -333,6 +343,11 @@ out, the chat fails and a served API answers 503 with
 `"code": "MODEL_UNAVAILABLE"` or `"MODEL_RATE_LIMITED"` and a next step. The
 `model-busy-fallback` event in `~/.kdeps/events/` can make PyBot answer
 instead (`fallback: pybot`).
+
+The served API answers every error as JSON
+(`{"success":false,"error":{"code":...,"message":...}}`): a body that is not
+valid JSON is 400, an unknown route is 404 `NOT_FOUND` (the message lists the
+routes), and a wrong method is 405 `METHOD_NOT_ALLOWED`.
 
 ### Resource action cheat sheet
 
@@ -559,6 +574,8 @@ interface:
       type: string
       required: false
       default: "World"
+  # requireOneOf:             # optional: a call must set one input of each group
+  #   - [message, messageFile]
 resources:
   - actionId: greet           # prefix with component name to avoid collisions
     name: Greet
@@ -729,6 +746,21 @@ kdeps test                       # in-process, no port bound: exit 0 = all pass,
 ```
 
 `kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run.
+A case can give chat steps a fixed reply with `mock:` (actionId -> reply), so
+it tests the rest of the workflow with no model:
+
+```yaml
+evals:
+  - name: answers a question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body: {q: "Hello!"}
+    mock:
+      llm: "Hi there!"             # the chat step's actionId; an object reply is sent as JSON
+    assert:
+      status: 200
+```
 
 Run the skill's fixture suite (requires `kdeps` on PATH):
 
@@ -767,6 +799,9 @@ to debug.
 - Omitting `settings:` on an internal agency agent (every workflow needs one).
 - Putting credentials, DSNs, or API keys in `workflow.yaml` (they belong in
   `~/.kdeps/config.yaml`).
+- Pasting `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`
+  (a quote breaks it and a caller can inject code; pass it in `env:` and read
+  the environment variable).
 - Forgetting `targetActionId` or pointing it at a non-`apiResponse` resource.
 - Giving a component a `settings:` block (not allowed).
 - Listing transitive dependencies in `requires:` (direct only).

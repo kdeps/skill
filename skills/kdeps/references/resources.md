@@ -250,6 +250,24 @@ component:
     pythonVersion: "..."       # Python version for the venv; defaults to KDEPS_PYTHON_VERSION, then 3.12
     packages: []               # Python packages installed into the venv before the script runs
 ```
+
+Pass request data and other steps' output in `env:` and read it with
+`os.environ`. Do not paste `{{ get(...) }}` into `script:`: a quote in the data
+breaks the script and a caller can send code that runs. `kdeps validate` warns
+about it. The same goes for `exec` (`command:`).
+
+```yaml
+component:
+  name: python
+  with:
+    script: |
+      import json, os
+      q = os.environ.get("Q", "")
+      print(json.dumps({"length": len(q)}))
+    env:
+      Q: "{{ get('q') }}"     # a map or list is passed as JSON text: json.loads it
+```
+
 ## exec (component)
 
 Run a shell command through the kdeps API.
