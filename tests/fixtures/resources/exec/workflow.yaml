@@ -24,3 +24,24 @@ evals:
       path: /api/v1/exec
     assert:
       status: 200
+      approvals: []           # confirm is not set, so nobody is asked
+
+  - name: a mocked step does not run
+    request:
+      method: GET
+      path: /api/v1/exec
+    mock:
+      run: {status: mocked}       # any step, not only a chat step
+    assert:
+      status: 200
+      body:
+        contains: mocked
+
+  - name: a person approves the command
+    request:
+      method: GET
+      path: /api/v1/exec?confirm=yes
+    approve: true
+    assert:
+      status: 200
+      approvals: [run-command]

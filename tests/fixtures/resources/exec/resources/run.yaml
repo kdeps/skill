@@ -5,3 +5,7 @@ component:
   with:
     command: "echo '{\"status\":\"ok\"}'"
     timeout: 10s
+approval:
+  name: run-command
+  message: "Run the command?"
+  when: "{{ get('confirm') == 'yes' }}"   # ask only when the request says confirm=yes

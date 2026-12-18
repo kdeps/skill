@@ -6,6 +6,7 @@ approval:
   name: deploy-prod
   message: "Deploy {{ input('service') }}?"
   timeout: 2h          # no answer in time fails the run
+  when: "{{ input('env') == 'prod' }}"   # ask only for prod; otherwise run with no wait
 component:
   name: exec
   with:

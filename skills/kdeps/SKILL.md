@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.32.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.33.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.32.0**. Every key, command and example here is
+This skill targets kdeps **v3.33.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.32.0
+V=v3.33.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.32.0
+kdeps --version   # 3.33.0
 ```
 
 ## Install this skill
@@ -175,8 +175,12 @@ Rules of thumb:
   search API keys live in `~/.kdeps/config.yaml`. Per-project values such as
   `ANTHROPIC_API_KEY` can go in `.env` next to `workflow.yaml`: `kdeps run`,
   `validate`, `test`, `env` and `model` read it (shell > `.env` >
-  `config.yaml`), and `kdeps bundle package` leaves it out. A `secret('NAME')`
-  that no vault holds, or a locked vault, stops `kdeps run` before it starts. The API auth token comes from
+  `config.yaml`), and `kdeps bundle package` leaves it out. `secret('NAME')`
+  looks in `KDEPS_SECRET_<NAME>` (env), the project vault, the `secrets:` map
+  in `~/.kdeps/config.yaml`, then `~/.kdeps/secrets.age`; `kdeps secret list`
+  shows the order. Shipped images, pods and prepackaged binaries take
+  `KDEPS_SECRET_<NAME>`. A `secret('NAME')` that none of them holds stops
+  `kdeps run` before it starts. The API auth token comes from
   `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`.
 - **Every distributable project** needs `kdeps.pkg.yaml` at the package root
   (`type: workflow | component | agency`). Version must match `metadata.version`.
@@ -746,8 +750,10 @@ kdeps test                       # in-process, no port bound: exit 0 = all pass,
 ```
 
 `kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run.
-A case can give chat steps a fixed reply with `mock:` (actionId -> reply), so
-it tests the rest of the workflow with no model:
+A case can give any step a fixed output with `mock:` (actionId -> value): a
+chat step calls no model, and any other step (component, HTTP, script) does not
+run. A case that meets an `approval:` answers it with `approve: true|false`;
+`assert.approvals` lists the approval names asked (`[]`: none):
 
 ```yaml
 evals:
@@ -760,6 +766,13 @@ evals:
       llm: "Hi there!"             # the chat step's actionId; an object reply is sent as JSON
     assert:
       status: 200
+  - name: a person approves the send
+    request: {method: POST, path: /api/v1/chat, body: {q: "Email Bob"}}
+    mock: {llm: "Sent.", send: {ok: true}}   # send: a component step, not run
+    approve: true
+    assert:
+      status: 200
+      approvals: [send-email]
 ```
 
 Run the skill's fixture suite (requires `kdeps` on PATH):
@@ -779,7 +792,10 @@ you to run `kdeps doctor`.
 `kdeps doctor .` also connects to each MCP server that a chat tool names and
 checks that each tool the workflow calls is there. `--instrument=<name>`
 (or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
-to debug.
+to debug, including what each step got and returned. Step log lines carry the
+request id and duration; `KDEPS_LOG_FORMAT=json` makes every line JSON. A
+failed step answers 500 `INTERNAL_ERROR` with a message that names the step
+and the kind of failure.
 
 ## Common mistakes to avoid
 
