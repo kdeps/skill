@@ -542,6 +542,7 @@ approval:                   # wait for a person before the step runs
   name: deploy-prod
   message: "Deploy {{ input('version') }}?"
   timeout: 2h               # default 24h; no answer fails the run
+  when: "{{ float(input('amount')) > 100 }}"   # optional: ask only when true
 
 validations:
   methods: [POST]           # gate by request method
@@ -565,9 +566,13 @@ after:                      # expressions after the action
 
 ```
 
-`approval:` decides by `POST /_kdeps/runs/<id>/approve` or `/reject` (API
+`approval:` decides by `kdeps approve [ID]` / `kdeps reject ID` (no ID lists
+what waits on this machine), `POST /_kdeps/runs/<id>/approve` or `/reject` (API
 auth token), the `approval_grant` / `approval_revoke` tools, or a connector
-message that carries the run link (`info('ID')` is the run id). A webhook run
+message that carries the run link (`info('ID')` is the run id). `when:` false
+runs the step with no wait; a `when:` that does not evaluate fails the step.
+An `approval_email:` block in `~/.kdeps/config.yaml` (SMTP) also emails each
+question; `kdeps doctor` checks those settings. A webhook run
 that waits is saved on disk and resumes after a restart, only on the same
 workflow files.
 
