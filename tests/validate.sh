@@ -33,6 +33,10 @@ fi
 # kdeps validate fails while a named sql connection is not set; the sql
 # fixtures name "main".
 export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="${KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION:-sqlite://:memory:}"
+# kdeps validate fails while a tool a workflow calls has no key; listen-bot
+# posts with telegram_post. (Older kdeps passed the first validate on a
+# fresh machine without it.)
+export TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-skill-test-token}"
 
 validate_path() {
   local label="$1"
