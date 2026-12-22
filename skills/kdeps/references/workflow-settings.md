@@ -165,17 +165,22 @@ Connections (DSN, credentials) live only in `~/.kdeps/config.yaml` under
 
 ## session (persistent session state)
 
-Omit the block entirely to disable sessions. When present, enables
-`set('key', val, 'session')`, `get('key', 'session')`, and `session()` across
-requests.
+Keeps `set('key', val, 'session')`, `get('key', 'session')` and `session()`
+from one request to the next. Each caller has their own values, held by the
+`kdeps_session_id` cookie; `info('sessionId')` reads the id. With no block,
+kdeps uses `type: memory` and a `ttl` of 30 minutes.
 
 ```yaml
 session:
-  type: sqlite              # sqlite (default) or memory
-  path: ":memory:"          # SQLite path; default ~/.kdeps/sessions.db
-  ttl: 30m                  # session expiration
+  type: sqlite              # sqlite survives a restart; memory does not
+  # path: /data/sessions.db # default ~/.kdeps/http-sessions/NAME.db (metadata.name)
+  ttl: 7d                   # 30m (default), 24h, 7d, 1d12h; each read or write restarts it
   cleanupInterval: 5m       # expired session cleanup interval
 ```
+
+`kdeps run` stops an idle workflow after 5 minutes, which clears `type: memory`
+sessions. Use `sqlite`, or `deploy.scale.min: 1`. Only one process at a time
+can open a session file: give each workflow its own `path`.
 
 See `tests/fixtures/workflows/session/`.
 

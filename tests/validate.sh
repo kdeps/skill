@@ -214,6 +214,7 @@ validate_path "workflow/webserver" "$FIXTURES/workflows/webserver"
 validate_path "workflow/sql-rows" "$FIXTURES/workflows/sql-rows"
 validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
 validate_path "workflow/session" "$FIXTURES/workflows/session"
+validate_path "workflow/chat-memory" "$FIXTURES/workflows/chat-memory"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 
 # --- kdeps add: the new step validates ---

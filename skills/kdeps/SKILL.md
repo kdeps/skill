@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.34.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.35.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.34.0**. Every key, command and example here is
+This skill targets kdeps **v3.35.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.34.0
+V=v3.35.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.34.0
+kdeps --version   # 3.35.0
 ```
 
 ## Install this skill
@@ -87,9 +87,10 @@ Built-in agent tools (always available unless an env var is listed):
 | `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write, targeted string edit, list |
 | `search_local` | - | ripgrep search across local files (path + query, optional glob) |
 | `code_search` / `code_definition` / `code_references` / `code_symbols` / `code_hover` / `code_diagnostics` | - | LSP-powered code intelligence |
+| `sql_read` | a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
-| `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc. as text; optional chunking for RAG |
-| `embedding_vectorize` / `embedding_search` | - | Index text into the local embedding DB and semantic-search it |
+| `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
+| `embedding_vectorize` / `embedding_search` | - | Index text into the local embedding DB and search it by keyword (any word of the question, rare words count most) |
 | `memory_save` / `memory_search` / `memory_delete` / `memory_list` | - | Persistent cross-session memory, auto-injected into every call |
 | `task_*` / `team_*` | - | Multi-turn task and team orchestration (create, assign, complete, ...) |
 | `cron_*` | - | Schedule recurring tasks (create, list, pause, resume, delete) |
@@ -372,7 +373,7 @@ Shipped components called through `component:`:
 | `exec` | `command`, `args`, `env`, `workingDir`, `timeout` |
 | `web_scraper` / `web_search` | `url` / `query` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
-| `embedding` | `operation`, `text`, `collection`, `dbPath` |
+| `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
 | `file` | `operation` (read, write, ...), `path`, `content` |
 | `git` | `operation` (status, commit, ...), `workingDir`, `message` |
 | `browser` | `url`, `actions` (click, fill, download, screenshot, ...), `sessionId`, `engine`, `headless`, `extract` |
@@ -430,6 +431,34 @@ chat:
 
 The client sends `{"q": "...", "history": [{"role":"user","content":"..."},
 {"role":"assistant","content":"..."}]}` and replays the transcript each turn.
+
+To let kdeps keep the conversation instead, use the agent loop with no tools.
+Each browser gets its own conversation through the session cookie:
+
+```yaml
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('message') }}"
+    scenario:
+      - role: system
+        prompt: You are a helpful, concise assistant.
+  loop:
+    tools: none                          # talk only: the model gets no tools
+    session: "{{ info('sessionId') }}"   # one stored conversation per browser
+```
+
+Set `messages:` or `loop.session`, not both. On a `public: true` route, never
+use `loop: true` or a `loop:` with no `tools:`: any visitor could have the
+model run `bash_exec`. `kdeps validate` and `kdeps run` warn about it. See
+`tests/fixtures/workflows/chat-memory/`.
+
+### Stream the reply to the caller
+
+Set `model.streaming: true` and send the request with
+`Accept: text/event-stream`. Events, the browser code and the limits are in
+`references/resources.md`.
 
 ### Browser UI in front of the API
 
@@ -493,6 +522,7 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/component-caller/` (parent + local component),
 `tests/fixtures/workflows/llm-repl/` (`kdeps run --interactive` / stdin REPL),
 `tests/fixtures/workflows/session/` (session storage),
+`tests/fixtures/workflows/chat-memory/` (chat that remembers and streams),
 `tests/fixtures/workflows/control-flow/` (`items:` + `before:`),
 `tests/fixtures/workflows/listen-bot/` (Telegram listener + reply), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).

@@ -30,7 +30,8 @@ chat:
     presencePenalty: 0.0      # -2.0 .. 2.0
 
     timeout: 60s              # hard stop; returns error, does not retry
-    streaming: true           # Ollama only; kdeps accumulates chunks before returning
+    streaming: true           # send the reply to a caller that accepts text/event-stream
+                              # while the model writes it (every backend)
 
     # Sampling controls (may not be supported by all backends)
     candidateCount: 1         # number of candidate completions to generate
@@ -145,6 +146,7 @@ resource-level `flow.loop` (`while:`), which repeats a whole resource.
 | left out, or `loop: false` | one model call (the default) |
 | `loop: true` | the agent loop with its defaults (same as `loop: {}`): every built-in tool |
 | a mapping (`tools:`, `maxRounds:`, `session:`) | the agent loop with those rules |
+| `tools: none` in the mapping | no tools: the loop only keeps the conversation of `session:` |
 
 ```yaml
 chat:
@@ -161,12 +163,41 @@ chat:
 - The output has the plain chat shape: the reply is at `get('id').message.content`.
 - File tools stay inside the workspace (the working directory of `kdeps run`,
   or `KDEPS_WORKSPACE_ROOT`).
-- An unknown tool name fails the resource and lists the built-in tools.
+- The loop uses the rest of the chat too: `context.scenario`, `context.messages`,
+  `context.files`, the settings under `model`, and `harness.output`. For history,
+  set `session:` or `context.messages`, not both.
+- The loop ignores `tools.list`, `tools.components`, `tools.choice`,
+  `tools.maxRounds` and `rag.chunk`; `kdeps validate` warns about them. Use
+  `loop.tools` and `loop.maxRounds`.
+- A tool that `loop.tools` names installs the first time `kdeps validate` or
+  `kdeps run` reads the workflow. An unknown name fails validation and shows
+  the nearest tool name.
+- To answer questions from a database, use `tools: [sql_read]`. It reads the
+  `sql_connections` of `~/.kdeps/config.yaml` and cannot change data.
 - Always list `tools:` when the prompt carries text you do not control (a
   webhook body, an email, a web page): with no list, the model can call
   `bash_exec` and `edit_file`.
 - Use the agent loop for open-ended tasks. For a fixed sequence of steps, keep
   separate resources joined by `flow.requires`: they are deterministic.
+
+### Stream the reply (`model.streaming`)
+
+With `streaming: true`, a caller that sends `Accept: text/event-stream` gets
+the reply while the model writes it. Any other caller gets the usual JSON.
+
+| Event | Data |
+|---|---|
+| `text` | `{"actionId": "chat", "text": "..."}`: the next piece of the reply |
+| `restart` | drop the text of this `actionId`: the model answers again |
+| `done` | the full answer, the same JSON a caller without a stream gets; last event |
+| `error` | the full error answer, when the request fails after the first `text`; last event |
+
+- A request that fails before the first event gets the usual error status and JSON.
+- Every chat with `streaming: true` sends its text, not only the last step. Set
+  it only on the chat whose text the caller may see.
+- No `text` events come from a chat with judges, JSON output, an output parser
+  or `streamThinking`; the caller gets only `done`.
+- In a browser, read the body of `fetch`: `EventSource` cannot send a `POST`.
 
 ## http_request (component)
 
@@ -424,6 +455,7 @@ component:
   with:
     operation: "..."             # required: index, search, upsert, delete, vectorize, embed_query or rerank
     text: "..."                  # Text to index, search for, upsert or delete
+    source: "..."                # File or URL the text came from (index, upsert); search returns it
     collection: "..."            # Collection (namespace) inside the local embedding database
     dbPath: "..."                # Path to the SQLite embedding database; defaults come from the embedding defaults
     limit: 0                     # Maximum number of search results
@@ -435,6 +467,10 @@ component:
     rerankDocuments: []          # Candidate documents to rerank (operation rerank)
     rerankTopN: 0                # Number of top reranked results; 0 returns all
 ```
+
+`search` matches keywords, not meaning: a text matches when it holds any word
+of the query, and rare words count most. `results`, `scores` (0 to 1) and
+`sources` have the same order, best first.
 ## agent (inter-agent delegation)
 
 Runs another agent's full workflow and returns its `apiResponse.response`.
@@ -514,6 +550,8 @@ category: api               # optional grouping
 flow:
   requires: [otherResource]   # direct dependencies only; transitive are resolved
 
+  # write an expression inside {{ }}: - "{{ get('rows') }}" runs once per row;
+  # without {{ }} the entry is plain text
   items:                      # run once per item; get('current'), get('prev'),
     - "First"                 # get('next'), get('index'), get('count')
     - "Second"
@@ -561,7 +599,9 @@ validations:
 
 before:                     # expressions before the action
   - set('full_name', get('first') + ' ' + get('last'))
-after:                      # expressions after the action
+after:                      # expressions after the action; get('myResource') reads its
+                            # own output. A resource with only apiResponse answers first,
+                            # so set the values its response shows in before:
   - set('summary', get('myResource'))
 
 ```
@@ -616,6 +656,11 @@ component:
     chunkOverlap: 0            # Characters of overlap between consecutive chunks
     chunkSplitter: "..."       # Splitting strategy when chunkSize is set - recursive (default), token, or markdown
 ```
+
+`type: directory` reads every file of a folder and its subfolders, PDFs one
+Document a page; it skips files that are not text. Each Document's
+`metadata.source` names its file. The output is a JSON string: read it with
+`fromJSON(output('load')).documents`.
 ## transcribe_audio (component)
 
 Transcribe audio or video through a Whisper API with the kdeps API.
