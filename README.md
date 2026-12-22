@@ -26,7 +26,7 @@ checked against that release. Install the same version:
 ```bash
 V=v3.34.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.33.0
+kdeps --version   # 3.34.0
 ```
 
 ## Install
