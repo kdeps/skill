@@ -1,0 +1,9 @@
+actionId: respond
+name: Chat Response
+flow:
+  requires: [chat]
+apiResponse:
+  success: true
+  response:
+    reply: get('chat').message.content
+    asked: len(get('asked', 'session'))

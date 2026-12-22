@@ -1,0 +1,22 @@
+actionId: chat
+name: Chat
+validations:
+  check:
+    - get('message') != ''
+  error:
+    code: 400
+    message: message cannot be empty
+chat:
+  model:
+    name: llama3.2:1b
+    streaming: true
+  context:
+    prompt: "{{ get('message') }}"
+    scenario:
+      - role: system
+        prompt: You are a helpful, concise assistant.
+  loop:
+    tools: none
+    session: "{{ info('sessionId') }}"
+after:
+  - set('asked', get('asked', 'session') + [get('message')], 'session')

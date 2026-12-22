@@ -28,8 +28,8 @@ get('API_KEY', 'env')
 get('limit', '10')              # second positional arg can also be a default value
 
 set('count', 1)                 # store in memory (request-scoped)
-set('user', data, 'session')    # store in session (persists across requests;
-                                # needs memory in workflow.yaml)
+set('user', data, 'session')    # store in session (persists across requests of
+                                # the same caller; see session: in workflow-settings.md)
 
 output('llmResource')           # output of a completed resource, by actionId;
                                 # prefer over get() when auto-detection is ambiguous
@@ -89,6 +89,9 @@ get('email') matches '^[^@]+@[^@]+$'
 
 Array: `get('role') in ['admin', 'mod']`, `get('role') notIn ['banned']`,
 `get('tags') contains 'featured'`
+
+`+` joins two lists when one side is written as a list. A missing value counts
+as an empty list: `set('cart', get('cart', 'session') + [get('item')], 'session')`
 
 Logical: `&&`/`and`, `||`/`or`, `!`/`not`
 

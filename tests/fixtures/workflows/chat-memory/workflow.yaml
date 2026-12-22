@@ -1,0 +1,21 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-chat-memory
+  version: "1.0.0"
+  description: Skill fixture — chat that remembers and streams
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    portNum: 17621
+    routes:
+      - path: /api/v1/chat
+        methods: [POST]
+        public: true
+  runtime:
+    timezone: UTC
+session:
+  type: sqlite
+  ttl: 7d
