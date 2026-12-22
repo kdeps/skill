@@ -37,8 +37,7 @@ calls it locally.
 ```
 my-component/
 |-- kdeps.pkg.yaml
-|-- component.yaml
-|-- resources/          # optional
+|-- component.yaml      # inputs, output and the resources: list
 |-- .env                # optional
 `-- README.md           # optional
 ```
