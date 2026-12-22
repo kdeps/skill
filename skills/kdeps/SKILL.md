@@ -14,7 +14,7 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.33.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.34.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
@@ -25,7 +25,7 @@ checked against that release. Install the same version:
 ```bash
 V=v3.34.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.33.0
+kdeps --version   # 3.34.0
 ```
 
 ## Install this skill
