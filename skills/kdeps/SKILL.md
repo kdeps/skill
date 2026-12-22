@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.35.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.36.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.35.0**. Every key, command and example here is
+This skill targets kdeps **v3.36.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.35.0
+V=v3.36.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.35.0
+kdeps --version   # 3.36.0
 ```
 
 ## Install this skill
@@ -86,7 +86,7 @@ Built-in agent tools (always available unless an env var is listed):
 | `bash_job_wait` | - | Wait for a background job and return its full output |
 | `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write, targeted string edit, list |
 | `search_local` | - | ripgrep search across local files (path + query, optional glob) |
-| `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | `kdeps install codegraph` | Graph of the code in the working directory: definitions, calls, tests |
+| `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
 | `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
@@ -309,10 +309,12 @@ Run and test:
 
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
-kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value
+kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value,
+                                 # and on an expression that calls an unknown function
 kdeps run workflow.yaml          # prints a "Try it" curl command; --dev reloads once per save
                                  # and a failed request answers with its cause
-kdeps run workflow.yaml --plan   # shows the port, models, disk and RAM; starts nothing
+kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and RAM; starts nothing
+kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
 kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
@@ -385,7 +387,7 @@ For the full schema (chat groups, component inputs, onError), read
 
 Optional per-resource fields: `description`, `category`,
 `flow:` with `requires:`, `items:` (run once per list item; read
-`get('current')`, `get('index')`), `loop:` (`while:` expression with
+`{{ item }}`, `{{ item.field }}`, `get('index')`; `onError:` applies to each item), `loop:` (`while:` expression with
 `maxIterations`, optional `every:`/`at:`; this repeats the resource, unlike
 `chat.loop`, the agent loop in `references/resources.md`) and `onError:`,
 `before:`/`after:` (expression lists run around the action), and
@@ -474,7 +476,8 @@ works. Requires kdeps from 2026-06-12 or later; details and the proxy
 ### Workflow input
 
 Declare how the workflow receives data via `deploy.input`. Valid sources:
-`api`, `file`, `interactive`. `deploy.input.listen` adds listeners: webhooks,
+`api`, `file`, `interactive`, and the default messages `skill:<name>` and
+`github:<user/repo>`. `deploy.input.listen` adds listeners: webhooks,
 schedules, polls, files, websockets, and chat services. There is no `bot`
 source and no `botReply` (removed in v3.6.0): a chat bot is a listener plus a
 connector reply. For the full schema, run control (approve, cancel, replay)
@@ -485,6 +488,7 @@ and MCP serving, read `references/workflow-input.md`.
 | `api` | HTTP requests to `apiServer` routes (default when `apiServer` is set) |
 | `file` | Single-shot: `--file`, stdin, or `KDEPS_FILE_PATH` |
 | `interactive` | A prompt: each line is one run |
+| `skill:<name>`, `github:<user/repo/path@ref>` | That skill or GitHub text is `input('message')` of a run that has no message |
 | `listen:` | `webhook`, `schedule`, `poll`, `file`, `fifo`, `websocket`, or `listener: telegram_updates` (also `slack_events`, `discord_gateway`, `whatsapp_webhook`, `browser_cdp`) |
 
 ```yaml
@@ -495,6 +499,7 @@ deploy:
     file:
       path: ""
 # Resources read get('filePath') and get('fileContent')
+# stdout has only the result, so it pipes: kdeps run . --file notes.txt | jq .summary
 ```
 
 ```yaml
@@ -560,9 +565,9 @@ my-workflow/
         `-- .env              # optional; auto-loaded lowest-priority env vars
 ```
 
-Put the component's steps in the `resources:` list of `component.yaml`. On v3.35.0 a
-call does not run files in a `resources/` folder of the component; it returns
-`{status: component_no_resources}`.
+Put the component's steps in the `resources:` list of `component.yaml`, or one
+per file in a `resources/` folder beside it. A call runs the inline steps first,
+then the files by name; a step with `requires:` runs after the ones it names.
 
 **Registry distribution** — the component directory is the package root:
 
@@ -621,8 +626,8 @@ resources:
 ```
 
 Inside component resources, read caller `with:` values via
-`get('<componentName>.<input>')`. Use `input('name')` only in component-only
-sub-workflows with no HTTP request body (see `references/expressions.md`).
+`get('<componentName>.<input>')` or `input('<input>')`: the `with:` value wins
+over a request body field of the same name (see `references/expressions.md`).
 
 Calling it from a workflow resource:
 
@@ -840,11 +845,15 @@ and the kind of failure.
 - Putting component `name`/`version`/`targetActionId` at the top level of
   `component.yaml` (they belong under `metadata:`).
 - Using `{{ inputs.x }}` inside component resources (use `get('<component>.<input>')`
-  when called from HTTP workflows; `input('x')` only in component-only sub-workflows).
+  or `input('x')`).
 - Using Jinja2 `{% for %}` over runtime values like `output('id').results` (use
   expression helpers or the `python` component instead).
 - Using `input('filePath')` for file input source (use `get('filePath')` /
   `get('fileContent')` — see `references/workflow-input.md`).
+- Writing `items: ["{{ get('rows') }}"]` with `onError.action: continue` and
+  reading the result as the fallback alone: the step returns the full list, with
+  the fallback in the place of each failed item.
+- Reading the startup text of a one-time run from stdout: it is on stderr.
 - Omitting `settings:` on an internal agency agent (every workflow needs one).
 - Putting credentials, DSNs, or API keys in `workflow.yaml` (they belong in
   `~/.kdeps/config.yaml`).

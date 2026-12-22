@@ -1,7 +1,8 @@
 # Workflow Input Reference
 
 `deploy.input` declares how a workflow receives data. Each event starts one run.
-`input.sources` takes `api`, `file` and `interactive`. `input.listen` adds
+`input.sources` takes `api`, `file`, `interactive`, `skill:<name>` and
+`github:<ref>`. `input.listen` adds
 long-running listeners: webhooks, websockets, polled tools, schedules, files,
 named pipes and chat services (Telegram, Slack, Discord, WhatsApp).
 
@@ -12,9 +13,11 @@ named pipes and chat services (Telegram, Slack, Discord, WhatsApp).
 | `api` | HTTP requests (default when `apiServer` is set) | Yes, when `apiServer:` is configured |
 | `file` | Single-shot file processing | No - runs once and exits |
 | `interactive` | A prompt: each line is one run | No - reads stdin |
+| `skill:<name>`, `github:<ref>` | A default message for a run that has none | No - they only fill `input('message')` |
 | `listen:` (not a source) | Webhooks, chat services, schedules, polls, files | Yes - each listener runs until kdeps stops |
 
-Valid `sources` values: `api`, `file`, `interactive`. There is no `bot`
+Valid `sources` values: `api`, `file`, `interactive`, `skill:<name>`,
+`github:<ref>`. There is no `bot`
 source and no `botReply` resource (removed in v3.6.0): use a listener plus a
 connector such as `telegram_post` (see `connectors.md`). Omit `deploy.input`
 entirely when `apiServer` handles HTTP and nothing else is needed.
@@ -33,6 +36,11 @@ deploy:
         methods: [POST]
   # input.sources defaults to api when apiServer is present
 ```
+
+Uploads (`multipart/form-data`): kdeps keeps every file, also two files with the
+same field name. `request.files()` lists the paths: the fields `file`, `file[]`,
+`files`, `files[]` first, then the others by name. Run a step once per file with
+`items: ["{{ request.files() }}"]`; `{{ item }}` is the path.
 
 Callable sub-workflow (no HTTP server — driven by parent `component:` calls):
 
@@ -90,7 +98,11 @@ reads in API mode.
 echo "Hello file input" | kdeps run workflow.yaml
 kdeps run workflow.yaml --file ./document.txt
 KDEPS_FILE_PATH=./doc.txt kdeps run workflow.yaml
+kdeps run workflow.yaml --file ./document.txt | jq .summary   # stdout has only the result
 ```
+
+A run that ends by itself (file, `--prompt`, `--skill`, `--tick`, no server and no
+listener) prints only its result on stdout; startup text and logs go to stderr.
 
 ### MCP server
 
@@ -158,6 +170,33 @@ An API body, an MCP tool call, and an A2A data part use the same fields:
 A `message` that is already text stays as written. `--prompt` and `--skill`
 do not go with `--mcp` or `--a2a`.
 
+### Skill and GitHub sources
+
+A workflow can name its own message. A request with its own `message` keeps it,
+and then kdeps does not load the sources.
+
+```yaml
+deploy:
+  input:
+    sources:
+      - skill:code-review
+      - github:acme/handbook/review/checklist.md@v1.2.0
+```
+
+`input('message')` is the text of each source in list order, with a blank line
+between them. A source that kdeps cannot find stops the run with an error.
+
+| GitHub ref (optional `@branch`, `@tag` or `@commit`) | Text |
+|---|---|
+| `user/repo` | `SKILL.md` in the top folder, else `README.md` |
+| `user/repo/path/to/folder` | the same, in that folder |
+| `user/repo/path/to/file.md` | that file |
+
+Public repositories only. `https://github.com/...` URLs work too. A copy in
+`~/.kdeps/cache/github` is used for 24 hours; one of a full commit id stays. The
+text goes to the model as instructions: name only repositories you trust, and
+pin a full commit id when it must not change.
+
 ## Listeners (`input.listen`)
 
 Each listener runs until kdeps stops; each event starts one run. The event
@@ -206,6 +245,21 @@ Per-listener queue controls:
 | `debounce` | Per key, only the last event of a burst runs; the replaced run is `cancelled` |
 | `webhook.items` | One POST body list starts one run per item (a batch); max 1000 |
 | `webhook.wait: true` | Run first, answer the POST with the result |
+
+What a webhook answers, besides `202`: `400` and no run for JSON it cannot read,
+and `400` for a body with no value at `webhook.items` (an empty list is `202`
+with `runs: []`). JSON from `curl -d` with no `Content-Type` header is read as JSON.
+
+Try a schedule now, without waiting for its tick:
+
+```bash
+kdeps run workflow.yaml --plan               # each listener, and the next tick of a schedule
+kdeps run workflow.yaml --tick weekly-scan   # one run now: it sends messages and writes files
+```
+
+A `file` listener saves the line of a failed run in a `.failed` file and prints
+its path. kdeps does not run it again by itself: correct the cause, move the
+file away, and append its lines to the followed file.
 
 ### Ready-made listeners and replies
 
@@ -277,6 +331,7 @@ repl:
 | `get('q')` | Auto-detect: param, body field, prior resource output |
 | `input('q')` | Strictly request inputs (params, headers, body, component `with:`) |
 | `file('*.pdf')` | Uploaded or local file content by glob |
+| `request.files()` | Paths of all uploaded files |
 | `info('path')` | Request metadata: method, path, sessionId, filecount |
 
 Component resources must use `input('name')`, not `inputs.name`.

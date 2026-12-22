@@ -132,6 +132,23 @@ request body, so a persistent memory key named `history` silently shadows the
 request value. Use a distinct name or `input('history')` (strictly request
 data) if you also store conversation state server-side.
 
+### Skills and GitHub repositories (`tools.skills`, `repo`)
+
+```yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+  tools:
+    skills: [skills, acme/skills/deploy@v1.2.0]   # a local folder, or a GitHub ref; a local path wins
+  repo:                      # beside the groups, not under tools:
+    - acme/skills            # has SKILL.md files: they join tools.skills
+    - acme/handbook@main     # has none: its README.md joins the system prompt
+```
+
+Public repositories only. The text goes to the model as instructions: name only
+repositories you trust, and pin a full commit id when it must not change. Ref
+forms and the cache are in `workflow-input.md`.
+
 ### Agent loop (`chat` with `loop:`)
 
 A `chat` makes one model call unless `loop:` turns on the kdeps agent loop:
@@ -505,10 +522,8 @@ component's last resource is `exec`/`python`, the return value is the runner
 metadata map; parse structured stdout with `json(get('callerId').result).field`.
 
 Inside component resources, read caller-supplied values with
-`get('<componentName>.<input>')` (e.g. `get('web_scraper.url')`). Prefer this over
-`input('name')` when the parent workflow also has an HTTP request body — the
-expression env exposes `input` as the body map, which shadows the `input()`
-function.
+`get('<componentName>.<input>')` (e.g. `get('web_scraper.url')`) or
+`input('url')`. The `with:` value wins over a request body field of that name.
 
 ## apiResponse (terminal)
 
@@ -552,8 +567,8 @@ flow:
 
   # write an expression inside {{ }}: - "{{ get('rows') }}" runs once per row;
   # without {{ }} the entry is plain text
-  items:                      # run once per item; get('current'), get('prev'),
-    - "First"                 # get('next'), get('index'), get('count')
+  items:                      # run once per item; {{ item }}, {{ item.field }},
+    - "First"                 # get('current'), get('prev'), get('next'), get('index')
     - "Second"
 
   loop:                       # while-loop; loop.index(), loop.count(), loop.results()
@@ -605,6 +620,18 @@ after:                      # expressions after the action; get('myResource') re
   - set('summary', get('myResource'))
 
 ```
+
+In a step with `items:`, `onError` applies to each item:
+
+- `continue`: the failed item gets the fallback, and the other results stay in
+  the list. The fallback can name the entry: `fallback: {failed: "{{ item }}"}`.
+  With no `fallback`, it is `{"_error": {"message": ..., "handled": true, "item": ...}}`.
+- `retry`: only the failed item runs again.
+- no `onError`: the first failed item stops the step with
+  `item execution failed (item 2 of 5): ...`.
+
+A `check:` can read a key that an earlier step writes with `set()`: it then waits
+for that step. A check that reads only the request runs before any step.
 
 `approval:` decides by `kdeps approve [ID]` / `kdeps reject ID` (no ID lists
 what waits on this machine), `POST /_kdeps/runs/<id>/approve` or `/reject` (API
