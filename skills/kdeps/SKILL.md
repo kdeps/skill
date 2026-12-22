@@ -86,7 +86,7 @@ Built-in agent tools (always available unless an env var is listed):
 | `bash_job_wait` | - | Wait for a background job and return its full output |
 | `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write, targeted string edit, list |
 | `search_local` | - | ripgrep search across local files (path + query, optional glob) |
-| `code_search` / `code_definition` / `code_references` / `code_symbols` / `code_hover` / `code_diagnostics` | - | LSP-powered code intelligence |
+| `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | `kdeps install codegraph` | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
 | `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
@@ -557,9 +557,12 @@ my-workflow/
 `-- components/
     `-- greeter/
         |-- component.yaml
-        |-- .env              # optional; auto-loaded lowest-priority env vars
-        `-- resources/        # optional; resources may also be inline
+        `-- .env              # optional; auto-loaded lowest-priority env vars
 ```
+
+Put the component's steps in the `resources:` list of `component.yaml`. On v3.35.0 a
+call does not run files in a `resources/` folder of the component; it returns
+`{status: component_no_resources}`.
 
 **Registry distribution** — the component directory is the package root:
 
