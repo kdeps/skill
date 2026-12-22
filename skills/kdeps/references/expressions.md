@@ -34,6 +34,7 @@ set('user', data, 'session')    # store in session (persists across requests of
 output('llmResource')           # output of a completed resource, by actionId;
                                 # prefer over get() when auto-detection is ambiguous
 input('q')                      # strictly request inputs: param, header, body;
+                                # input.q is the same, input.user.name goes deeper;
                                 # inside component resources, reads interface inputs
 
 file('*.jpg')                   # uploaded/local file content by glob
@@ -72,6 +73,8 @@ first(get('items'))  last(get('items'))
 lower(s)  upper(s)  trim(s)
 split(get('csv'), ',')  join(get('items'), ', ')
 replace(get('text'), 'old', 'new')
+truncate(get('text'), 200)                  # first 200 characters, then ... when cut
+get('text') | truncate(200)                 # the same: | passes the left value first
 ```
 
 ## Operators
@@ -112,6 +115,8 @@ Precedence (highest to lowest): parentheses; unary `!` `-`; `*` `/` `%`;
 Inside `items:` resources:
 
 ```yaml
+item             # the current entry; "{{ item }}" in a text (an object becomes JSON)
+item.name        # a field of the current entry, when it is an object
 item.current()   # or get('current')
 item.prev()      # nil on first iteration
 item.next()      # nil on last iteration
@@ -126,10 +131,9 @@ Inside `loop:` resources: `loop.index()` (0-based), `loop.count()` (1-based),
 Inside `onError.expr` / `onError.when`: `error.message`, `error.type`.
 
 Inside component resources, caller-supplied `with:` values are injected as
-`get('<componentName>.<input>')` (e.g. `get('echo.message')`). Use that form
-when the parent workflow has an HTTP body — `input` is also exposed as the
-request body map and shadows the `input()` function. For component-only
-sub-workflows with no HTTP server, `input('name')` works.
+`get('<componentName>.<input>')` (e.g. `get('echo.message')`). `input('message')`
+and `input.message` read the same value, also when the request body has a field
+of that name.
 
 ## Resource-specific accessors
 

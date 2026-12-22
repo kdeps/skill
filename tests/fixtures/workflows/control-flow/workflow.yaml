@@ -24,10 +24,16 @@ resources:
         - alpha
         - beta
         - gamma
+      onError:                  # per item: beta fails, the other results stay
+        action: continue
+        fallback:
+          stdout: "failed {{ item }}"
     component:
       name: exec
       with:
-        command: 'printf "%s\n" "{{ get(''current'') }}"'
+        command: 'test "$ITEM" != beta && printf "%s\n" "$ITEM"'
+        env:
+          ITEM: "{{ item }}"
 
   - actionId: respond
     name: API Response
@@ -39,3 +45,4 @@ resources:
       success: true
       response:
         itemCount: get('count')
+        results: "{{ map(get('process'), trim(.stdout)) }}"

@@ -308,7 +308,7 @@ if $RUN_TESTS; then
     "KDEPS_API_AUTH_TOKEN=skill-test-token kdeps test \"$FIXTURES/resources/exec\" >/dev/null 2>&1"
 
   run_smoke "file-input (stdin)" \
-    "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" >/dev/null 2>&1"
+    "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" 2>/dev/null | python3 -m json.tool >/dev/null"
 
   run_server_smoke "agency (inter-agent)" \
     "$FIXTURES/agencies/simple" 17615 \
@@ -328,7 +328,7 @@ if $RUN_TESTS; then
 
   run_server_smoke "control-flow (items)" \
     "$FIXTURES/workflows/control-flow" 17619 \
-    'curl -sf -H "Authorization: Bearer skill-test-token" http://127.0.0.1:17619/api/v1/flow | grep -q "itemCount"'
+    'curl -sf -H "Authorization: Bearer skill-test-token" http://127.0.0.1:17619/api/v1/flow | grep -q "\[\"alpha\",\"failed beta\",\"gamma\"\]"'
 
   run_server_smoke "session (HTTP)" \
     "$FIXTURES/workflows/session" 17618 \
