@@ -215,6 +215,7 @@ validate_path "workflow/sql-rows" "$FIXTURES/workflows/sql-rows"
 validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
 validate_path "workflow/session" "$FIXTURES/workflows/session"
 validate_path "workflow/chat-memory" "$FIXTURES/workflows/chat-memory"
+validate_path "workflow/chat-tools" "$FIXTURES/workflows/chat-tools"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 
 # --- kdeps add: the new step validates ---
@@ -307,6 +308,9 @@ if $RUN_TESTS; then
   run_smoke "exec (kdeps test evals)" \
     "KDEPS_API_AUTH_TOKEN=skill-test-token kdeps test \"$FIXTURES/resources/exec\" >/dev/null 2>&1"
 
+  run_smoke "chat-tools (kdeps test evals)" \
+    "kdeps test \"$FIXTURES/workflows/chat-tools\" >/dev/null 2>&1"
+
   run_smoke "file-input (stdin)" \
     "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" 2>/dev/null | python3 -m json.tool >/dev/null"
 
@@ -330,9 +334,10 @@ if $RUN_TESTS; then
     "$FIXTURES/workflows/control-flow" 17619 \
     'curl -sf -H "Authorization: Bearer skill-test-token" http://127.0.0.1:17619/api/v1/flow | grep -q "\[\"alpha\",\"failed beta\",\"gamma\"\]"'
 
-  run_server_smoke "session (HTTP)" \
+  # Two calls with one X-Session-Id share a session; no cookie is kept.
+  run_server_smoke "session (X-Session-Id)" \
     "$FIXTURES/workflows/session" 17618 \
-    'curl -sf -H "Authorization: Bearer skill-test-token" http://127.0.0.1:17618/api/v1/session | grep -q "visits"'
+    'S="s-$RANDOM$RANDOM"; for _n in 1 2; do V=$(curl -sf -H "Authorization: Bearer skill-test-token" -H "X-Session-Id: $S" http://127.0.0.1:17618/api/v1/session); done; echo "$V" | grep -q "\"visits\":2"'
 
   # api-web: public static UI + authed API on one port, and validations.check
   # surfacing its configured 400. Requires kdeps from 2026-06-12 or later;

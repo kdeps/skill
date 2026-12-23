@@ -59,7 +59,7 @@ The `mcp` component calls a tool of any MCP server, local (stdio) or remote
 (Streamable HTTP). A `chat` lists servers under `mcp:` to offer their tools.
 kdeps evaluates `{{ }}` in `server`, `args`, `env`, `url` and `headers` of each
 `mcp:` and `a2a:` tool before the call, so a token can come from `secret()` or
-`env()`. `kdeps doctor .` connects to each server and lists its tools.
+`env()`. `kdeps doctor .` connects to each server and agent and checks its tools or skills.
 To serve a workflow as MCP tools, see `workflow-input.md` (MCP server).
 
 ## A2A client

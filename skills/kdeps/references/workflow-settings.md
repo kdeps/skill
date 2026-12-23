@@ -19,12 +19,14 @@ deploy:
     cors:
       allowOrigins: ["*"]     # e.g. [https://myapp.com]; other keys:
                               # allowMethods, allowHeaders, exposeHeaders,
-                              # allowCredentials, maxAge
+                              # allowCredentials (needs origins by name),
+                              # maxAge (a duration such as 1h)
     rateLimit:
       requestsPerMinute: 60
-      burst: 10
+      burst: 10               # per client IP, for the whole server; wrong tokens count
     maxBodyBytes: 1048576     # 1 MB; 413 when exceeded
-    trustedProxies:           # honor X-Forwarded-For only from these CIDRs
+    trustedProxies:           # honor X-Forwarded-For only from these CIDRs; list EVERY proxy:
+                              # the client is the last entry not listed here
       - "10.0.0.0/8"
 ```
 
@@ -37,11 +39,15 @@ export KDEPS_API_AUTH_TOKEN=your-secret-token
 ```
 
 Clients send `Authorization: Bearer <token>` or `X-Api-Key: <token>`.
+A 429 has the seconds to wait in `Retry-After`; so has the 503 at `maxConcurrent`.
 `/health` is exempt. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`.
 
 CORS preflight `OPTIONS` requests are answered before auth (browsers never
 attach credentials to preflights), and auth failures carry CORS headers, so
 browser clients can call the API cross-origin with a bearer token.
+An `allowHeaders` list of your own replaces the default
+(`Content-Type`, `Authorization`, `X-Api-Key`, `Accept`, `X-Requested-With`,
+`X-Session-Id`, `Idempotency-Key`): keep the auth header in it.
 (Requires a kdeps build from 2026-06-12 or later; older releases 401 the
 preflight, which blocks all cross-origin browser requests.)
 
@@ -167,7 +173,9 @@ Connections (DSN, credentials) live only in `~/.kdeps/config.yaml` under
 
 Keeps `set('key', val, 'session')`, `get('key', 'session')` and `session()`
 from one request to the next. Each caller has their own values, held by the
-`kdeps_session_id` cookie; `info('sessionId')` reads the id. With no block,
+`kdeps_session_id` cookie; `info('sessionId')` reads the id. A client that keeps
+no cookies sends its own id in the `X-Session-Id` header (a random one, such as a
+UUID: who has the id has the session). With no block,
 kdeps uses `type: memory` and a `ttl` of 30 minutes.
 
 ```yaml

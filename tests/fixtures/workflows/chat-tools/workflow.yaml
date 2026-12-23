@@ -1,0 +1,38 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-chat-tools
+  version: "1.0.0"
+  description: Skill fixture - a model that calls a step as a tool, tested with no model
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    portNum: 17621
+    routes:
+      - path: /api/v1/chat
+        methods: [POST]
+
+evals:
+  - name: the model calls the tool
+    request: {method: POST, path: /api/v1/chat, body: {q: "sqrt of 144?"}}
+    mock:
+      llm:
+        toolCalls:
+          - name: calculate
+            arguments: {expression: "sqrt(144)"}
+    assert:
+      status: 200
+      body:
+        contains: "12"
+  - name: a call without the required argument fails
+    request: {method: POST, path: /api/v1/chat, body: {q: "sqrt of 144?"}}
+    mock:
+      llm:
+        toolCalls:
+          - name: calculate
+            arguments: {}
+        reply: "It is 12."
+    assert:
+      status: 500

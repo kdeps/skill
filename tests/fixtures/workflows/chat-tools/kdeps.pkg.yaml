@@ -1,0 +1,8 @@
+name: skill-test-chat-tools
+version: "1.0.0"
+type: workflow
+description: "Skill fixture - a model that calls a step as a tool, tested with no model"
+license: Apache-2.0
+tags:
+- test
+- workflow
