@@ -146,13 +146,17 @@ run_smoke() {
   local check_cmd="$2"
   shift 2
   printf '%-40s ' "$label"
-  if eval "$check_cmd"; then
+  local log
+  log=$(mktemp)
+  if eval "$check_cmd" >"$log" 2>&1; then
     echo "OK (run)"
     PASS=$((PASS + 1))
   else
     echo "FAIL (run)"
+    tail -20 "$log"
     FAIL=$((FAIL + 1))
   fi
+  rm -f "$log"
 }
 
 run_server_smoke() {
@@ -306,10 +310,10 @@ if $RUN_TESTS; then
     'curl -sf -o /dev/null -H "Authorization: Bearer skill-test-token" http://127.0.0.1:17601/api/v1/exec'
 
   run_smoke "exec (kdeps test evals)" \
-    "KDEPS_API_AUTH_TOKEN=skill-test-token kdeps test \"$FIXTURES/resources/exec\" >/dev/null 2>&1"
+    "KDEPS_API_AUTH_TOKEN=skill-test-token kdeps test \"$FIXTURES/resources/exec\""
 
   run_smoke "chat-tools (kdeps test evals)" \
-    "kdeps test \"$FIXTURES/workflows/chat-tools\" >/dev/null 2>&1"
+    "kdeps test \"$FIXTURES/workflows/chat-tools\""
 
   run_smoke "file-input (stdin)" \
     "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" 2>/dev/null | python3 -m json.tool >/dev/null"
