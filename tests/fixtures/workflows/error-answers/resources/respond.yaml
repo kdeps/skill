@@ -1,0 +1,13 @@
+actionId: respond
+flow:
+  requires: [orders, check, slow]
+before:
+  - set('found', len(get('orders').data) > 0)
+apiResponse:
+  success: "{{ get('found') }}"
+  statusCode: "{{ get('found') ? 200 : 404 }}"
+  response:
+    exitCode: get('check').exitCode
+    slow: get('slow').why
+    ids: "{{ map(get('orders').data, .id) }}"
+    message: "{{ get('found') ? 'ok' : 'no order from ' + get('min') }}"

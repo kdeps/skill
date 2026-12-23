@@ -41,7 +41,9 @@ file('*.jpg')                   # uploaded/local file content by glob
 file('*.pdf', 'first')          # selectors: first, last, count, all, mime:<type>
 
 info('ID')                      # request metadata: ID, IP, timestamp (RFC3339),
-info('timestamp')               #   path, method, sessionId, filecount, files, filetypes
+info('timestamp')               #   path, method, sessionId, client, filecount, files,
+                                #   filetypes
+get('_output')                  # result of the inline step just before, in the same resource
 
 session()                       # the entire session data object
 env('VAR')                      # environment variable (component-scoped prefix
@@ -54,7 +56,7 @@ env('VAR')                      # environment variable (component-scoped prefix
 json(get('userData'))                 # stringify to JSON
 safe(user, "profile.address.city")    # nil-safe nested access; nil if path invalid
 debug(get('httpResponse'))            # pretty-printed JSON for debugging
-default(get('limit'), 10)             # fallback when nil or empty
+default(get('limit'), 10)             # fallback when nil or an empty text
 type(get('value'))                    # "string", "int", "float", "bool", "array", "map", "nil"
 int("123")  float("3.14")  string(42) # casting
 now()                                 # time.Time value for comparisons
@@ -67,7 +69,7 @@ filter(get('users'), .status == 'active')   # . = current element
 map(get('users'), .name)
 sum(get('prices'))  min(...)  max(...)
 len(get('items'))                           # array or string length
-slice(get('items'), 0, 5)                   # negative indices count from end
+get('items')[0:5]  get('items')[-10:]       # slices; negative counts from the end
 first(get('items'))  last(get('items'))
 
 lower(s)  upper(s)  trim(s)
@@ -79,7 +81,16 @@ get('text') | truncate(200)                 # the same: | passes the left value 
 
 ## Operators
 
-Comparison: `==` `!=` `>` `>=` `<` `<=` (aliases: `gt` `gte` `lt` `lte`)
+Comparison: `==` `!=` `>` `>=` `<` `<=`. There are no word forms (`gt`, `lte`).
+
+A URL and a form hold only text, so `?age=20` gives `"20"`:
+
+| Expression | Result |
+|---|---|
+| `get('age') >= 18`, `get('age') * 2`, `get('age') == 20` | reads the text as a number |
+| `get('active') == true` | true for the text `true` |
+| `get('a') < get('b')`, both text | alphabetical: `"10"` is less than `"9"`; use `int()` |
+| `get('a') + 1` | an error; write `int(get('a')) + 1` |
 
 String (infix, not functions):
 
@@ -90,7 +101,7 @@ get('file') endsWith '.pdf'
 get('email') matches '^[^@]+@[^@]+$'
 ```
 
-Array: `get('role') in ['admin', 'mod']`, `get('role') notIn ['banned']`,
+Array: `get('role') in ['admin', 'mod']`, `get('role') not in ['banned']`,
 `get('tags') contains 'featured'`
 
 `+` joins two lists when one side is written as a list. A missing value counts
@@ -101,10 +112,10 @@ Logical: `&&`/`and`, `||`/`or`, `!`/`not`
 Null and conditionals:
 
 ```yaml
-get('name') ?? 'Anonymous'              # null coalescing (nil or empty string)
-get('name') ?: 'Unknown'                # elvis (left if truthy)
+get('name') ?? 'Anonymous'              # when missing; an empty text stays empty
+default(get('name'), 'Anonymous')       # when missing or an empty text
 get('score') >= 70 ? 'pass' : 'fail'    # ternary
-get('optional') != nil                  # nil check
+get('optional') != nil                  # nil check; null is the same
 ```
 
 Precedence (highest to lowest): parentheses; unary `!` `-`; `*` `/` `%`;
@@ -128,7 +139,9 @@ item.values()    # all items as an array
 Inside `loop:` resources: `loop.index()` (0-based), `loop.count()` (1-based),
 `loop.results()` (prior iteration results).
 
-Inside `onError.expr` / `onError.when`: `error.message`, `error.type`.
+Inside `onError.expr`, `onError.when` and `onError.fallback`: `error.message`,
+`error.type` (`TIMEOUT`, or a model code such as `MODEL_RATE_LIMITED`) and
+`error.statusCode` (an `http_request` with `failOnError: true`).
 
 Inside component resources, caller-supplied `with:` values are injected as
 `get('<componentName>.<input>')` (e.g. `get('echo.message')`). `input('message')`
@@ -154,7 +167,7 @@ validations:
   skip:                           # ANY true silently skips the resource
     - get('q') == ''
 
-before:
+before:                           # runs after the checks
   - set('isAdmin', get('role') in ['admin', 'superadmin'])
 after:
   - set('displayName', get('name') ?? 'Guest')
@@ -165,5 +178,10 @@ chat:
       User is {{ get('age') >= 18 ? 'adult' : 'minor' }}.
       Role: {{ get('role') ?? 'user' }}.
 ```
+
+`kdeps validate` and `kdeps run` refuse an expression that cannot run: one that
+does not parse, calls an unknown function, or reads a bare name (`q != ''` in
+place of `get('q') != ''`). A line of `before:` or `after:` with no effect is a
+warning.
 
 Keep expressions simple -- complex logic belongs in a `python:` resource.

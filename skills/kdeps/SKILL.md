@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.37.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.38.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.37.0**. Every key, command and example here is
+This skill targets kdeps **v3.38.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.37.0
+V=v3.38.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.37.0
+kdeps --version   # 3.38.0
 ```
 
 ## Install this skill
@@ -151,8 +151,9 @@ Rules of thumb:
   under a top-level `resources:` list (common in agencies). The loader reads
   only the first YAML document per file -- do not put multiple resources in one
   file separated by `---`.
-- Every resource requires both `actionId` (unique across the whole workflow,
-  including merged component resources) and `name` (human-readable label).
+- Every resource requires `actionId` (unique across the whole workflow,
+  including merged component resources). `name` is an optional label for logs
+  and errors; it defaults to the `actionId`.
   Use descriptive camelCase or kebab-case IDs.
 - `requires:` lists **direct** dependencies only; kdeps resolves transitive
   ones.
@@ -183,6 +184,7 @@ Rules of thumb:
   `KDEPS_SECRET_<NAME>`. A `secret('NAME')` that none of them holds stops
   `kdeps run` before it starts. The API auth token comes from
   `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`.
+  `kdeps config --add-client NAME` makes a separate token for one user or program.
 - **Every distributable project** needs `kdeps.pkg.yaml` at the package root
   (`type: workflow | component | agency`). Version must match `metadata.version`.
   For kdeps.io publishing, read `references/registry.md`.
@@ -311,12 +313,14 @@ Run and test:
 ```bash
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value,
-                                 # and on an expression that calls an unknown function
+                                 # and on an expression that cannot run
 kdeps run workflow.yaml          # prints a "Try it" curl command and the web page address; --dev reloads once per save
                                  # and a failed request answers with its cause
 kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and RAM; starts nothing
 kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
 kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
+kdeps run ../my-agent            # from another folder: steps still find the project's scripts and files
+kdeps export openapi . --output openapi.json   # an OpenAPI file, for Postman or a client generator
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
@@ -355,7 +359,9 @@ instead (`fallback: pybot`).
 The served API answers every error as JSON
 (`{"success":false,"error":{"code":...,"message":...}}`): a body that is not
 valid JSON is 400, an unknown route is 404 `NOT_FOUND` (the message lists the
-routes), and a wrong method is 405 `METHOD_NOT_ALLOWED`.
+routes), and a wrong method is 405 `METHOD_NOT_ALLOWED`. To answer with an
+error of your own, set `success: false` and `statusCode:` on the `apiResponse`
+(see `references/resources.md`).
 
 ### Resource action cheat sheet
 
@@ -370,10 +376,10 @@ Shipped components called through `component:`:
 
 | Component | Inputs (`with:`) |
 |---|---|
-| `http_request` | `url`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls` |
-| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params`, `format`; a `SELECT` returns `{rowsAffected, columns, data}` |
+| `http_request` | `url`, `query`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls` |
+| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params` (a list, or a map for `:name`), `format`; a `SELECT` returns `{rowsAffected, columns, data}` |
 | `python` | `script` or `scriptFile`, `args`, `packages`, `timeout` |
-| `exec` | `command`, `args`, `env`, `workingDir`, `timeout` |
+| `exec` | `command`, `args`, `env`, `workingDir`, `timeout`, `failOnError` |
 | `web_scraper` / `web_search` | `url` / `query` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
 | `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
@@ -388,12 +394,12 @@ For the full schema (chat groups, component inputs, onError), read
 
 Optional per-resource fields: `description`, `category`,
 `flow:` with `requires:`, `items:` (run once per list item; read
-`{{ item }}`, `{{ item.field }}`, `get('index')`; `onError:` applies to each item), `loop:` (`while:` expression with
-`maxIterations`, optional `every:`/`at:`; this repeats the resource, unlike
+`{{ item }}`, `{{ item.field }}`, `get('index')`; `onError:` applies to each item), `loop:` (`while:` and
+`maxIterations`, at least one of them, optional `every:`/`at:`; this repeats the resource, unlike
 `chat.loop`, the agent loop in `references/resources.md`) and `onError:`,
 `before:`/`after:` (expression lists run around the action), and
-`validations:` (`methods`/`routes`/`headers`/`params` gates, `required:` body
-fields, `skip:` silent no-op conditions, `check:` + `error:` hard validation).
+`validations:` (`methods`/`routes` gates, `headers`/`params` lists that limit
+what `get()` reads, `required:` fields, `skip:` silent no-op conditions, `check:` + `error:` hard validation).
 `kdeps new --template` accepts `agency`, `api-service` (the default, on PyBot),
 `assistant`, `component`, `sql-agent` and `whatsapp-bot`; another name is an error.
 `kdeps model` (run in the project folder) shows the model of each chat step;
@@ -534,6 +540,7 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/chat-memory/` (chat that remembers and streams),
 `tests/fixtures/workflows/chat-tools/` (a model that calls a step, with evals),
 `tests/fixtures/workflows/control-flow/` (`items:` + `before:`),
+`tests/fixtures/workflows/error-answers/` (status codes, fallbacks, failed commands),
 `tests/fixtures/workflows/listen-bot/` (Telegram listener + reply), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
 
@@ -762,7 +769,7 @@ Publish to kdeps.io: `references/registry.md`.
 Always validate, verify registry readiness, then run:
 
 ```bash
-kdeps validate .                 # exit 2 = validation error; run from package root
+kdeps validate .                 # exit 1 = validation error; run from package root
 kdeps verify .                   # exit 1 = hardcoded secrets; WARN = review model names
 export KDEPS_API_AUTH_TOKEN=dev-token   # required whenever apiServer is set
 kdeps run                        # no path = the workflow in the current folder
@@ -858,7 +865,6 @@ and the kind of failure.
   only `apiResponse:` may accompany a primary action).
 - Putting multiple resources in one file with `---` separators (only the
   first document is loaded).
-- Omitting `name:` on a resource (both `actionId` and `name` are required).
 - Putting component `name`/`version`/`targetActionId` at the top level of
   `component.yaml` (they belong under `metadata:`).
 - Using `{{ inputs.x }}` inside component resources (use `get('<component>.<input>')`
@@ -882,6 +888,15 @@ and the kind of failure.
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
   refuses to start without it.
+- Writing `gt`, `notIn`, `is string` or a bare name (`q != ''`) in an expression:
+  the workflow does not start. Write `>`, `not in`, `type(x) == 'string'` and
+  `get('q')`.
+- Expecting `??` to replace an empty text: it replaces only a missing value. Use
+  `default(get('q'), 'x')` for both.
+- Reading in `check:` a value that `before:` of the same step sets: checks run
+  first. Test the request value, or set it in an earlier step.
+- Building a URL with request data (`url: "...?q={{ get('q') }}"`): put the values
+  in `query:`, which encodes them.
 - Leaving a `kdeps validate` warning such as `resource.restrictToRoutes moved
   to resource.validations.routes`: kdeps ignores the old key, so move it.
 - Setting `llm.backend` to a name kdeps does not know with no `base_url`:

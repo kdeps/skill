@@ -243,20 +243,35 @@ component:
   name: http_request
   with:
     url: "..."                   # required: URL to request
+    query: {}                    # Query parameters; values are encoded, a list repeats the name, a missing value is left out
     method: "..."                # HTTP method (default GET)
     timeout: "..."               # Request timeout, for example 30s
     headers: {}                  # HTTP headers as key-value pairs
-    data: {}                     # Request body as JSON (for POST, PUT, PATCH)
+    data: {}                     # Request body: JSON, or the format of the Content-Type header (form, or text as written)
     files: {}                    # Multipart form file fields; each value is a file path, data entries become text fields
     failOnError: false           # Treat a non-2xx response as an error instead of returning it
     saveTo: "..."                # Absolute path to stream a 2xx response body into; returns savedTo and bytes
-    retry: {}                    # Retry block with maxAttempts, backoff, maxBackoff and retryOn status codes
+    retry: {}                    # Retry block with maxAttempts, backoff, maxBackoff and retryOn status codes; 3 attempts by default
     cache: {}                    # Cache block with ttl and key; presence enables response caching
     connectionName: "..."        # Named connection in ~/.kdeps/config.yaml supplying auth and proxy
     accountName: "..."           # Named account under the agent identity; resolved as Basic Auth
     followRedirects: false       # Follow redirects; leave unset to follow, false to stop at the first 3xx
     tls: {}                      # TLS block with insecureSkipVerify, certFile, keyFile and caFile
 ```
+
+Put request data in `query:`, not in `url:`:
+
+```yaml
+url: https://api.example.com/search
+query:
+  q: "{{ get('q') }}"          # "red shoes & hats" goes out as red+shoes+%26+hats
+  tag: [new, sale]             # tag=new&tag=sale
+```
+
+`retry:` waits `backoff`, then twice that each time, and obeys `Retry-After`;
+without `retryOn` it retries 429 and 5xx. A misspelled key in `retry:`, `cache:` or
+`tls:`, a `timeout:` that is not a duration, and a `connectionName` that is not set
+fail the step.
 
 `cache.ttl` is a duration (`30s`, `5m`, `7d`); any other text fails the step, and
 no `ttl` keeps the response until the process stops. Without `cache.key`, calls
@@ -275,9 +290,9 @@ component:
   with:
     connectionName: "..."       # required: Name under sql_connections in ~/.kdeps/config.yaml (postgres://, mysql://, sqlite://, sqlserver://, oracle://)
     query: "..."                # The statement; placeholders $1, ?, @p1 or :1 all work with every database
-    params: []                  # Values for the placeholders, in order
-    transaction: false          # Run queries in one transaction (all or nothing)
-    queries: []                 # Transaction statements: [{query, params}] or [{query, paramsBatch: [[...], [...]]}]
+    params: []                  # Values in order; a list fills IN ($1); a map fills :name placeholders
+    transaction: false          # Run the one query in a transaction
+    queries: []                 # Statements of one transaction (always all or nothing): [{query, params}] or [{query, paramsBatch: [[...], [...]]}]
     format: "..."               # SELECT result shape: '' or table (rows), json (a JSON string), csv
     timeout: "..."              # Statement timeout as a duration (default KDEPS_SQL_TIMEOUT, else 30s)
     maxRows: 0                  # SELECT rows to return at most (default KDEPS_SQL_MAX_ROWS, else 1000)
@@ -307,6 +322,17 @@ query: "SELECT * FROM orders WHERE customer = $1 AND status = $2"
 params: ["{{ get('customer') }}", "{{ get('status') }}"]
 ```
 
+```yaml
+query: "SELECT * FROM orders WHERE total >= :min AND id IN (:ids)"
+params: {min: 30, ids: "{{ get('ids') }}"}     # names; a list fills IN
+```
+
+- More rows than `maxRows` (default 1000): the result has `truncated: true`.
+- The output of one `sql` step can be the `paramsBatch` of another, with
+  placeholders named after its columns: `VALUES (:id, :name)`.
+- A failed connection or statement fails the step; use `flow.onError` for it.
+- A PostgreSQL server on another host with no TLS needs `?sslmode=disable`.
+
 ## python (component)
 
 Run a Python script through the kdeps API.
@@ -316,14 +342,17 @@ component:
   name: python
   with:
     script: "..."              # Inline Python source. Use scriptFile instead to run a file
-    scriptFile: "..."          # Path to a .py file. Relative paths resolve against the kdeps process working directory
+    scriptFile: "..."          # Path to a .py file: in the working directory, else in the project folder
     args: []                   # Arguments passed to the script after the script path or -c
     env: {}                    # Extra environment variables as key-value pairs; the process environment is inherited
-    timeout: "..."             # Hard stop for the script, for example 30s
+    timeout: "..."             # Hard stop for the script and the programs it starts, for example 30s
     venvName: "..."            # Name of a dedicated virtual environment; omit to share the default one
-    pythonVersion: "..."       # Python version for the venv; defaults to KDEPS_PYTHON_VERSION, then 3.12
-    packages: []               # Python packages installed into the venv before the script runs
+    pythonVersion: "..."       # Python version for the venv; defaults to deploy.runtime, KDEPS_PYTHON_VERSION, then 3.12
+    packages: []               # Python packages installed into the venv; defaults to those of deploy.runtime
 ```
+
+The output is what the script prints: a JSON object or list as data, anything else
+as text.
 
 A `python` step needs `uv` on the `PATH`: kdeps makes the virtual environment with
 it. Without it, the step fails with `exec: "uv": executable file not found`.
@@ -358,7 +387,14 @@ component:
     env: {}                 # Extra environment variables as key-value pairs; the process environment is inherited
     workingDir: "..."       # Directory the command runs in. Default: the kdeps process working directory
     timeout: "..."          # Hard stop for the command, for example 30s
+    failOnError: true       # false: a command that fails or times out returns its result
 ```
+
+The output has `stdout`, `stderr`, `exitCode`, `success` and `timedOut`. By default a
+non-zero exit fails the step with the end of stderr in the message. To read the
+exit code as an answer (`grep`, `diff`, a test run), set `failOnError: false` and
+test `get('id').success`.
+
 ## file (component)
 
 Structured filesystem operations (read, write, patch, list, delete, exists, mkdir, copy, move, append).
@@ -368,7 +404,7 @@ component:
   name: file
   with:
     operation: "..."           # required: read, write, patch, list, delete, exists, mkdir, copy, move or append
-    path: "..."                # Target file or directory (the destination for copy and move); relative paths resolve against the working directory
+    path: "..."                # Target file or directory (the destination for copy and move); a relative path to read: the working directory, else the project folder
     source: "..."              # Source path for copy and move
     content: "..."             # Text to write or append
     patch: "..."               # Unified diff applied by patch
@@ -409,6 +445,10 @@ component:
   with:
     url: "..."        # required: Page URL
 ```
+
+The output is the text of the page: lists as `- text`, table rows as `a | b`, code
+with its line breaks, and links as full URLs. Menus and scripts are left out.
+
 ## browser (component)
 
 Drive a real browser with Playwright. The first call downloads the engine's browser.
@@ -571,11 +611,26 @@ apiResponse:
   headers:
     Content-Type: application/json
     X-Total-Count: get('fetchItems').total
-  statusCode: 200               # optional HTTP status code
+  statusCode: 200               # optional: 200 to 599, or an expression
   meta:                         # optional _meta override; if a chat resource
     model: llama3.2:1b          # ran, model/backend are added automatically
     backend: file
 ```
+
+`success: false` answers with an error: the body has `success: false`, an `error`
+and the `response:` as `data`. The status is `statusCode:`, or 500.
+
+```yaml
+apiResponse:
+  success: "{{ get('ok') }}"
+  statusCode: "{{ get('ok') ? 200 : 401 }}"
+  response:
+    message: "{{ get('ok') ? 'Welcome' : 'Wrong password' }}"   # also error.message
+```
+
+`error:` in the response (`{code, message}` or a text) sets the error; `message:` or
+a text response gives the message with the code `RESOURCE_FAILED`. For a redirect,
+set `statusCode: 302` and a `Location` header.
 
 In a listener run, the target resource's `response` is the run result
 (`GET /_kdeps/runs/<id>`). To answer a chat service, call its connector in a
@@ -587,7 +642,7 @@ Available on any resource alongside its action:
 
 ```yaml
 actionId: myResource        # required; unique across the workflow; key for get()/output()
-name: My Resource           # required; human-readable label
+name: My Resource           # optional label; default: the actionId
 description: What it does   # optional
 category: api               # optional grouping
 
@@ -601,9 +656,9 @@ flow:
     - "Second"
 
   loop:                       # while-loop; loop.index(), loop.count(), loop.results()
-    while: "loop.index() < 5"
+    while: "loop.index() < 5" # optional: without it, maxIterations runs
     maxIterations: 1000       # safety cap (default 1000)
-    every: "1s"               # optional delay; mutually exclusive with at
+    every: "1s"               # optional delay (500ms, 1h30m); mutually exclusive with at
     at: ["09:00"]             # optional schedule (RFC3339, HH:MM, YYYY-MM-DD)
 
   onError:
@@ -613,12 +668,14 @@ flow:
     backoff: 2                # multiply the wait after each failure: 1s, 2s, 4s
     maxDelay: "30s"           # cap for the wait that backoff grows
     jitter: true              # random wait between half the wait and the wait
-    fallback:                 # continue only: what get('id') returns on failure
+    fallback:                 # what get('id') returns on failure; with retry, after the
+                              # last attempt; may read {{ error.message }}
       status: "error"
     expr:                     # run when an error is caught
       - set('errorMessage', error.message)
     when:                     # apply onError only if one is true; else propagate
       - error.type == 'TIMEOUT'
+      - error.statusCode in [429, 503]   # http_request with failOnError: true
       - error.message contains 'connection refused'
 approval:                   # wait for a person before the step runs
   name: deploy-prod
@@ -629,11 +686,11 @@ approval:                   # wait for a person before the step runs
 validations:
   methods: [POST]           # gate by request method
   routes: [/api/v1/x]       # gate by route
-  headers: [Authorization]  # gate by header presence
-  params: [q, limit]        # gate by param presence
+  headers: [Authorization]  # get() reads only these headers; never skips the step
+  params: [q, limit]        # get() reads only these params; never skips the step
   skip:                     # silent no-op when any is true
     - get('mode') == 'fast'
-  check:                    # reject the request when any is false
+  check:                    # reject the request when any is false or reads a missing value
     - get('q') != ''
   error:
     code: 400               # becomes the HTTP status; message becomes the body:

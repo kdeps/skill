@@ -1,0 +1,17 @@
+actionId: orders
+validations:
+  check:                        # "2" from the URL compares as a number
+    - get('min') >= 1
+  error:
+    code: 400
+    message: "'min' must be 1 or more"
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: |
+      SELECT id FROM (SELECT 1 AS id UNION SELECT 2 UNION SELECT 3 UNION SELECT 4)
+      WHERE id >= CAST(:min AS INTEGER) AND id IN (:ids)
+    params:
+      min: "{{ get('min') }}"
+      ids: [1, 2, 3]

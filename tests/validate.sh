@@ -220,6 +220,7 @@ validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
 validate_path "workflow/session" "$FIXTURES/workflows/session"
 validate_path "workflow/chat-memory" "$FIXTURES/workflows/chat-memory"
 validate_path "workflow/chat-tools" "$FIXTURES/workflows/chat-tools"
+validate_path "workflow/error-answers" "$FIXTURES/workflows/error-answers"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 
 # --- kdeps add: the new step validates ---
@@ -314,6 +315,12 @@ if $RUN_TESTS; then
 
   run_smoke "chat-tools (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/chat-tools\""
+
+  run_smoke "error-answers (kdeps test evals)" \
+    "kdeps test \"$FIXTURES/workflows/error-answers\""
+
+  run_smoke "export openapi" \
+    "(cd / && kdeps export openapi \"$FIXTURES/workflows/error-answers\" 2>/dev/null) | python3 -c 'import json,sys; assert \"/api/v1/orders\" in json.load(sys.stdin)[\"paths\"]'"
 
   run_smoke "file-input (stdin)" \
     "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" 2>/dev/null | python3 -m json.tool >/dev/null"
