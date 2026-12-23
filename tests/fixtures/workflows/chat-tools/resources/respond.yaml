@@ -1,0 +1,8 @@
+actionId: respond
+name: Respond
+flow:
+  requires: [llm]
+apiResponse:
+  success: true
+  response:
+    answer: get('llm').message.content

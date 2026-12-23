@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.36.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.37.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.36.0**. Every key, command and example here is
+This skill targets kdeps **v3.37.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.36.0
+V=v3.37.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.36.0
+kdeps --version   # 3.37.0
 ```
 
 ## Install this skill
@@ -69,7 +69,7 @@ chat:
   context:
     prompt: "Research {{ get('q') }}"
   tools:
-    components: [scraper, search]
+    components: [web_scraper, web_search]
 ```
 
 Built-in agent tools (always available unless an env var is listed):
@@ -194,7 +194,8 @@ Rules of thumb:
   `harness:`, `tools:`, `rag:`, `guardrails:`.
 - Expression syntax: `{{ get('key') }}` reads request params or a resource's
   output by actionId; `output('actionId')` reads structured output;
-  `set('k', v)` stores a value; `input('name')` reads a component input;
+  `set('k', v)` stores a value for this request only (`set('k', v, 'session')`
+  keeps it for the same caller); `input('name')` reads a component input;
   `env('VAR')` reads an environment variable. For all functions, operators,
   and iteration contexts, read `references/expressions.md`. For workflow input
   sources and listeners, read `references/workflow-input.md`. For connectors,
@@ -311,7 +312,7 @@ Run and test:
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value,
                                  # and on an expression that calls an unknown function
-kdeps run workflow.yaml          # prints a "Try it" curl command; --dev reloads once per save
+kdeps run workflow.yaml          # prints a "Try it" curl command and the web page address; --dev reloads once per save
                                  # and a failed request answers with its cause
 kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and RAM; starts nothing
 kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
@@ -409,10 +410,13 @@ chat:
   context:
     prompt: "Research {{ get('q') }} and summarize."
   tools:
-    components:       # opt-in: expose installed components as function-calling tools
-      - scraper
-      - search
+    components:       # opt-in: expose components as function-calling tools
+      - web_scraper   # kdeps' own install on first use; an unknown name fails validate
+      - web_search
 ```
+
+To let the model call your own steps, MCP servers or A2A agents, use
+`tools.list` (see `references/resources.md`).
 
 ### Multi-turn chat (conversation history)
 
@@ -528,6 +532,7 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/llm-repl/` (`kdeps run --interactive` / stdin REPL),
 `tests/fixtures/workflows/session/` (session storage),
 `tests/fixtures/workflows/chat-memory/` (chat that remembers and streams),
+`tests/fixtures/workflows/chat-tools/` (a model that calls a step, with evals),
 `tests/fixtures/workflows/control-flow/` (`items:` + `before:`),
 `tests/fixtures/workflows/listen-bot/` (Telegram listener + reply), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
@@ -813,7 +818,19 @@ evals:
       approvals: [send-email]
 ```
 
-Run the skill's fixture suite (requires `kdeps` on PATH):
+To test a chat's tools with no model, let the mock call them. Each call runs the
+real tool step; a call that fails fails the step:
+
+```yaml
+    mock:
+      llm:
+        toolCalls:
+          - name: calculate                      # in tools.list or tools.components
+            arguments: {expression: "sqrt(144)"}
+        reply: "It is 12."                       # optional; else the last tool result
+```
+
+Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 
 ```bash
 ./tests/validate.sh          # validate, kdeps.pkg.yaml presence, verify, bundle
@@ -827,8 +844,8 @@ Use `--debug` to troubleshoot. `kdeps doctor` checks this computer: disk,
 RAM, the default port, `python3` and PyBot, and the network. Each check that
 fails prints one fix command. When `kdeps run` cannot start a model, it tells
 you to run `kdeps doctor`.
-`kdeps doctor .` also connects to each MCP server that a chat tool names and
-checks that each tool the workflow calls is there. `--instrument=<name>`
+`kdeps doctor .` also connects to each MCP server and A2A agent that a chat tool
+names and checks that each tool or skill the workflow calls is there. `--instrument=<name>`
 (or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
 to debug, including what each step got and returned. Step log lines carry the
 request id and duration; `KDEPS_LOG_FORMAT=json` makes every line JSON. A
@@ -880,7 +897,13 @@ and the kind of failure.
 - Splicing a chat transcript string into `prompt:` instead of using
   `messages:` (loses role structure; invites prompt injection via fake
   `Assistant:` lines).
-- Reading a request param with `get()` when a persistent memory or session
+- Counting or remembering across requests with `set('n', ...)`: it lasts for one
+  request. Write and read it with `'session'`.
+- Reading a tool's arguments in a step after the chat: they last for one tool
+  call. Read the tool's result, `get('toolActionId')`.
+- Leaving a served method or route out of the target step's `validations`: the
+  caller gets a 405 or 404 (`kdeps validate` warns). Put the filter on a branch.
+- Reading a request param with `get()` when an earlier `set()` or a session
   key has the same name — memory/session win over the body. Use a distinct
   key or `input('name')` for strictly-request data.
 - Targeting an old kdeps for browser-facing features: public web routes,

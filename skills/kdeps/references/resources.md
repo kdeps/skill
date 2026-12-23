@@ -110,9 +110,9 @@ chat:
             description: Math expression
             required: true
 
-    components:           # opt-in allowlist: installed components as tools;
-      - scraper               # explicit tools: entries take precedence
-      - search
+    components:           # opt-in allowlist: components as tools;
+      - web_scraper           # explicit tools: entries take precedence
+      - web_search
 
 ```
 
@@ -128,9 +128,27 @@ preserves role structure and avoids prompt injection via fake `Assistant:`
 lines.
 
 Caution: `get('history')` resolves memory and session storage **before** the
-request body, so a persistent memory key named `history` silently shadows the
+request body, so a session key named `history` silently shadows the
 request value. Use a distinct name or `input('history')` (strictly request
 data) if you also store conversation state server-side.
+
+### Tools the model can call (`tools.list`)
+
+Each entry has a `name` (letters, digits, `_`, `-`; unique) and at most one of
+`script:` (an actionId), `mcp:` and `a2a:`. With none of them, it is the kdeps
+tool of that name (`web_search`, `calculator`).
+
+- The tool step reads an argument with `get('name')`. Arguments last for one call.
+- `parameters.<name>` takes `type` (string, number, integer, boolean, object,
+  array), `description`, `required`, `default` and `enum`. kdeps checks them
+  first: a missing or wrong argument is an error for the model, which can retry.
+- `flow.requires`, `validations.check`/`skip`, `approval:` and `flow.onError` of
+  the tool step count on each call, so a risky tool can ask a person first.
+  `validations.required`/`rules`/`routes`/`methods` do not apply to a tool call.
+- The tool step needs no `requires:` edge. It must not require the chat that calls it.
+- `kdeps run` logs each call with its name and duration, without the arguments.
+- `tools.components` runs a component as a `component:` step does, with the
+  model's arguments as `with:`; kdeps does not evaluate `{{ }}` in them.
 
 ### Skills and GitHub repositories (`tools.skills`, `repo`)
 
@@ -239,6 +257,14 @@ component:
     followRedirects: false       # Follow redirects; leave unset to follow, false to stop at the first 3xx
     tls: {}                      # TLS block with insecureSkipVerify, certFile, keyFile and caFile
 ```
+
+`cache.ttl` is a duration (`30s`, `5m`, `7d`); any other text fails the step, and
+no `ttl` keeps the response until the process stops. Without `cache.key`, calls
+share a response when method, URL, headers and body are the same: a header that
+changes in each call stops the reuse, so set a `key`. All calls with one `key`
+share a response, so never use a fixed key for one user's data. A status of 400 or
+higher is not cached.
+
 ## sql (component)
 
 Run SQL against PostgreSQL, MySQL/MariaDB, SQLite, SQL Server or Oracle - one query, or several in a transaction.
@@ -298,6 +324,9 @@ component:
     pythonVersion: "..."       # Python version for the venv; defaults to KDEPS_PYTHON_VERSION, then 3.12
     packages: []               # Python packages installed into the venv before the script runs
 ```
+
+A `python` step needs `uv` on the `PATH`: kdeps makes the virtual environment with
+it. Without it, the step fails with `exec: "uv": executable file not found`.
 
 Pass request data and other steps' output in `env:` and read it with
 `os.environ`. Do not paste `{{ get(...) }}` into `script:`: a quote in the data

@@ -1,0 +1,19 @@
+actionId: llm
+name: LLM Chat
+validations:
+  required: [q]
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "{{ get('q') }}"
+  tools:
+    list:
+      - name: calculate
+        description: Evaluate a math expression
+        script: calcTool      # needs no requires: edge
+        parameters:
+          expression:
+            type: string
+            description: "For example sqrt(16) + 2"
+            required: true

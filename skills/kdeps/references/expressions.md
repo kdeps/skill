@@ -27,7 +27,7 @@ get('user_id', 'session')       #   item, env, file, filepath, filetype
 get('API_KEY', 'env')
 get('limit', '10')              # second positional arg can also be a default value
 
-set('count', 1)                 # store in memory (request-scoped)
+set('count', 1)                 # store in memory: this request only
 set('user', data, 'session')    # store in session (persists across requests of
                                 # the same caller; see session: in workflow-settings.md)
 
