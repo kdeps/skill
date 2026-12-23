@@ -325,6 +325,9 @@ component:
     packages: []               # Python packages installed into the venv before the script runs
 ```
 
+A `python` step needs `uv` on the `PATH`: kdeps makes the virtual environment with
+it. Without it, the step fails with `exec: "uv": executable file not found`.
+
 Pass request data and other steps' output in `env:` and read it with
 `os.environ`. Do not paste `{{ get(...) }}` into `script:`: a quote in the data
 breaks the script and a caller can send code that runs. `kdeps validate` warns

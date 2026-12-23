@@ -830,7 +830,7 @@ real tool step; a call that fails fails the step:
         reply: "It is 12."                       # optional; else the last tool result
 ```
 
-Run the skill's fixture suite (requires `kdeps` on PATH):
+Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 
 ```bash
 ./tests/validate.sh          # validate, kdeps.pkg.yaml presence, verify, bundle
