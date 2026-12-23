@@ -1,0 +1,15 @@
+actionId: slow
+flow:
+  onError:
+    action: retry
+    maxRetries: 2
+    retryDelay: 10ms
+    when:
+      - error.type == 'TIMEOUT'
+    fallback:                   # after the last attempt
+      why: "{{ error.type }}"
+component:
+  name: exec
+  with:
+    command: "sleep 5"
+    timeout: 200ms

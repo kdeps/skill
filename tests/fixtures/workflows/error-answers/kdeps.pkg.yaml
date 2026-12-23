@@ -1,0 +1,8 @@
+name: skill-test-error-answers
+version: "1.0.0"
+type: workflow
+description: "Skill fixture - status codes, fallbacks and failed commands"
+license: Apache-2.0
+tags:
+- test
+- workflow

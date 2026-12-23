@@ -1,0 +1,41 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-error-answers
+  version: "1.0.0"
+  description: Skill fixture - status codes, fallbacks and failed commands
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    portNum: 17622
+    routes:
+      - path: /api/v1/orders
+        methods: [GET]
+
+evals:
+  - name: the rows in range, with a number from the URL
+    request: {method: GET, path: /api/v1/orders, query: {min: "2"}}
+    assert:
+      status: 200
+      body:
+        contains: '"ids":[2,3]'
+  - name: no row in range is a 404 with its message
+    request: {method: GET, path: /api/v1/orders, query: {min: "9"}}
+    assert:
+      status: 404
+      body:
+        contains: '"message":"no order from 9"'
+  - name: a missing value fails the check
+    request: {method: GET, path: /api/v1/orders}
+    assert:
+      status: 400
+      body:
+        contains: "'min' must be 1 or more"
+  - name: a failed command and a timeout do not stop the run
+    request: {method: GET, path: /api/v1/orders, query: {min: "1"}}
+    assert:
+      status: 200
+      body:
+        contains: '"slow":"TIMEOUT"'

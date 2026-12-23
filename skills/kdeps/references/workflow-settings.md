@@ -23,7 +23,8 @@ deploy:
                               # maxAge (a duration such as 1h)
     rateLimit:
       requestsPerMinute: 60
-      burst: 10               # per client IP, for the whole server; wrong tokens count
+      burst: 10               # per client (its token name, else its IP), for the whole
+                              # server, never per route; wrong tokens count
     maxBodyBytes: 1048576     # 1 MB; 413 when exceeded
     trustedProxies:           # honor X-Forwarded-For only from these CIDRs; list EVERY proxy:
                               # the client is the last entry not listed here
@@ -39,6 +40,23 @@ export KDEPS_API_AUTH_TOKEN=your-secret-token
 ```
 
 Clients send `Authorization: Bearer <token>` or `X-Api-Key: <token>`.
+
+Give each user or program its own token when several call the agent:
+
+```bash
+kdeps config --add-client billing-app   # makes a token, saves it under api_clients, prints it
+export KDEPS_API_CLIENTS="billing-app=TOKEN,alice=TOKEN"   # the same in a container
+```
+
+Rate limits and idempotency keys then count per client, the run log shows
+`client:`, and `info('client')` is the name (empty for the main token):
+`check: ["info('client') in ['billing-app']"]`. Restart `kdeps run` after a
+change; remove the line of a client to take its token away.
+
+`kdeps export openapi [path] --server URL --output FILE` writes an OpenAPI file for
+the routes. It has the fields that `validations:` names (`required`, `rules`,
+`params`), not one that a step only reads with `get()`.
+
 A 429 has the seconds to wait in `Retry-After`; so has the 503 at `maxConcurrent`.
 `/health` is exempt. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`.
 
@@ -122,8 +140,21 @@ deploy:
 ```
 
 Affects local `kdeps run` and Docker builds. Python packages install via `uv`.
+A `python` step with no `packages:` and no `venvName:` gets `pythonVersion`,
+`pythonPackages` and `requirementsFile`; a call with its own `packages:` gets only those.
 `env:` applies on local runs too (an already-set process variable wins), and
 becomes `ENV` directives in Docker images.
+
+An unknown key under `apiServer`, `webServer`, `runtime` or `session` is a warning
+in `kdeps validate`: kdeps ignores the key.
+
+## Relative paths
+
+A relative path means the folder where `kdeps run` runs. When a file that a step
+reads is not there, kdeps looks in the project folder (the one with
+`workflow.yaml`): `scriptFile`, `workingDir`, `requirementsFile`, `file()`, the files
+that `file`, `git`, `load_document` and `http_request` read, and SQLite databases.
+A step always writes relative to the folder where kdeps runs.
 
 ## scale (scale to zero, Kubernetes)
 

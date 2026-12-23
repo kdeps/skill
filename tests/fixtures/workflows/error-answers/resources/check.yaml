@@ -1,0 +1,6 @@
+actionId: check
+component:
+  name: exec
+  with:
+    command: "exit 3"
+    failOnError: false          # the exit code is the answer
