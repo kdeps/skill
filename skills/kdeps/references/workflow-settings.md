@@ -195,7 +195,8 @@ unless `min: 0` is set.
 
 Set `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP over HTTP) and kdeps exports each run:
 a `workflow <name>` span with a `step <actionId>` span per step. Optional
-`OTEL_SERVICE_NAME` (default `kdeps`). Needs kdeps v3.16.0 or later.
+`OTEL_SERVICE_NAME` (default `kdeps`). The endpoint starts with `http://` or `https://`;
+`kdeps run` prints it after `Traces:`.
 
 ### LLM backend default
 
@@ -277,4 +278,15 @@ agents:
     llm:
       backend: openai
       openai_api_key: sk-...
+```
+
+A profile can also set `defaults`, `resource_defaults`, connections, `identity` and
+`knowledge`. A variable of the shell or `.env` wins over the profile, and the profile over
+the rest of the file. An agent that another agent calls gets only the connections,
+`identity`, `knowledge` and `defaults.permission_mode` of its own profile.
+
+```bash
+kdeps config --agent my-agent                                    # its settings, and where each is from
+kdeps config --agent my-agent --set defaults.permission_mode=ask  # change one
+kdeps doctor                                                     # lists each mistake in config.yaml
 ```

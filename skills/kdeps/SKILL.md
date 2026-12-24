@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.39.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.40.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.39.0**. Every key, command and example here is
+This skill targets kdeps **v3.40.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.39.0
+V=v3.40.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.39.0
+kdeps --version   # 3.40.0
 ```
 
 ## Install this skill
@@ -76,7 +76,7 @@ Built-in agent tools (always available unless an env var is listed):
 
 | Tool | Requires env var | What it does |
 |---|---|---|
-| `web_search` (DuckDuckGo) | - | Web search via DuckDuckGo |
+| `web_search` (DuckDuckGo) | - | Web search via DuckDuckGo; `limit`, and `format: json` for a list |
 | `wikipedia` | - | Wikipedia article lookup |
 | `web_scraper` | - | Fetch and clean readable text from a URL |
 | `http_request` | - | Call any HTTP API (GET/POST/PUT/DELETE/PATCH) |
@@ -92,7 +92,8 @@ Built-in agent tools (always available unless an env var is listed):
 | `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
 | `ocr_image` / `ocr_pdf` | - | Read text from a picture or a scanned PDF with a local tesseract |
 | `embedding_vectorize` / `embedding_search` | - | Index text into the local embedding DB and search it by keyword (any word of the question, rare words count most) |
-| `memory_save` / `memory_search` / `memory_delete` / `memory_list` | - | Persistent cross-session memory, auto-injected into every call |
+| `memory_save` / `memory_search` / `memory_delete` / `memory_query` | - | Facts that last across sessions; with `loop.memory: true` they are in the prompt of each turn |
+| `knowledge_recall` | - | Notes of the knowledge vault for a query. It searches the whole vault: not for a public chat |
 | `task_*` / `team_*` | - | Multi-turn task and team orchestration (create, assign, complete, ...) |
 | `cron_*` | - | Schedule recurring tasks (create, list, pause, resume, delete) |
 | `approval_*` | - | Request/grant/list/revoke one-time permission exceptions |
@@ -108,7 +109,8 @@ Built-in agent tools (always available unless an env var is listed):
 | `voyageai_rerank` | `VOYAGEAI_API_KEY` | Semantic reranking (VoyageAI) |
 | `jina_rerank` | `JINA_API_KEY` | Semantic reranking (Jina) |
 | `google_cache_create` / `google_cache_delete` / `google_cache_list` | `GOOGLE_API_KEY` | Manage Google AI server-side context caches |
-| `zapier_list_actions` / `zapier_run_action` | `ZAPIER_NLA_API_KEY` | Discover and run Zapier NLA actions |
+| `email_read` / `email_send` | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` | Read a mailbox, send an email; a person approves each `email_send` of a model |
+| connectors (`github_get`, `slack_post`, ...) | the token of the service | See `references/connectors.md` |
 
 `bash_exec` has no fixed timeout; it runs until completion, Ctrl+C, or Ctrl+Z.
 When [rtk](https://github.com/rtk-ai/rtk) is on `PATH`, bash commands are
@@ -118,7 +120,7 @@ removes all three `bash_*` tools; `KDEPS_BASH_MODE=read-only` blocks mutating
 commands.
 
 `KDEPS_LEAN_MODE=true` strips external-surface tools (bash, web, search, rerank,
-http, zapier) for CI/automation, keeping file, code, sql, memory, and
+http) for CI/automation, keeping file, code, sql, memory, and
 orchestration tools.
 
 For input sources, read `references/workflow-input.md`.
@@ -166,10 +168,10 @@ Rules of thumb:
 - Chat models run on the **file backend (llamafile)** by default:
   `model: llama3.2:1b` is a registry alias, auto-downloaded to
   `~/.kdeps/models` (~1.1 GB once) and self-served locally - no LLM server
-  install. `kdeps llamafile list` shows all aliases (quant variants like
+  install. `kdeps llm models [TEXT]` shows the aliases (quant variants like
   `llama3.2:1b-q6`, `llama3.2:1b-q8`). The **gguf backend** serves GGUF files
-  via `llama-server` (llama.cpp): `backend: gguf`, aliases include `qwen3.5-4b`,
-  `llama3.2-3b`, `phi4-mini`, `gemma3-4b`, `mistral-7b`, `deepseek-r1-7b`.
+  via `llama-server` (llama.cpp): `backend: gguf`; look up a name with
+  `kdeps llm models qwen --type gguf`.
   Ollama is an explicit opt-in: `installOllama: true` plus
   `runtime.env: {KDEPS_DEFAULT_BACKEND: ollama}`.
   Cloud backends: `openai`, `anthropic`, `google`, `mistral`, `groq`, `together`,
@@ -177,7 +179,8 @@ Rules of thumb:
   All configured in `~/.kdeps/config.yaml` under `llm.backend` and the matching
   `*_api_key` field. A server of your own (vLLM, LocalAI, `kdeps llm run`) is
   `backend: openai` plus `base_url:`, with no key unless the server checks one.
-  `base_url` applies only to `llm.backend`. See "Models and providers" in
+  `base_url` applies only to `llm.backend`; `kdeps llm client-config --save --url URL`
+  writes both. See "Models and providers" in
   `references/resources.md`.
 - Credentials never go in `workflow.yaml`. SQL DSNs, SMTP/IMAP, HTTP auth, and
   search API keys live in `~/.kdeps/config.yaml`. Per-project values such as
@@ -191,6 +194,8 @@ Rules of thumb:
   `kdeps run` before it starts. The API auth token comes from
   `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`.
   `kdeps config --add-client NAME` makes a separate token for one user or program.
+  `kdeps config` shows the settings in use and where each comes from;
+  `kdeps config --set NAME=VALUE` changes one (not a secret).
 - A package takes its name, version, description and type from `metadata:` of the
   project file. `kdeps.pkg.yaml` at the package root is optional: it adds the
   license and tags. When it repeats the version, it must match `metadata.version`.
@@ -347,6 +352,7 @@ kdeps add http_request fetch     # required inputs are written empty: fill them 
 kdeps add python transform
 kdeps add chat summarize         # its text is get('summarize').message.content
 kdeps add ../mycomp ask          # a component you wrote: copied into components/mycomp/
+kdeps add connector crm          # a web service of your own: components/crm/tool.yaml
 kdeps validate
 ```
 
@@ -389,11 +395,13 @@ Shipped components called through `component:`:
 | `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params` (a list, or a map for `:name`), `format`; a `SELECT` returns `{rowsAffected, columns, data}` |
 | `python` | `script` or `scriptFile`, `args`, `packages`, `timeout` |
 | `exec` | `command`, `args`, `env`, `workingDir`, `timeout`, `failOnError` |
-| `web_scraper` / `web_search` | `url` / `query` |
+| `web_scraper` | `url` |
+| `web_search` / `exa_search` | `query`, `limit`, `format` (`json`: a list of `{title, description, url}`) |
+| `email_send` / `email_read` | `to`, `subject`, `text`, `html`, `attachments` / `unread`, `from`, `since`, `limit`, `mark_read`, `save_to` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
 | `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
 | `file` | `operation` (read, write, ...), `path`, `content` |
-| `git` | `operation` (status, commit, ...), `workingDir`, `message` |
+| `git` | `operation` (status, commit, ...), `workingDir`, `message`, `branch`, `create`, `staged` |
 | `browser` | `url`, `actions` (click, fill, tab, download, screenshot, ...), `sessionId`, `engine`, `acceptDialogs`, `extract`; the output has the HTTP `status` |
 | `browser_session` | `action` (open, list, close, replays), `sessionId`, `headless`, `viewport`, `record`, `idleTimeout` |
 | `computer_use` | `task` (required), `provider`, `model`, `groundModel`, `maxSteps`, `outputDir` |
@@ -558,7 +566,8 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/error-answers/` (status codes, fallbacks, failed commands),
 `tests/fixtures/workflows/listen-bot/` (Telegram bot with memory, and evals with `event:`),
 `tests/fixtures/workflows/web-app/` (path parameters, form rules, login and logout, `spa: true`),
-`tests/fixtures/workflows/file-answer/` (a file as the answer), and
+`tests/fixtures/workflows/file-answer/` (a file as the answer),
+`tests/fixtures/workflows/own-connector/` (`tool.yaml`, `evals/`, `then:`, `fail:`), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
 
 ## Creating a component
@@ -612,15 +621,15 @@ metadata:
   name: greeter               # unique within the workflow
   version: "1.0.0"
   description: "A greeting component"
-  targetActionId: greet       # default action when invoked via component:
-setup:                        # runs once per engine lifetime (cached)
+  targetActionId: greet       # the resource whose output the call returns; default: the last one that ran
+setup:                        # runs once, before the first call; again at the next call if it failed
   pythonPackages: [requests]  # installed via uv pip install
   osPackages: []              # apk / apt-get / brew, auto-detected
   commands: []                # shell commands after installs; non-zero exit = error
 teardown:
   commands: []                # best-effort, runs after every invocation
 interface:
-  inputs:                     # the public contract; types: string, integer, number, boolean
+  inputs:                     # the public contract; types: string, integer, number, boolean, array, object
     - name: message
       type: string
       required: true
@@ -634,13 +643,20 @@ interface:
 resources:
   - actionId: greet           # prefix with component name to avoid collisions
     name: Greet
-    exec:
-      command: "echo '{{ get('greeter.message') }}, {{ get('greeter.recipient') }}!'"
+    apiResponse:
+      response:
+        text: "{{ input('message') }}, {{ input('recipient') }}!"
+evals:                        # kdeps test components/greeter
+  - name: greets by name
+    input: {message: Hello, recipient: Ada}       # the with: values
+    assert:
+      body: {contains: "Hello, Ada!"}
 ```
 
 Inside component resources, read caller `with:` values via
-`get('<componentName>.<input>')` or `input('<input>')`: the `with:` value wins
-over a request body field of the same name (see `references/expressions.md`).
+`get('<componentName>.<input>')` or `input('<input>')`, not `get('<input>')`. An
+input that the caller left out has its default or no value; a request field of the
+same name does not fill it (see `references/expressions.md`).
 
 Calling it from a workflow resource:
 
@@ -654,9 +670,13 @@ component:
     recipient: "KDeps"
 ```
 
-- Result is read via `output('main')` (the **caller's** actionId). For `exec`/
-  `python` components, read structured stdout from `get('main').stdout` or
-  `get('main').result`.
+- Result is read via `output('main')` (the **caller's** actionId). When the component
+  ends in an `apiResponse`, the values of `response:` are under `.data`:
+  `output('main').data.text`.
+- A resource that fails, or an `apiResponse` with `success: false`, fails the calling
+  step with its message and `statusCode`; `flow.onError` on that step goes on.
+- Values get the declared type: lists and maps stay lists and maps, and JSON text for
+  an `array` or `object` input becomes one.
 - Missing required input = error. Unknown key in `with:` = warning, ignored.
   Omitted optional input = default applied.
 - The same component can be called from multiple resources; inputs are scoped
@@ -843,6 +863,44 @@ evals:
       approvals: [send-email]
 ```
 
+`fail:` makes a step fail (actionId -> error text), to test its `onError`. `then:`
+sends more requests as the same client, with its cookies:
+
+```yaml
+  - name: a login opens the profile
+    request: {method: POST, path: /login, body: {name: ann}}
+    assert: {status: 200}
+    fail: {audit: "connection refused"}      # this step has an onError with a fallback
+    then:
+      - request: {path: /profile}
+        assert: {status: 200, body: {contains: ann}}
+```
+
+A workflow with no route (`sources: [interactive]`, an agent that other agents call)
+and a component take `input:` in place of `request:`; `assert.error` is the text of an
+expected failure:
+
+```yaml
+  - name: lists the files
+    input: {message: "Which files are here?"}
+    mock:
+      assistant:                             # a chat with loop: runs these tools for real
+        toolCalls: [{name: list_files, arguments: {path: "."}}]
+        reply: "Here is the list."
+    assert:
+      steps: {assistant: {prompt: "Which files"}}   # text in the prompt that the chat got
+      body: {contains: "Here is the list."}
+```
+
+Cases can also be files in an `evals/` folder, each a list of cases. A case that checks
+no status, header or body fails on a status of 400 or more.
+
+```bash
+kdeps test --run login                   # only the cases with this text in the name
+kdeps test --junit results.xml           # a report for CI
+kdeps test components/greeter            # the evals of a component
+```
+
 To test a listener workflow with no account and no token, give the case an
 `event:` in place of `request:`. `assert.steps` looks at steps, for an event and
 for a request: `ran:`, and `with:`, the values that a component got:
@@ -861,7 +919,7 @@ for a request: `ran:`, and `with:`, the values that a component got:
 ```
 
 `request.files:` uploads files as a form: `files: {file: data/invoice.png}`; `body:`
-then has the other form fields.
+then has the other form fields. `rawBody:` sends a text as it is, such as XML or bad JSON.
 
 To test a chat's tools with no model, let the mock call them. Each call runs the
 real tool step; a call that fails fails the step:
@@ -960,6 +1018,11 @@ and the kind of failure.
   call. Read the tool's result, `get('toolActionId')`.
 - Leaving a served method or route out of the target step's `validations`: the
   caller gets a 405 or 404 (`kdeps validate` warns). Put the filter on a branch.
+- Reading a component input with `get('x')`: it finds nothing. Use `input('x')`.
+- Turning on `loop.memory` in a public chat: all callers share one memory. Use
+  `loop.session` there.
+- Leaving a payment step without its own `onError: {action: fail}` on a computer whose
+  `config.yaml` sets `resource_defaults.onError: {action: retry}`: it can run twice.
 - Reading a request param with `get()` when an earlier `set()` or a session
   key has the same name — memory/session win over the body. Use a distinct
   key or `input('name')` for strictly-request data.

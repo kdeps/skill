@@ -48,6 +48,9 @@ get('_output')                  # result of the inline step just before, in the 
 session()                       # the entire session data object
 renewSession()                  # a new session ID, same values: call it at login
 clearSession()                  # delete every session value: log out
+memory_save('color', 'red')     # a fact that lasts across runs, shared by all callers
+memory_search('color')[0].value # best match first; map(memory_list(), .key) lists the keys
+memory_delete('color')
 env('VAR')                      # environment variable (component-scoped prefix
                                 # checked first inside components)
 ```
@@ -148,8 +151,8 @@ Inside `onError.expr`, `onError.when` and `onError.fallback`: `error.message`,
 
 Inside component resources, caller-supplied `with:` values are injected as
 `get('<componentName>.<input>')` (e.g. `get('echo.message')`). `input('message')`
-and `input.message` read the same value, also when the request body has a field
-of that name.
+and `input.message` read the same value. An input that the caller left out has its
+default or no value, never the request field of that name.
 
 ## Resource-specific accessors
 

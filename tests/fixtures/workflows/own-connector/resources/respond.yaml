@@ -1,0 +1,9 @@
+actionId: respond
+flow:
+  requires: [contacts]
+before:
+  - set('visits', default(get('visits', 'session'), 0) + 1, 'session')
+apiResponse:
+  response:
+    contacts: "{{ output('contacts') }}"
+    visits: "{{ get('visits', 'session') }}"

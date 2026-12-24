@@ -41,6 +41,9 @@ export TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-skill-test-token}"
 # api-web reads it in the headers of its app route.
 export SKILL_TEST_UPSTREAM_TOKEN="${SKILL_TEST_UPSTREAM_TOKEN:-skill-test-token}"
 
+# own-connector: the token that its tool.yaml names.
+export CRM_TOKEN="${CRM_TOKEN:-skill-test-token}"
+
 validate_path() {
   local label="$1"
   local path="$2"
@@ -241,6 +244,7 @@ validate_path "workflow/chat-memory" "$FIXTURES/workflows/chat-memory"
 validate_path "workflow/chat-tools" "$FIXTURES/workflows/chat-tools"
 validate_path "workflow/error-answers" "$FIXTURES/workflows/error-answers"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
+validate_path "workflow/own-connector" "$FIXTURES/workflows/own-connector"
 
 # --- kdeps add: the new step validates ---
 printf '%-40s ' "add/python-and-chat"
@@ -338,7 +342,7 @@ if $RUN_TESTS; then
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
 
-  for name in listen-bot file-answer web-app; do
+  for name in listen-bot file-answer web-app own-connector component-caller/components/uppercase; do
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done

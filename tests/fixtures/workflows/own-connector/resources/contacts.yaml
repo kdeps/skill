@@ -1,0 +1,9 @@
+actionId: contacts
+component:
+  name: crm
+  with:
+    path: "contacts?limit=10"
+flow:
+  onError:
+    action: continue
+    fallback: []

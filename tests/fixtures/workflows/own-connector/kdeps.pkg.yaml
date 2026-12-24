@@ -1,0 +1,8 @@
+name: skill-test-own-connector
+version: "1.0.0"
+type: workflow
+description: "Skill fixture - a connector in components/, and cases in evals/"
+license: Apache-2.0
+tags:
+- test
+- workflow
