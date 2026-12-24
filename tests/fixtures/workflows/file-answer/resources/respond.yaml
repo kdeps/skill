@@ -1,0 +1,5 @@
+actionId: respond
+validations:
+  required: [name]
+apiResponse:
+  file: "out/{{ get('name') }}"   # the folder before the expression is the limit

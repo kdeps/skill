@@ -38,6 +38,9 @@ export KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="${KDEPS_SQL_CONNECTIONS_MAIN_CONNE
 # fresh machine without it.)
 export TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-skill-test-token}"
 
+# api-web reads it in the headers of its app route.
+export SKILL_TEST_UPSTREAM_TOKEN="${SKILL_TEST_UPSTREAM_TOKEN:-skill-test-token}"
+
 validate_path() {
   local label="$1"
   local path="$2"
@@ -190,6 +193,20 @@ run_server_smoke() {
   fi
 }
 
+web_app_check() {
+  local url="$1" jar status
+  jar=$(mktemp)
+  local call=(curl -s -b "$jar" -c "$jar" -H "Authorization: Bearer skill-test-token")
+  curl -sf "$url/settings" | grep -q "web-app fixture" &&
+    "${call[@]}" "$url/api/login" -d 'name=ann&age=20' | grep -q Welcome &&
+    "${call[@]}" "$url/api/me" | grep -q ann &&
+    "${call[@]}" -X POST "$url/api/logout" | grep -q "Logged out" &&
+    [ "$("${call[@]}" -o /dev/null -w '%{http_code}' "$url/api/me")" = "401" ]
+  status=$?
+  rm -f "$jar"
+  return $status
+}
+
 KDEPS_VERSION=$(kdeps --help 2>&1 | head -1 || true)
 echo "kdeps skill fixture validation"
 echo "kdeps: ${KDEPS_VERSION:-$(command -v kdeps)}"
@@ -217,6 +234,8 @@ validate_path "workflow/agent-loop" "$FIXTURES/workflows/agent-loop"
 validate_path "workflow/webserver" "$FIXTURES/workflows/webserver"
 validate_path "workflow/sql-rows" "$FIXTURES/workflows/sql-rows"
 validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
+validate_path "workflow/web-app" "$FIXTURES/workflows/web-app"
+validate_path "workflow/file-answer" "$FIXTURES/workflows/file-answer"
 validate_path "workflow/session" "$FIXTURES/workflows/session"
 validate_path "workflow/chat-memory" "$FIXTURES/workflows/chat-memory"
 validate_path "workflow/chat-tools" "$FIXTURES/workflows/chat-tools"
@@ -318,6 +337,16 @@ if $RUN_TESTS; then
 
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
+
+  for name in listen-bot file-answer web-app; do
+    run_smoke "$name (kdeps test evals)" \
+      "kdeps test \"$FIXTURES/workflows/$name\""
+  done
+
+  # A login gives a new session ID, and a logout empties the session.
+  run_server_smoke "web-app (login, logout, spa)" \
+    "$FIXTURES/workflows/web-app" 17622 \
+    'web_app_check http://127.0.0.1:17622'
 
   run_smoke "export openapi" \
     "(cd / && kdeps export openapi \"$FIXTURES/workflows/error-answers\" 2>/dev/null) | python3 -c 'import json,sys; assert \"/api/v1/orders\" in json.load(sys.stdin)[\"paths\"]'"

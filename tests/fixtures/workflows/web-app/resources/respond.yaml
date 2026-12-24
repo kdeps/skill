@@ -1,0 +1,6 @@
+actionId: respond
+flow:
+  requires: [user, login, logout, me]   # the routes: of the others skip them
+apiResponse:
+  response:
+    answer: "{{ output('user') ?? output('login') ?? output('logout') ?? output('me') }}"

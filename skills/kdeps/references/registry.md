@@ -1,8 +1,8 @@
 # Publishing to kdeps.io
 
 Every agent (workflow), standalone component, and agency the skill creates must be
-**registry-ready**: a `kdeps.pkg.yaml` at the package root, LLM-agnostic YAML,
-and a publish path via [kdeps.io](https://kdeps.io).
+**registry-ready**: a name, version and description under `metadata:`, LLM-agnostic
+YAML, and a publish path via [kdeps.io](https://kdeps.io).
 
 This skill repo itself is **not** a registry package — it is a coding-agent
 skill installed via `npx skills add https://github.com/kdeps/skill --skill kdeps`.
@@ -10,13 +10,13 @@ The projects the skill scaffolds **are** registry packages.
 
 ## Package types
 
-| User creates | Manifest `kind` | `kdeps.pkg.yaml` `type` | Archive (`kdeps bundle package`) |
+| User creates | Manifest `kind` | Package `type` | Archive (`kdeps bundle package`) |
 |---|---|---|---|
 | Agent (workflow) | `Workflow` | `workflow` | `.kdeps` |
 | Standalone component | `Component` | `component` | `.komponent` |
 | Agency | `Agency` | `agency` | `.kagency` |
 
-`type` in `kdeps.pkg.yaml` must match the manifest `kind` (lowercase).
+The type comes from the manifest `kind`.
 
 ## Package root layout
 
@@ -62,8 +62,15 @@ separate registry packages.
 
 ## kdeps.pkg.yaml
 
-Required at the package root for `kdeps create` and
-`kdeps verify`.
+Optional. The name, version, description and type come from `workflow.yaml`,
+`agency.yaml` or `component.yaml`; this file adds the license and tags:
+
+```yaml
+license: Apache-2.0
+tags: [invoice, pdf]
+```
+
+It can repeat the other fields, and they must then match the project file.
 
 Scaffold from existing metadata (run from the package root):
 
@@ -92,7 +99,7 @@ Field rules:
   `kdeps-` prefix in both places.
 - `version` — semantic version string; **must match `metadata.version`**.
 - `type` — one of `workflow`, `component`, `agency` (validated by the CLI).
-- `description` — required for formula submission; shown in search results.
+- `description` — shown in search results; `kdeps verify` warns when there is none.
 
 ## LLM-agnostic verification
 
@@ -105,6 +112,9 @@ kdeps verify .
 | Finding | Severity | Fix |
 |---|---|---|
 | Hardcoded `apiKey`, tokens, passwords | ERROR (blocks publish) | Use `env('VAR')` or leave empty |
+| A key in any text file (`sk-...` in a script or README) | ERROR | Read it with `env('NAME')` or `secret('NAME')` |
+| A `.env` that git does not ignore | ERROR | Add it to `.gitignore` (`kdeps new` does) |
+| No name or version, or another one in `kdeps.pkg.yaml` | ERROR | Change `metadata:` in the project file |
 | Hardcoded `chat.model` | WARN | Omit `model:` so the consumer's `~/.kdeps/config.yaml` provider is used |
 
 Credentials, DSNs, and API keys belong in `~/.kdeps/config.yaml` or environment
@@ -130,15 +140,18 @@ in the author's repo.
 kdeps validate .
 kdeps verify .
 
-# 2. Tag a release (version must match kdeps.pkg.yaml and metadata.version)
+# 2. Tag a release: v and metadata.version
 git tag v1.0.0 && git push --tags
 
-# 3. Print the formula (downloads the archive, computes SHA256, reads kdeps.pkg.yaml)
-kdeps create https://github.com/<owner>/<repo>/archive/refs/tags/v1.0.0.tar.gz
+# 3. Print the formula (downloads the release, computes SHA256)
+kdeps create <owner>/<repo>@v1.0.0
 
 # 4. Open a PR to https://github.com/kdeps/registry
 #    Save output as formulas/<name>.yaml
 ```
+
+A repository of your own with a `formulas/` folder is a registry too: save the formula
+there, and `kdeps install <owner>/<repo>/<name>` works with no setup.
 
 After merge, consumers install from anywhere:
 
@@ -146,8 +159,12 @@ After merge, consumers install from anywhere:
 kdeps search my-agent             # text, or /regex/; assets show as their id (tools/web_search)
 kdeps install my-agent
 kdeps install my-agent@1.0.0
-kdeps install owner/repo          # directly from GitHub
-kdeps list                        # installed packages, then every asset
+kdeps install owner/repo          # the newest code of a public GitHub repository, or its address
+kdeps install owner/repo@v1.2.0   # a tag, branch or commit; owner/repo:folder for one package of many
+kdeps exec my-agent               # run it; its files are in ~/.kdeps/agents/my-agent
+kdeps update                      # lists newer versions; installs nothing
+kdeps upgrade my-agent            # keeps .env and added files; a file you changed stays as FILE.bak
+kdeps list                        # installed packages with version and source; --assets for kdeps' own
 kdeps list components             # one shelf
 ```
 
@@ -187,9 +204,9 @@ require_signed: false   # true: install only formulas with a trusted signature
 
 When scaffolding any distributable project, ensure:
 
-1. `kdeps.pkg.yaml` exists at the package root with correct `type`.
-2. `metadata.version` matches `kdeps.pkg.yaml` `version`.
-3. `metadata.description` is set (used by agent mode and registry listings).
+1. `metadata:` has `name`, `version` and `description`.
+2. `kdeps.pkg.yaml`, when there is one, has the same version.
+3. `.gitignore` has `.env`.
 4. No hardcoded secrets — `kdeps verify` passes with zero errors.
 5. `kdeps validate` passes on the package root.
 6. Optional: `kdeps bundle package` succeeds.
@@ -197,12 +214,10 @@ When scaffolding any distributable project, ensure:
 
 ## Common mistakes
 
-- Omitting `kdeps.pkg.yaml` (package cannot be published to a registry).
 - Putting `kdeps.pkg.yaml` in a parent workflow directory when publishing a
   **standalone component** (belongs next to `component.yaml`).
 - `type: agent` — invalid; use `type: workflow`.
 - Version mismatch between `kdeps.pkg.yaml` and `metadata.version`.
 - Hardcoded API keys in YAML (verification ERROR).
-- Embedding a component only under `components/` in a workflow without a separate
-  `kdeps.pkg.yaml` at the component root when the user wants it installable via
-  `kdeps install`.
+- Embedding a component only under `components/` of a workflow when the user wants
+  others to install it: give it a repository or a formula of its own.

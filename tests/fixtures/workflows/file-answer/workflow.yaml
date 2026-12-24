@@ -1,0 +1,26 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-file-answer
+  version: "1.0.0"
+  description: Skill fixture - a file as the answer, only from one folder
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17623
+    routes:
+      - path: /api/report
+        methods: [GET]
+
+evals:
+  - name: sends a file
+    request: {method: GET, path: /api/report, query: {name: march.txt}}
+    assert:
+      status: 200
+      body: {contains: "Total: 93.50"}
+  - name: does not leave the folder
+    request: {method: GET, path: /api/report, query: {name: ../workflow.yaml}}
+    assert: {status: 403}

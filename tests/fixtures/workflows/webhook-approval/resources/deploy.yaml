@@ -10,4 +10,6 @@ approval:
 component:
   name: exec
   with:
-    command: "echo deploy {{ input('service') }}"
+    command: 'echo "deploy $SERVICE"'
+    env:
+      SERVICE: "{{ input('service') }}"

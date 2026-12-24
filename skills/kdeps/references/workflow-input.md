@@ -257,13 +257,23 @@ kdeps run workflow.yaml --plan               # each listener, and the next tick 
 kdeps run workflow.yaml --tick weekly-scan   # one run now: it sends messages and writes files
 ```
 
+Try an event without the service, once and for real (its steps send their messages):
+
+```bash
+kdeps run . --event '{"message": {"chat": {"id": 42}, "text": "Hello"}}'
+kdeps run . --event @event.json --listener orders   # --listener: when there is more than one
+```
+
+To send nothing, write an eval with `event:` and `mock:` (see SKILL.md).
+
 A `file` listener saves the line of a failed run in a `.failed` file and prints
 its path. kdeps does not run it again by itself: correct the cause, move the
 file away, and append its lines to the followed file.
 
 ### Ready-made listeners and replies
 
-`listener:` names a listener asset. Reply with the service's connector:
+`listener:` names a listener asset. Reply with the service's connector.
+`kdeps new my-bot --template telegram-bot` writes this bot, with evals:
 
 ```yaml
 # workflow.yaml
@@ -271,18 +281,33 @@ deploy:
   input:
     listen:
       - listener: telegram_updates     # or slack_events, discord_gateway, whatsapp_webhook, browser_cdp
-        key: "{{.event.message.chat.id}}"
+        key: '{{get .event "message" "chat" "id"}}'   # one chat in order, others in parallel
+
+# resources/answer.yaml
+actionId: answer
+validations:
+  skip:                              # a photo or an edited message has no text
+    - "(input('message')?.text ?? '') == ''"
+chat:
+  model: {name: llama3.2:1b}
+  context:
+    prompt: "{{ input('message').text }}"
+  loop:
+    tools: none                      # no tools: only keep the conversation
+    session: "telegram-{{ input('message').chat.id }}"
 
 # resources/reply.yaml
 actionId: reply
-name: Reply
+flow: {requires: [answer]}
+validations:
+  skip: ["(input('message')?.text ?? '') == ''"]
 component:
   name: telegram_post
   with:
     path: sendMessage
     body:
       chat_id: "{{ input('message').chat.id }}"
-      text: "{{ output('answer') }}"
+      text: "{{ get('answer').message.content }}"
 ```
 
 | Listener | Token | Reply with |
@@ -292,6 +317,10 @@ component:
 | `discord_gateway` | `DISCORD_BOT_TOKEN` or vault `discord_bot_token` | `discord_post` |
 | `whatsapp_webhook` | `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET` | `whatsapp_post` |
 | `browser_cdp` | none (Chrome with `--remote-debugging-port=9222`) | the `browser` component |
+
+For Slack, read `input('text')`, `input('channel')` and `input('thread_ts') ?? input('ts')`;
+for Discord, `input('content')` and `input('channel_id')`. Edits, deletes, joins and
+messages of bots start no run. A wrong token is named in the log.
 
 ### Run control (webhook runs)
 

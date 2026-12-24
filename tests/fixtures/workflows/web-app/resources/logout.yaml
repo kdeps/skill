@@ -1,0 +1,8 @@
+actionId: logout
+validations:
+  routes: [/api/logout]
+before:
+  - clearSession()
+apiResponse:
+  response:
+    message: Logged out

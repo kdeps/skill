@@ -1,0 +1,8 @@
+actionId: user
+validations:
+  routes: [/api/users/:id]
+  rules:
+    - {field: id, type: integer}
+apiResponse:
+  response:
+    user: "{{ get('id') }}"

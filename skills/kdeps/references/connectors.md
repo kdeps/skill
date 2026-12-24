@@ -30,7 +30,9 @@ The result is the parsed JSON body: `output('issues')`.
 | `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` |
 
-Slack reports a failure as HTTP 200 with `ok: false`: check `output('x').ok`.
+When Slack refuses a call (`ok: false`), the step fails with the reason, such as
+`not_in_channel`. `telegram_post`, `whatsapp_post` and `discord_post` send a text that is
+too long for the service (4096 or 2000 characters) in parts; the output is the last reply.
 With no token, the call fails and names every source it tried. In the agent
 loop, a connector with no token is not offered to the model.
 
@@ -115,5 +117,9 @@ A connector is two YAML files, no Go code:
 1. `assets/tools/<name>.yaml` - the `http:` block (`env:`, `method`, `url`,
    `headers`, optional `oauth2:`).
 2. `assets/components/<name>/component.yaml` - calls the tool on the kdeps API.
+
+In the `http:` block, `error:` (a template) makes a 200 answer a failure, `split:`
+sends a long text in parts, `require:` stops a call that cannot work, and `save:`
+writes the answer to a file.
 
 Give the tool a tier in `assets/policy/permission.yaml`: `T0` reads, `T1` writes.

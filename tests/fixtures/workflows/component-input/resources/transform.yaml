@@ -5,7 +5,9 @@ component:
   with:
     command: |
       python3 - <<'PYEOF'
-      import json
-      text = """{{ input('text') }}"""
+      import json, os
+      text = os.environ["TEXT"]
       print(json.dumps({"result": text.upper()}))
       PYEOF
+    env:
+      TEXT: "{{ input('text') }}"

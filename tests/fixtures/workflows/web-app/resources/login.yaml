@@ -1,0 +1,12 @@
+actionId: login
+validations:
+  routes: [/api/login]
+  required: [name]
+  rules:
+    - {field: age, type: integer, min: 18}
+before:
+  - renewSession()                       # an ID planted before the login is worth nothing
+  - set('user', get('name'), 'session')
+apiResponse:
+  response:
+    message: Welcome

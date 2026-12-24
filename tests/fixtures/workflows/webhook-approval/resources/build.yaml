@@ -3,7 +3,9 @@ name: Build
 component:
   name: exec
   with:
-    command: "echo build {{ input('service') }}"
+    command: 'echo "build $SERVICE"'
+    env:
+      SERVICE: "{{ input('service') }}"
 flow:
   onError:
     action: retry

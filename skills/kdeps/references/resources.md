@@ -12,8 +12,9 @@ the end of this file.
 
 ## chat (LLM)
 
-Sends a prompt to a language model. Output is a string, or a JSON object when
-`jsonResponse: true`. Model goes in the resource; backend and API keys go in
+Sends a prompt to a language model. The output is the response map (text at
+`.message.content`), or the JSON itself with `harness.output.json: true` or a
+`harness.output.schema`. Model goes in the resource; backend and API keys go in
 `~/.kdeps/config.yaml` (`llm.backend`, `llm.openai_api_key`, ...).
 
 ```yaml
@@ -36,7 +37,7 @@ chat:
     # Sampling controls (may not be supported by all backends)
     candidateCount: 1         # number of candidate completions to generate
     n: 1                      # alias for candidateCount (OpenAI style)
-    minLength: 10             # minimum response length in tokens
+    minLength: 10             # minimum response length in tokens (local and own servers)
     maxLength: 512            # maximum response length (alias for maxTokens)
 
     # Anthropic-specific
@@ -64,11 +65,13 @@ chat:
     prompt: "{{ get('q') }}"
 
     contextLength: 8192       # 4096, 8192, 16384, 32768, 65536, 131072, 262144
-    scenario:                 # static conversation prefix known at authoring time
+    scenario:                 # sent before the prompt; instructions go in role: system
       - role: system
         prompt: You are a helpful assistant.
+      - role: user            # an earlier turn, as an example
+        prompt: "Is 7 a prime number?"
       - role: assistant
-        prompt: I am ready to help!
+        prompt: "Yes."
 
     messages: "{{ get('history') }}"  # RUNTIME conversation history, evaluated per
                               # request: an array of {role, content} items
@@ -77,10 +80,12 @@ chat:
                               # Inserted right before the final prompt message.
                               # Requires kdeps from 2026-06-12 or later.
 
-    files:                    # attachments for vision-capable models
-      - "{{ get('file', 'filepath') }}"
+    files:                    # images (the model needs vision) and text files
+      - "{{ get('file', 'filepath') }}"   # "{{ info('files') }}" attaches all uploads
 
     fewShot:
+      # examples: [{role: user, prompt: ...}, {role: assistant, prompt: ...}, ...]
+      selectK: 3              # how many examples to pick; without it, all go to the model
       embeddingModel: text-embedding-3-small  # embedding model for semantic few-shot selection
       embeddingBackend: openai                # backend for fewShotEmbeddingModel
 
@@ -92,7 +97,8 @@ chat:
 
   harness:
     output:
-      json: true        # ask the model for valid JSON
+      json: true        # the output is the JSON; an answer with no JSON fails the step
+      # schema: {type: object, properties: {...}, required: [...]}   # checked; implies json
       keys:         # keys to extract from the JSON response
         - answer
         - confidence
@@ -117,12 +123,19 @@ chat:
 ```
 
 Output access: the output is the raw response map -- reply text is at
-`get('id').message.content`. With `jsonResponse: true` the output is the
-parsed JSON object (`get('id').answer`). Raw response also via
-`llm.response('id')`.
+`get('id').message.content`. It also has `usage` (`promptTokens`,
+`completionTokens`, `totalTokens`), `candidates` when the chat asks for more than
+one, and `judges` when it has judges. With `harness.output.json: true` or a
+`schema` the output is the parsed JSON (`get('id').answer`). Raw response also
+via `llm.response('id')`.
+
+kdeps takes the JSON out of a code fence or the text around it. The step fails
+when there is none, when it is cut off (raise `maxTokens`), or when it does not
+match the `schema`; `flow.onError` applies.
 
 Message order sent to the model:
-`[scenario system items, system prompt, messages history, prompt]`.
+`[scenario system items, system prompt, other scenario items, messages history, prompt]`.
+A prompt with no value (`{{ get('q') }}` of a request without `q`) is a 400.
 Prefer `messages:` over splicing a transcript string into `prompt:` — it
 preserves role structure and avoids prompt injection via fake `Assistant:`
 lines.
@@ -131,6 +144,54 @@ Caution: `get('history')` resolves memory and session storage **before** the
 request body, so a session key named `history` silently shadows the
 request value. Use a distinct name or `input('history')` (strictly request
 data) if you also store conversation state server-side.
+
+`context.files` takes images and text files (`.txt`, `.md`, `.csv`, code). A PDF or
+another binary file fails the step: read it first with `load_document`, or a scan
+with `ocr_pdf`. A request without the upload is a 400; to make it optional, write
+`"{{ default(get('file', 'filepath'), '') }}"`.
+
+### Judges
+
+```yaml
+chat:
+  context:
+    prompt: "Write release notes for {{ get('v') }}"
+  guardrails:
+    judges:
+      - name: accuracy
+        criteria: Every claim is supported by the prompt.   # a model reads the answer
+      - name: no-todo
+        graders:                                            # a check without a model
+          - {kind: not_contains, pattern: TODO}   # exact, contains, regex, json, expr
+```
+
+A rejected answer is revised (2 reviews by default). Read the decision in a later
+step, or an answer that never passed goes out like any other:
+`check: [get('notes').judges.approved]`. `judges` in the output also has `reviews`,
+`feedback` and `noVerdict`. With JSON output it is not there; look in the log.
+
+### Models and providers
+
+```yaml
+# ~/.kdeps/config.yaml: a server of your own
+llm:
+  backend: openai                          # the protocol
+  base_url: http://192.168.1.50:8000/v1    # no key, unless the server asks for one
+```
+
+- `kdeps llm run --engine ollama --model llama3.2` starts such a server in Docker.
+  `--model` of the llama.cpp and llamafile engines is a catalog name, a URL or a
+  file (`--model ./my-model.gguf`), also in `kdeps llm build`. Start it with
+  `LLM_API_KEY=...` and each client needs that key (401 without it); set it as
+  `openai_api_key` on the clients.
+- `strategy: fallback` with `models:` tries the routes in `priority` order. A chat
+  uses it with `model: {name: router}`.
+- `kdeps validate` stops on an unknown `backend:`, a bad `timeout:`, an unknown output
+  parser, and `name: router` with no `llm.models`. A wrong key in `config.yaml` is a
+  warning.
+- Current defaults: `gpt-6-luna`, `claude-sonnet-5-5`, `gemini-3.8-flash`,
+  `openai/gpt-oss-120b` (Groq), `grok-4.7`, `sonar`. GPT-5 and GPT-6, and Claude Opus 4.7
+  or later, take no `temperature`: kdeps leaves it out with a warning.
 
 ### Tools the model can call (`tools.list`)
 
@@ -164,7 +225,9 @@ chat:
 ```
 
 Public repositories only. The text goes to the model as instructions: name only
-repositories you trust, and pin a full commit id when it must not change. Ref
+repositories you trust, and pin a full commit id when it must not change. Start
+each `SKILL.md` with `name:` and `description:` in its front matter: the model reads
+the description to choose the skill. A path with no skill is an error. Ref
 forms and the cache are in `workflow-input.md`.
 
 ### Agent loop (`chat` with `loop:`)
@@ -191,7 +254,7 @@ chat:
     prompt: "{{ get('q') }}"
   loop:
     tools: [read_file, edit_file, bash_exec]  # built-in tools by name; omit to offer ALL of them
-    maxRounds: 25                             # tool rounds per request; 0 = the agent default
+    maxRounds: 25                             # model calls per request, the answer included; 0 = the agent default
     session: "{{ get('session') }}"           # same id = same stored conversation; omit for a fresh one
 ```
 
@@ -464,11 +527,17 @@ component:
       - {action: press, key: Enter}
       - {action: download, selector: "a.csv"}   # result has file, name, size
     extract: main                 # text of this selector goes in output text
+    engine: chromium              # or firefox, webkit; chrome, msedge: the installed one
+    acceptDialogs: false          # true presses OK in dialogs; the default is Cancel
 ```
 
-Steps: `navigate`, `click`, `check`, `uncheck`, `hover`, `clear`, `fill`, `type`, `select`, `upload`, `download`, `press`, `scroll`, `evaluate`, `screenshot`, `wait`.
+Steps: `navigate`, `click`, `check`, `uncheck`, `hover`, `clear`, `fill`, `type`, `select`, `upload`, `download`, `press`, `scroll`, `evaluate`, `screenshot`, `wait`, `tab`.
+A click can open a new tab: go there with `{action: tab, value: last}`. A selector must
+match one element; add `>> nth=0` to take the first.
 Without `outputFile`, `download` saves to `~/.kdeps/browser-sessions/downloads/<sessionId>/`.
-The output is `{success, url, title, text, hash, changed, sessionId, actionResults}`.
+The output is `{success, url, status, title, text, hash, changed, sessionId, actionResults}`,
+plus `tabs` and `dialogs` when there are any. A 404 page does not fail the step: check
+`get('page').status < 400`. The value of a password field is `********`.
 
 ## browser_session (component)
 
@@ -571,6 +640,13 @@ agent:
 
 Output access: `output('callerActionId')` or `get('callerActionId')`.
 
+- When the target fails, or answers `success: false`, the step fails with its message
+  and status code. With `flow.onError`, read `error.message`, `error.statusCode` and
+  `error.details.response`.
+- `name:` can be an expression: `name: "{{ get('classify') }}"`.
+- kdeps stops a chain of more than 16 calls. Give one step of a circle a
+  `validations.skip`.
+
 ## component
 
 Invokes a component (custom from `components/` or installed from the
@@ -632,9 +708,23 @@ apiResponse:
 a text response gives the message with the code `RESOURCE_FAILED`. For a redirect,
 set `statusCode: 302` and a `Location` header.
 
+Send a file as the body (a picture, a sound, a PDF) with `file:`:
+
+```yaml
+apiResponse:
+  file: "{{ get('page').actionResults[0].file }}"   # the extension gives the Content-Type
+  # file: "out/{{ get('name') }}"                   # request data: only files of out/ can leave
+  # headers: {Content-Disposition: "attachment; filename=report.pdf"}   # a download
+```
+
+With no folder before the expression, the file must be in the project, the working
+directory, or a kdeps folder for uploads, screenshots, downloads and sound. Hidden
+files are never sent.
+
 In a listener run, the target resource's `response` is the run result
 (`GET /_kdeps/runs/<id>`). To answer a chat service, call its connector in a
-step (`telegram_post`, `slack_post`; see `connectors.md`).
+step (`telegram_post`, `slack_post`; see `connectors.md`). A run that skips the target
+step is complete, with no output.
 
 ## Common cross-cutting fields
 
@@ -687,6 +777,10 @@ validations:
   methods: [POST]           # gate by request method
   routes: [/api/v1/x]       # gate by route
   headers: [Authorization]  # get() reads only these headers; never skips the step
+  rules:                    # checked before the step runs; 400 when one fails
+    - field: age            # a query, body, form or path parameter
+      type: integer         # string, integer, number, boolean, array, object, email, url, ...
+      min: 18               # also max, minLength, maxLength, pattern, enum, minItems, maxItems
   params: [q, limit]        # get() reads only these params; never skips the step
   skip:                     # silent no-op when any is true
     - get('mode') == 'fast'
@@ -706,6 +800,11 @@ after:                      # expressions after the action; get('myResource') re
   - set('summary', get('myResource'))
 
 ```
+
+Rules read browser forms: `on` is `true` for a `boolean`, an empty field has no
+value, and with `type: array`, `tags=a&tags=b` is the list `["a", "b"]`. A rule
+with no `type:` gets one from its limits. `kdeps validate` finds a pattern that does
+not compile, `min` above `max`, and a misspelled key.
 
 In a step with `items:`, `onError` applies to each item:
 
@@ -773,10 +872,31 @@ component:
 `type: directory` reads every file of a folder and its subfolders, PDFs one
 Document a page; it skips files that are not text. Each Document's
 `metadata.source` names its file. The output is a JSON string: read it with
-`fromJSON(output('load')).documents`.
+`fromJSON(output('load')).documents`. A PDF with no text on any page (a scan) fails
+the step: use `ocr_pdf`.
+
+## ocr_image and ocr_pdf (components)
+
+Read text from a picture or a scanned PDF with tesseract, on this computer. A `component:`
+step installs tesseract when it is missing (apt-get, apk or brew).
+
+```yaml
+component:
+  name: ocr_pdf
+  with:
+    file: "..."                 # required: Path to the PDF
+    language: "eng"             # tesseract -l value, e.g. eng or eng+fra
+    pages: "1-3,7"              # Default: all
+    password: "..."             # Password of an encrypted PDF
+    dpi: 300                    # 72 to 600; more can help with small letters
+```
+
+`ocr_image` takes `file`, `language`, `psm` (default 1: also reads a sideways photo) and
+`oem`. The output of both is the text.
+
 ## transcribe_audio (component)
 
-Transcribe audio or video through a Whisper API with the kdeps API.
+Transcribe audio or video through a speech API.
 
 ```yaml
 component:
@@ -784,10 +904,51 @@ component:
   with:
     file: "..."                 # required: Absolute path to the audio/video file (mp3, mp4, mpeg, mpga, m4a, wav, webm)
     backend: "openai"           # Provider: openai, groq, or local (a self-hosted OpenAI-compatible Whisper server)
-    model: "whisper-1"          # Transcription model (groq uses whisper-large-v3)
+    model: "..."                # Default: gpt-transcribe (openai; whisper-1 for srt, vtt, verbose_json), whisper-large-v3-turbo (groq)
     language: "..."             # ISO-639-1 code, e.g. en; empty = auto-detect
     baseURL: "..."              # Overrides the backend API base URL (the .../v1 part)
     prompt: "..."               # Spelling hints for names and terms
     responseFormat: "text"      # text, json, verbose_json, srt or vtt
     temperature: "..."          # Sampling temperature 0-1
+```
+
+An unknown `backend:` fails. OpenAI stops `whisper-1` on 2027-02-26.
+
+## speak_text and speak_text_offline (components)
+
+Text to a sound file. The output is the path of the file; `apiResponse: file:` sends it.
+
+```yaml
+component:
+  name: speak_text
+  with:
+    text: "..."                 # required: Text to say. Groq takes up to 200 characters in a call
+    backend: "elevenlabs"       # elevenlabs (ELEVENLABS_API_KEY), groq (GROQ_API_KEY), or local
+    voice: "..."                # Voice id (elevenlabs) or name
+    model: "..."                # Speech model
+    format: "mp3"               # mp3, wav or opus. Groq makes only wav
+    outputFile: "..."           # Default: a new file in the temporary folder, kept for a day
+    baseURL: "..."              # Default for local: http://localhost:8880/v1
+```
+
+`speak_text_offline` needs no key: `text`, `voice` (a language such as `en`, `de`),
+`speed` (words a minute) and `outputFile`. It runs `espeak-ng` and makes a WAV file.
+
+## generate_image (component)
+
+Make a picture from a text. The output is the path of the picture. Each call costs money.
+
+```yaml
+component:
+  name: generate_image
+  with:
+    prompt: "..."               # required: What the picture shows
+    backend: "openai"           # openai (OPENAI_API_KEY) or local
+    model: "..."                # Default for openai: gpt-image-2.6-flare
+    size: "1024x1024"           # also 1536x1024, 1024x1536. Default: auto
+    quality: "low"              # low, medium, high or auto
+    background: "auto"          # transparent (png or webp), opaque or auto
+    format: "png"               # png, jpeg or webp
+    outputFile: "..."           # Default: a new file in the temporary folder, kept for a day
+    baseURL: "..."              # Default for local: http://localhost:8080/v1
 ```

@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.38.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.39.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.38.0**. Every key, command and example here is
+This skill targets kdeps **v3.39.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.38.0
+V=v3.39.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.38.0
+kdeps --version   # 3.39.0
 ```
 
 ## Install this skill
@@ -90,6 +90,7 @@ Built-in agent tools (always available unless an env var is listed):
 | `sql_read` | a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
 | `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
+| `ocr_image` / `ocr_pdf` | - | Read text from a picture or a scanned PDF with a local tesseract |
 | `embedding_vectorize` / `embedding_search` | - | Index text into the local embedding DB and search it by keyword (any word of the question, rare words count most) |
 | `memory_save` / `memory_search` / `memory_delete` / `memory_list` | - | Persistent cross-session memory, auto-injected into every call |
 | `task_*` / `team_*` | - | Multi-turn task and team orchestration (create, assign, complete, ...) |
@@ -100,7 +101,9 @@ Built-in agent tools (always available unless an env var is listed):
 | `perplexity_search` | `PERPLEXITY_API_KEY` | Cited, up-to-date web answers via Perplexity |
 | `exa_search` | `EXA_API_KEY` | Neural web search via Exa (`METAPHOR_API_KEY` also accepted) |
 | `wolfram_alpha` | `WOLFRAM_APP_ID` | Wolfram Alpha computation and facts |
-| `transcribe_audio` | `OPENAI_API_KEY` / `GROQ_API_KEY` | Whisper transcription (or `local` backend, no key) |
+| `transcribe_audio` | `OPENAI_API_KEY` / `GROQ_API_KEY` | Sound to text (or `local` backend, no key) |
+| `speak_text` / `speak_text_offline` | `ELEVENLABS_API_KEY` / `GROQ_API_KEY`; offline: - | Text to a sound file; the offline tool runs `espeak-ng` |
+| `generate_image` | `OPENAI_API_KEY` | Make a picture from a text (or `local` backend, no key) |
 | `cohere_rerank` | `COHERE_API_KEY` | Semantic reranking (Cohere) |
 | `voyageai_rerank` | `VOYAGEAI_API_KEY` | Semantic reranking (VoyageAI) |
 | `jina_rerank` | `JINA_API_KEY` | Semantic reranking (Jina) |
@@ -126,9 +129,9 @@ For `apiServer` auth, TLS, rate limits, and session, read
 
 | User wants | Create | Manifests |
 |---|---|---|
-| A reusable capability callable from any workflow (like a function library) | **Component** | `component.yaml` + `kdeps.pkg.yaml` |
-| A single app: API endpoint, pipeline, chat bot (listener), file processor | **Agent** (workflow) | `workflow.yaml` + `kdeps.pkg.yaml` |
-| Multiple cooperating agents that delegate to each other | **Agency** | `agency.yaml` + `kdeps.pkg.yaml` + one `workflow.yaml` per agent |
+| A reusable capability callable from any workflow (like a function library) | **Component** | `component.yaml` |
+| A single app: API endpoint, pipeline, chat bot (listener), file processor | **Agent** (workflow) | `workflow.yaml` |
+| Multiple cooperating agents that delegate to each other | **Agency** | `agency.yaml` + one `workflow.yaml` per agent |
 
 Rules of thumb:
 - One endpoint or one job -> agent.
@@ -172,7 +175,10 @@ Rules of thumb:
   Cloud backends: `openai`, `anthropic`, `google`, `mistral`, `groq`, `together`,
   `perplexity`, `cohere`, `deepseek`, `xai` (Grok), `openrouter` (100+ models).
   All configured in `~/.kdeps/config.yaml` under `llm.backend` and the matching
-  `*_api_key` field.
+  `*_api_key` field. A server of your own (vLLM, LocalAI, `kdeps llm run`) is
+  `backend: openai` plus `base_url:`, with no key unless the server checks one.
+  `base_url` applies only to `llm.backend`. See "Models and providers" in
+  `references/resources.md`.
 - Credentials never go in `workflow.yaml`. SQL DSNs, SMTP/IMAP, HTTP auth, and
   search API keys live in `~/.kdeps/config.yaml`. Per-project values such as
   `ANTHROPIC_API_KEY` can go in `.env` next to `workflow.yaml`: `kdeps run`,
@@ -185,8 +191,9 @@ Rules of thumb:
   `kdeps run` before it starts. The API auth token comes from
   `KDEPS_API_AUTH_TOKEN` or `api_auth_token` in `~/.kdeps/config.yaml`.
   `kdeps config --add-client NAME` makes a separate token for one user or program.
-- **Every distributable project** needs `kdeps.pkg.yaml` at the package root
-  (`type: workflow | component | agency`). Version must match `metadata.version`.
+- A package takes its name, version, description and type from `metadata:` of the
+  project file. `kdeps.pkg.yaml` at the package root is optional: it adds the
+  license and tags. When it repeats the version, it must match `metadata.version`.
   For kdeps.io publishing, read `references/registry.md`.
 - Components cannot contain `deploy:` (no servers, no ports). They are pure
   resource bundles.
@@ -217,13 +224,14 @@ kdeps new my-tool --template component      # a component; under components/ ins
 
 Every new project gets an `AGENTS.md` for coding agents: it says to use this
 skill, or else follow the rules it lists. Keep it; an `AGENTS.md` the
-template already has is not replaced.
+template already has is not replaced. It also gets a `.gitignore` with `.env` and
+the files of `kdeps bundle`.
 
 Structure:
 
 ```
 my-agent/
-|-- kdeps.pkg.yaml         # required for kdeps.io distribution
+|-- kdeps.pkg.yaml         # optional: license and tags for kdeps.io
 |-- workflow.yaml
 `-- resources/
     |-- llm.yaml
@@ -318,6 +326,7 @@ kdeps run workflow.yaml          # prints a "Try it" curl command and the web pa
                                  # and a failed request answers with its cause
 kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and RAM; starts nothing
 kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
+kdeps run . --event @event.json       # run a listener workflow once with this event (a real run)
 kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
 kdeps run ../my-agent            # from another folder: steps still find the project's scripts and files
 kdeps export openapi . --output openapi.json   # an OpenAPI file, for Postman or a client generator
@@ -385,9 +394,13 @@ Shipped components called through `component:`:
 | `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
 | `file` | `operation` (read, write, ...), `path`, `content` |
 | `git` | `operation` (status, commit, ...), `workingDir`, `message` |
-| `browser` | `url`, `actions` (click, fill, download, screenshot, ...), `sessionId`, `engine`, `headless`, `extract` |
+| `browser` | `url`, `actions` (click, fill, tab, download, screenshot, ...), `sessionId`, `engine`, `acceptDialogs`, `extract`; the output has the HTTP `status` |
 | `browser_session` | `action` (open, list, close, replays), `sessionId`, `headless`, `viewport`, `record`, `idleTimeout` |
 | `computer_use` | `task` (required), `provider`, `model`, `groundModel`, `maxSteps`, `outputDir` |
+| `ocr_image` / `ocr_pdf` | `file`, `language`; `ocr_pdf` also `pages`, `password`, `dpi` |
+| `transcribe_audio` | `file`, `backend`, `language`, `responseFormat` |
+| `speak_text` / `speak_text_offline` | `text`, `voice`, `outputFile`; the output is the path of the sound file |
+| `generate_image` | `prompt`, `size`, `quality`, `format`, `outputFile`; the output is the path of the picture |
 
 For the full schema (chat groups, component inputs, onError), read
 `references/resources.md`.
@@ -401,11 +414,12 @@ Optional per-resource fields: `description`, `category`,
 `validations:` (`methods`/`routes` gates, `headers`/`params` lists that limit
 what `get()` reads, `required:` fields, `skip:` silent no-op conditions, `check:` + `error:` hard validation).
 `kdeps new --template` accepts `agency`, `api-service` (the default, on PyBot),
-`assistant`, `component`, `sql-agent` and `whatsapp-bot`; another name is an error.
+`assistant`, `component`, `sql-agent`, `telegram-bot` and `whatsapp-bot`; another name is an error.
 `kdeps model` (run in the project folder) shows the model of each chat step;
-`kdeps model llama3.2` (or `ministral3`, `claude-sonnet-4-6`, `pybot`) changes
+`kdeps model llama3.2` (or `ministral3`, `claude-sonnet-5-5`, `pybot`) changes
 only the `name:`/`backend:` lines under `chat.model`. A cloud model also writes
-`backend:` and prints the API key variable to set.
+`backend:` and prints the API key variable to set. In an agency folder it
+changes every agent.
 For a local model, it warns when free disk or RAM is too small.
 `kdeps model llama3.2 --plan` shows the change and that check, and writes nothing.
 
@@ -490,7 +504,7 @@ Declare how the workflow receives data via `deploy.input`. Valid sources:
 `github:<user/repo>`. `deploy.input.listen` adds listeners: webhooks,
 schedules, polls, files, websockets, and chat services. There is no `bot`
 source and no `botReply` (removed in v3.6.0): a chat bot is a listener plus a
-connector reply. For the full schema, run control (approve, cancel, replay)
+connector reply (start with `kdeps new my-bot --template telegram-bot`). For the full schema, run control (approve, cancel, replay)
 and MCP serving, read `references/workflow-input.md`.
 
 | Input | Use case |
@@ -518,8 +532,9 @@ deploy:
   input:
     listen:
       - listener: telegram_updates      # token: TELEGRAM_BOT_TOKEN or vault telegram_bot_token
-        key: "{{.event.message.chat.id}}"
+        key: '{{get .event "message" "chat" "id"}}'   # one chat in order, others in parallel
 # resources/reply.yaml: component: {name: telegram_post, with: {path: sendMessage, body: {...}}}
+# Memory, messages with no text, and a test with no token: references/workflow-input.md
 ```
 
 ```yaml
@@ -541,24 +556,10 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/chat-tools/` (a model that calls a step, with evals),
 `tests/fixtures/workflows/control-flow/` (`items:` + `before:`),
 `tests/fixtures/workflows/error-answers/` (status codes, fallbacks, failed commands),
-`tests/fixtures/workflows/listen-bot/` (Telegram listener + reply), and
+`tests/fixtures/workflows/listen-bot/` (Telegram bot with memory, and evals with `event:`),
+`tests/fixtures/workflows/web-app/` (path parameters, form rules, login and logout, `spa: true`),
+`tests/fixtures/workflows/file-answer/` (a file as the answer), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
-
-### Built-in input component
-
-kdeps ships a pre-installed `input` component (no `kdeps install`). It
-collects named slots (`query`, `prompt`, `text`, `data`, `key`, `value`, `a`–`h`)
-and returns them as JSON:
-
-```yaml
-component:
-  name: input
-  with:
-    query: "{{ get('q') }}"
-    text: "optional context"
-```
-
-See `examples/input-component/` in the kdeps repo.
 
 ## Creating a component
 
@@ -591,7 +592,7 @@ greeter/
 `-- README.md         # optional
 ```
 
-`kdeps.pkg.yaml` for a standalone component:
+`kdeps.pkg.yaml` for a standalone component (optional):
 
 ```yaml
 name: greeter
@@ -671,7 +672,7 @@ kdeps verify ./components/greeter          # LLM-agnostic check (no hardcoded se
 kdeps install <package>                     # install a registry component
 ```
 
-To publish: tag a release, run `kdeps create <release-archive-url>`, and
+To publish: tag a release, run `kdeps create OWNER/REPO@v1.0.0`, and
 open a PR to `github.com/kdeps/registry` with the printed formula. Full steps in `references/registry.md`.
 
 ## Creating an agency
@@ -716,6 +717,7 @@ metadata:
                                  # omit to use the first discovered agent
 
 # Optional. Omit to auto-discover all agents/**/workflow.yaml and agents/*.kdeps.
+# With a list, an agent that is not in it cannot be called.
 agents:
   - agents/greeter
   - agents/responder
@@ -745,12 +747,28 @@ agent:
 ```
 
 The caller reads the target's `apiResponse.response` via `output('delegate')`
-or `get('delegate')`.
+or `get('delegate')`. When the target answers `success: false`, the step fails
+with its message and `statusCode`; use `flow.onError` to go on. `name:` can be an
+expression, so a chat can select the agent: `name: "{{ get('classify') }}"`.
+
+`kdeps validate my-agency/` checks each agent and the calls between them: a name
+that no agent has, or two agents with one name, is an error. `kdeps run` prepares
+every agent before the server is ready, and its flags apply to the entry agent.
+
+The agents share one process:
+
+- `.env`: the file next to `agency.yaml`, then the `.env` of each agent. The first value wins.
+- `components/` next to `agency.yaml`: every agent can call them. An agent's own come first.
+- `events/`, `harness/`, `actions/`, `presets/`: next to `agency.yaml` or in the entry
+  agent. In another agent they have no effect, with a warning.
 
 Run, package, and publish:
 
 ```bash
 kdeps run my-agency/                       # or my-agency/agency.yaml
+kdeps run my-agency/ --plan                # the server, models and packages of every agent; starts nothing
+kdeps test my-agency/                      # the evals of every agent
+kdeps run my-agency/agents/greeter         # one agent; it can still call the others
 kdeps verify my-agency/                      # LLM-agnostic check
 kdeps bundle package my-agency/            # -> my-agency-1.0.0.kagency
 kdeps bundle build my-agency/ --tag my-agency:latest    # Docker image
@@ -770,14 +788,14 @@ Always validate, verify registry readiness, then run:
 
 ```bash
 kdeps validate .                 # exit 1 = validation error; run from package root
-kdeps verify .                   # exit 1 = hardcoded secrets; WARN = review model names
+kdeps verify .                   # exit 1 = a key in any text file, or a .env that git would publish;
+                                 # WARN = review model names
 export KDEPS_API_AUTH_TOKEN=dev-token   # required whenever apiServer is set
 kdeps run                        # no path = the workflow in the current folder
 ```
 
-Confirm `kdeps.pkg.yaml` exists with the correct `type` and matching `version`.
-If missing, run `scripts/scaffold-pkg.sh .` from the package root (or write it
-from `metadata.name`, `metadata.version`, and the package `type`).
+To publish with a license and tags, add `kdeps.pkg.yaml`
+(`scripts/scaffold-pkg.sh .` writes one from the metadata).
 For publishing steps, read `references/registry.md`.
 
 Inline evals in `workflow.yaml` (HTTP assertions against the workflow's
@@ -825,6 +843,26 @@ evals:
       approvals: [send-email]
 ```
 
+To test a listener workflow with no account and no token, give the case an
+`event:` in place of `request:`. `assert.steps` looks at steps, for an event and
+for a request: `ran:`, and `with:`, the values that a component got:
+
+```yaml
+  - name: answers a message in its chat
+    event: {message: {chat: {id: 42}, text: "Hello!"}}   # listener: ID when there are more
+    mock: {answer: "Hi there!", reply: {ok: true}}
+    assert:
+      steps:
+        reply: {with: {body: {chat_id: 42, text: "Hi there!"}}}
+  - name: skips a photo
+    event: {message: {chat: {id: 42}, photo: []}}
+    assert:
+      steps: {reply: {ran: false}}
+```
+
+`request.files:` uploads files as a form: `files: {file: data/invoice.png}`; `body:`
+then has the other form fields.
+
 To test a chat's tools with no model, let the mock call them. Each call runs the
 real tool step; a call that fails fails the step:
 
@@ -843,9 +881,6 @@ Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 ./tests/validate.sh          # validate, kdeps.pkg.yaml presence, verify, bundle
 ./tests/validate.sh --run    # adds HTTP, file, component, and agency smokes
 ```
-
-Every fixture package root includes `kdeps.pkg.yaml` — workflows, standalone
-components, and agencies are registry-ready by default.
 
 Use `--debug` to troubleshoot. `kdeps doctor` checks this computer: disk,
 RAM, the default port, `python3` and PyBot, and the network. Each check that
@@ -895,16 +930,23 @@ and the kind of failure.
   `default(get('q'), 'x')` for both.
 - Reading in `check:` a value that `before:` of the same step sets: checks run
   first. Test the request value, or set it in an earlier step.
+- Putting instructions in a `role: assistant` message of `scenario:`: the model reads it
+  as its own earlier answer. Use `role: system`.
+- Sending a PDF in `context.files`: a chat takes images and text files. Read the PDF first
+  with `load_document`, or a scan with `ocr_pdf`.
+- Writing a route as `/users/{id}`: write `/users/:id` and read it with `get('id')`.
+- Logging a person in with `set('user', ..., 'session')` alone: call `renewSession()` first,
+  or a session ID that somebody planted before the login stays valid.
+- Building the path of `apiResponse: file:` from request data with no folder before it: write
+  `file: "out/{{ get('name') }}"`, and only files of `out/` can leave.
 - Building a URL with request data (`url: "...?q={{ get('q') }}"`): put the values
   in `query:`, which encodes them.
 - Leaving a `kdeps validate` warning such as `resource.restrictToRoutes moved
   to resource.validations.routes`: kdeps ignores the old key, so move it.
-- Setting `llm.backend` to a name kdeps does not know with no `base_url`:
-  chat calls fail with `unknown LLM backend`.
+- Setting `llm.base_url` and calling another `backend:` in a chat: that chat goes to the
+  provider's own address. Give the model an entry with a `base_url` in `llm.models`.
 - Using dot-notation prose instead of actual YAML when explaining config to
   the user.
-- Omitting `kdeps.pkg.yaml` on a project meant for distribution (required for
-  `kdeps create` and a registry listing).
 - Putting `kdeps.pkg.yaml` in a parent workflow when publishing a standalone
   component (belongs next to `component.yaml`).
 - Using `type: agent` in `kdeps.pkg.yaml` (use `type: workflow`).
