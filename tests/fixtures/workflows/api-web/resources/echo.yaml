@@ -11,5 +11,7 @@ validations:
 component:
   name: exec
   with:
-    command: "echo 'echo:{{ get('text') }}'"
+    command: 'echo "echo:$TEXT"'
+    env:
+      TEXT: "{{ get('text') }}"   # data goes in env:, never in command:
     timeout: 10s

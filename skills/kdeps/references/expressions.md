@@ -46,6 +46,8 @@ info('timestamp')               #   path, method, sessionId, client, filecount, 
 get('_output')                  # result of the inline step just before, in the same resource
 
 session()                       # the entire session data object
+renewSession()                  # a new session ID, same values: call it at login
+clearSession()                  # delete every session value: log out
 env('VAR')                      # environment variable (component-scoped prefix
                                 # checked first inside components)
 ```
@@ -113,6 +115,7 @@ Null and conditionals:
 
 ```yaml
 get('name') ?? 'Anonymous'              # when missing; an empty text stays empty
+input('message')?.text ?? ''            # ?. reads a field of an object that may be missing
 default(get('name'), 'Anonymous')       # when missing or an empty text
 get('score') >= 70 ? 'pass' : 'fail'    # ternary
 get('optional') != nil                  # nil check; null is the same

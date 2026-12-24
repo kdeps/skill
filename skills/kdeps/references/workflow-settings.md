@@ -31,6 +31,11 @@ deploy:
       - "10.0.0.0/8"
 ```
 
+A route can have path parameters: `path: /api/users/:id` with `get('id')`, not
+`{id}`. Write the same path in `validations.routes`; `rules` and `required` see `id`
+as a query parameter. The more exact route answers: `/users/new` before `/users/:id`
+before `/users/*`, and that route decides if `public: true` applies.
+
 When `apiServer` is set, authentication is **required**. Never put the token in
 `workflow.yaml`:
 
@@ -79,6 +84,10 @@ deploy:
     portNum: 443
 ```
 
+Set `certFile` and `keyFile` together, or `letsEncrypt:` with a `domain:` that is a
+host name only. `kdeps validate` refuses one without the other and a pair that does
+not match. The session cookie is then `Secure`.
+
 ## webServer (static files / proxy)
 
 Serves static assets or proxies upstream apps. Shares `rateLimit`,
@@ -93,13 +102,24 @@ deploy:
       - path: /
         serverType: static          # or app (reverse proxy)
         publicPath: ./public
+        spa: true                  # React, Vue: an unknown page answers index.html
       - path: /upstream
         serverType: app
         appPort: 9000               # proxy target on localhost
-        command: "npm start"        # optional: kdeps starts and manages the app
+        command: "npm start"        # optional: kdeps starts the app and stops it at the end
         headers:                    # optional: set/override headers on proxied requests
           Authorization: "Bearer {{ env('UPSTREAM_TOKEN') }}"
 ```
+
+- A static route does not serve hidden files (`.env`) and does not list folders.
+- An app route takes `path` off: `/app/users` reaches the app as `/users`. The app
+  gets its public address in `X-Forwarded-Prefix`, `-Host`, `-Proto` and `-For`: use
+  `ProxyFix` in Flask, `root_path="/demo"` in Gradio. Streamlit needs only
+  `--server.headless true`.
+- Let the app listen on `127.0.0.1`, on a port of its own. A request waits up to 60
+  seconds for the app to start.
+- When kdeps goes idle, the app stops too. Set `deploy.scale.min: 1` for an app that
+  keeps data in memory.
 
 Web routes are always **public** (no API auth) — a browser navigation cannot
 send an `Authorization` header. API routes keep bearer-token auth even when a
@@ -221,7 +241,26 @@ session:
 sessions. Use `sqlite`, or `deploy.scale.min: 1`. Only one process at a time
 can open a session file: give each workflow its own `path`.
 
-See `tests/fixtures/workflows/session/`.
+Log in and out: `renewSession()` gives the session a new ID and keeps its values,
+`clearSession()` deletes them.
+
+```yaml
+before:                              # the login step, after its check:
+  - renewSession()                   # an ID planted before the login is worth nothing
+  - set('user', get('name'), 'session')
+```
+
+A client that sends `X-Session-Id` keeps its ID. Do not call `renewSession()` in a run
+that already streamed chat text.
+
+See `tests/fixtures/workflows/session/` and `tests/fixtures/workflows/web-app/`.
+
+## Update a running server
+
+`kdeps bundle package .`, then `PUT /_kdeps/package` with the `.kdeps` file and
+`Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN`. `PUT /_kdeps/workflow` takes one
+`workflow.yaml` that holds every step inline. A push that fails `kdeps validate`
+answers 422 and changes no file.
 
 ## input and repl
 

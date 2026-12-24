@@ -1,0 +1,11 @@
+actionId: me
+validations:
+  routes: [/api/me]
+  check:
+    - (get('user', 'session') ?? '') != ''
+  error:
+    code: 401
+    message: Log in first
+apiResponse:
+  response:
+    user: "{{ get('user', 'session') }}"

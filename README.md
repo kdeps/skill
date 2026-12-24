@@ -20,13 +20,13 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 
 ## kdeps version
 
-This skill targets kdeps **v3.38.0**. Every key, command and example here is
+This skill targets kdeps **v3.39.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.38.0
+V=v3.39.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.38.0
+kdeps --version   # 3.39.0
 ```
 
 ## Install
@@ -77,8 +77,8 @@ tests/                      # CI only — not installed with the skill
 Requires `kdeps` on your PATH:
 
 ```bash
-./tests/validate.sh          # 84 checks: pinned version, validate, manifests, registry, bundle, install
-./tests/validate.sh --run    # +9 runtime smokes (90 total, 1 skip on older kdeps)
+./tests/validate.sh          # pinned version, validate, manifests, registry, bundle, install
+./tests/validate.sh --run    # adds runtime smokes and evals
 ./tests/npx-skills-install.sh
 ```
 
@@ -94,6 +94,9 @@ CI runs all three on every push to `main`.
 | `workflows/component-caller` | Parent workflow + `component:` call |
 | `workflows/llm-repl` | `repl:` stdin input (`kdeps run --interactive`) |
 | `workflows/webserver` | Static `webServer` |
+| `workflows/listen-bot` | Telegram bot with memory, and evals with `event:` (no token) |
+| `workflows/web-app` | Path parameters, form `rules:`, `renewSession()` / `clearSession()`, `spa: true` |
+| `workflows/file-answer` | `apiResponse: file:` from one folder |
 | `workflows/session` | `session:` SQLite config |
 | `workflows/error-answers` | `statusCode`, `success: false`, `failOnError`, retry with `fallback:`, SQL named params |
 | `workflows/control-flow` | `items:` iteration + `before:` expressions |

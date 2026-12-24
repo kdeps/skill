@@ -1,7 +1,16 @@
 actionId: answer
 name: Answer
+validations:
+  skip:                       # a photo or an edited message has no text
+    - "(input('message')?.text ?? '') == ''"
 chat:
   model:
     name: llama3.2:1b
   context:
+    scenario:
+      - role: system
+        prompt: Answer in a few short sentences.
     prompt: "{{ input('message').text }}"
+  loop:
+    tools: none               # no tools: only keep the conversation
+    session: "telegram-{{ input('message').chat.id }}"

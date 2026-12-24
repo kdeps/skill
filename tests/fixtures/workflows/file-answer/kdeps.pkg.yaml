@@ -1,0 +1,6 @@
+name: skill-test-file-answer
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a file as the answer, only from one folder
+license: Apache-2.0
+tags: [test, fixture]

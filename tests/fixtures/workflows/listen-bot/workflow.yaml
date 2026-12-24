@@ -4,11 +4,31 @@ kind: Workflow
 metadata:
   name: skill-test-listen-bot
   version: "1.0.0"
-  description: Skill fixture - Telegram bot as a listener and a connector reply
+  description: Skill fixture - Telegram bot with memory, as a listener and a connector reply
   targetActionId: reply
 
 deploy:
   input:
     listen:
       - listener: telegram_updates          # token: TELEGRAM_BOT_TOKEN or vault telegram_bot_token
-        key: "{{.event.message.chat.id}}"   # one chat in order, other chats in parallel
+        key: '{{get .event "message" "chat" "id"}}'   # one chat in order, other chats in parallel
+
+evals:                                      # kdeps test: no token, no model, nothing is sent
+  - name: answers a message in its chat
+    event:
+      message: {chat: {id: 42}, text: "Hello!"}
+    mock:
+      answer: "Hi there!"
+      reply: {ok: true}
+    assert:
+      steps:
+        reply:
+          with:
+            body: {chat_id: 42, text: "Hi there!"}
+  - name: skips a photo
+    event:
+      message: {chat: {id: 42}, photo: []}
+    assert:
+      steps:
+        answer: {ran: false}
+        reply: {ran: false}
