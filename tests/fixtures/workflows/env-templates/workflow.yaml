@@ -1,0 +1,29 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-env-templates
+  version: "1.0.0"
+  description: "One route for each language in LANGUAGES, on the port in PORT"
+  targetActionId: respond
+
+deploy:
+  limits:
+    drain: 30s
+  apiServer:
+    hostIp: "{{ env.HOST_IP | default('127.0.0.1') }}"
+    portNum: {{ env.PORT | default(16395) }}
+    routes:
+{% for lang in env.LANGUAGES | default('en,nl') | split(',') %}
+      - path: /{{ lang }}
+        methods: [GET]
+{% endfor %}
+
+evals:
+  - name: a route from the template answers
+    request:
+      path: /nl
+      query: {item: tea}
+    assert:
+      status: 200
+      body: {contains: "tea costs 3"}

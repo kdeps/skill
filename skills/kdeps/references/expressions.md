@@ -4,19 +4,45 @@ Functions and operators usable in any field that supports `{{ }}`
 interpolation and in expression lists (`before:`, `after:`,
 `validations.check`, `validations.skip`, `onError.expr`, `onError.when`).
 
-## Jinja2 preprocessing
+## Templates (Jinja2)
 
-Workflow and resource YAML files are preprocessed with Jinja2 **before** YAML
-parsing. Use `{% if env.FEATURE == 'true' %}` for build-time conditionals and
-`{{ env.PORT | int }}` for environment-driven values.
+A template changes a workflow, resource or component file when kdeps reads it, before
+there is a request. The names in the `{{ }}` decide what runs:
 
-kdeps **auto-protects** runtime calls (`get`, `set`, `output`, `input`, `info`,
-`file`, `json`, etc.) from Jinja2 evaluation — no `{% raw %}` wrapper needed.
+| In the `{{ }}` | What it is |
+|---|---|
+| only `env.NAME`, with filters: `{{ env.PORT \| default(16395) }}` | template: once, when kdeps reads the file |
+| only names that `{% set %}` or `{% for %}` makes in the file | template |
+| all else: `{{ get('q') }}`, `{{ upper(env.NAME) }}`, `{{ env('NAME') }}` | expression: at each request |
 
-**Do not** use Jinja2 `{% for %}` loops over runtime values like
-`output('search').results`; Jinja2 runs at parse time when those values do not
-exist. Use expression helpers (`map`, `filter`, `join`) or a `python:` resource
-instead.
+Both work in one file and in one line, with no `{% raw %}`:
+
+```yaml
+deploy:
+  apiServer:
+    hostIp: "{{ env.HOST_IP | default('127.0.0.1') }}"   # a text: quotes
+    portNum: {{ env.PORT | default(16395) }}             # a number: no quotes
+    routes:
+{% for lang in env.LANGUAGES | default('en,nl') | split(',') %}
+      - path: /{{ lang }}
+        methods: [GET]
+{% endfor %}
+```
+
+- `env` has the shell and `.env`. A variable that is not set is an empty text, and
+  `kdeps validate` warns with the file and line. `default('x', true)` also replaces an empty one.
+- `{% include '../parts/chat.yaml' %}` is relative to the file that has it. Keep parts out of
+  `resources/`: kdeps loads each YAML file there as a step.
+- `{% if get('q') %}` and a `{% for %}` over `output('search').results` are errors: there is no
+  request yet. Use `validations:`, `map`, `filter`, `join` or a `python` step.
+- `workflow.yaml.j2`, `resources/NAME.yaml.j2` and `component.yaml.j2` work like the names
+  without `.j2`; when both are there, the one without `.j2` is used, with a warning.
+- Any other `NAME.j2` becomes the file `NAME` when kdeps runs (`public/index.html.j2`), again
+  after a change. `kdeps bundle` packs only the template. Keep the made files and
+  `.kdeps-rendered` out of git.
+- A template runs again in a container. `docker-compose.yml` and `kdeps export k8s` list its
+  variables: one with no default is required, one with a default is optional.
+- Never put a key in a template: use `secret('NAME')` or `env('NAME')`.
 
 ## Core functions
 
@@ -39,6 +65,7 @@ input('q')                      # strictly request inputs: param, header, body;
 
 file('*.jpg')                   # uploaded/local file content by glob
 file('*.pdf', 'first')          # selectors: first, last, count, all, mime:<type>
+componentDir()                  # full path of the component's folder; an error outside a component
 
 info('ID')                      # request metadata: ID, IP, timestamp (RFC3339),
 info('timestamp')               #   path, method, sessionId, client, filecount, files,

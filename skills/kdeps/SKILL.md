@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.40.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.41.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.40.0**. Every key, command and example here is
+This skill targets kdeps **v3.41.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.40.0
+V=v3.41.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.40.0
+kdeps --version   # 3.41.0
 ```
 
 ## Install this skill
@@ -118,6 +118,10 @@ auto-rewritten through it to cut output tokens (e.g. `git status` runs as
 `rtk git status`); set `KDEPS_RTK=off` to disable. `KDEPS_ALLOW_BASH=false`
 removes all three `bash_*` tools; `KDEPS_BASH_MODE=read-only` blocks mutating
 commands.
+
+`KDEPS_PERMISSION_MODE` (`read-only`, `workspace-write`, `ask`; default full access)
+limits the steps of a workflow and the tools of a model; for one step or tool, use a
+policy file. See "Limits on what an agent may do" in `references/workflow-settings.md`.
 
 `KDEPS_LEAN_MODE=true` strips external-surface tools (bash, web, search, rerank,
 http) for CI/automation, keeping file, code, sql, memory, and
@@ -333,6 +337,7 @@ kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and R
 kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
 kdeps run . --event @event.json       # run a listener workflow once with this event (a real run)
 kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
+PORT=9000 kdeps run .            # with portNum: {{ env.PORT | default(16395) }} in workflow.yaml
 kdeps run ../my-agent            # from another folder: steps still find the project's scripts and files
 kdeps export openapi . --output openapi.json   # an OpenAPI file, for Postman or a client generator
 curl -X POST http://localhost:16395/api/v1/chat \
@@ -567,6 +572,7 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/listen-bot/` (Telegram bot with memory, and evals with `event:`),
 `tests/fixtures/workflows/web-app/` (path parameters, form rules, login and logout, `spa: true`),
 `tests/fixtures/workflows/file-answer/` (a file as the answer),
+`tests/fixtures/workflows/env-templates/` (`{{ env.X }}`, `{% for %}`, a component with its own files),
 `tests/fixtures/workflows/own-connector/` (`tool.yaml`, `evals/`, `then:`, `fail:`), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
 
@@ -590,6 +596,27 @@ my-workflow/
 Put the component's steps in the `resources:` list of `component.yaml`, or one
 per file in a `resources/` folder beside it. A call runs the inline steps first,
 then the files by name; a step with `requires:` runs after the ones it names.
+
+A component can bring its own files, and its own `components/` folder with the
+components that it calls:
+
+```yaml
+# components/price/component.yaml (part), next to scripts/price.py and data/rates.csv
+setup:
+  commands:
+    - 'test -f "$COMPONENT_DIR/data/rates.csv"'   # setup and teardown: the variable, no {{ }}
+resources:
+  - actionId: rates
+    component:
+      name: python
+      with:
+        scriptFile: scripts/price.py              # also found in the component's folder
+        args: ["{{ componentDir() }}/data/rates.csv", "{{ input('item') }}"]
+```
+
+`scriptFile`, `file()` and the files of a chat look in the working directory, the
+project, then the component. A command starts in the working directory, so give it a
+full path with `componentDir()`. See `tests/fixtures/workflows/env-templates/`.
 
 **Registry distribution** — the component directory is the package root:
 
@@ -677,6 +704,7 @@ component:
   step with its message and `statusCode`; `flow.onError` on that step goes on.
 - Values get the declared type: lists and maps stay lists and maps, and JSON text for
   an `array` or `object` input becomes one.
+- A call with a `version:` that is not the component's is an error in `kdeps validate`.
 - Missing required input = error. Unknown key in `with:` = warning, ignored.
   Omitted optional input = default applied.
 - The same component can be called from multiple resources; inputs are scoped
@@ -687,6 +715,7 @@ component:
 Package and publish:
 
 ```bash
+kdeps validate components/greeter           # this component alone: input names, types, targetActionId
 kdeps bundle package ./components/greeter   # -> greeter-1.0.0.komponent
 kdeps verify ./components/greeter          # LLM-agnostic check (no hardcoded secrets)
 kdeps install <package>                     # install a registry component
@@ -962,6 +991,10 @@ and the kind of failure.
   `component.yaml` (they belong under `metadata:`).
 - Using `{{ inputs.x }}` inside component resources (use `get('<component>.<input>')`
   or `input('x')`).
+- Writing a text template with no quotes: `description: {{ env.ABOUT }}` breaks on a `:` in
+  the value. Write `"{{ env.ABOUT }}"`; only numbers go without quotes.
+- Reading a file of a component in a command with a relative path: it starts in the folder
+  where kdeps runs. Use `componentDir()`.
 - Using Jinja2 `{% for %}` over runtime values like `output('id').results` (use
   expression helpers or the `python` component instead).
 - Using `input('filePath')` for file input source (use `get('filePath')` /
@@ -1037,8 +1070,8 @@ and the kind of failure.
 | File | Contents |
 |---|---|
 | `references/resources.md` | Full schema per resource action, browser and computer use |
-| `references/expressions.md` | Functions, operators, Jinja2 rules |
+| `references/expressions.md` | Functions, operators, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
-| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings` |
+| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, limits and permissions, stops and restarts |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |

@@ -245,6 +245,8 @@ validate_path "workflow/chat-tools" "$FIXTURES/workflows/chat-tools"
 validate_path "workflow/error-answers" "$FIXTURES/workflows/error-answers"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 validate_path "workflow/own-connector" "$FIXTURES/workflows/own-connector"
+validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
+validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
 
 # --- kdeps add: the new step validates ---
 printf '%-40s ' "add/python-and-chat"
@@ -342,7 +344,7 @@ if $RUN_TESTS; then
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
 
-  for name in listen-bot file-answer web-app own-connector component-caller/components/uppercase; do
+  for name in listen-bot file-answer web-app own-connector env-templates component-caller/components/uppercase; do
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
@@ -354,6 +356,10 @@ if $RUN_TESTS; then
 
   run_smoke "export openapi" \
     "(cd / && kdeps export openapi \"$FIXTURES/workflows/error-answers\" 2>/dev/null) | python3 -c 'import json,sys; assert \"/api/v1/orders\" in json.load(sys.stdin)[\"paths\"]'"
+
+  # LANGUAGES makes the routes; PORT has a default.
+  run_smoke "env-templates (routes from LANGUAGES)" \
+    "LANGUAGES=de,fr kdeps export openapi \"$FIXTURES/workflows/env-templates\" 2>/dev/null | python3 -c 'import json,sys; p=json.load(sys.stdin)[\"paths\"]; assert \"/de\" in p and \"/en\" not in p'"
 
   run_smoke "file-input (stdin)" \
     "printf '%s\n' 'skill file content' | kdeps run \"$FIXTURES/workflows/file-input\" 2>/dev/null | python3 -m json.tool >/dev/null"

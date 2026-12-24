@@ -63,7 +63,7 @@ the routes. It has the fields that `validations:` names (`required`, `rules`,
 `params`), not one that a step only reads with `get()`.
 
 A 429 has the seconds to wait in `Retry-After`; so has the 503 at `maxConcurrent`.
-`/health` is exempt. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`.
+`/health` needs no token and has no limit. `/_kdeps/*` management routes use `KDEPS_MANAGEMENT_TOKEN`.
 
 CORS preflight `OPTIONS` requests are answered before auth (browsers never
 attach credentials to preflights), and auth failures carry CORS headers, so
@@ -255,6 +255,59 @@ A client that sends `X-Session-Id` keeps its ID. Do not call `renewSession()` in
 that already streamed chat text.
 
 See `tests/fixtures/workflows/session/` and `tests/fixtures/workflows/web-app/`.
+
+## Limits on a run, and stops
+
+```yaml
+deploy:
+  limits:
+    timeout: 60s       # stop a run after 60s
+    concurrency: 4     # runs at once in one process; the others wait
+    drain: 2m          # on a stop, the runs in progress get 2m to finish (default 60s)
+```
+
+- A stop (Ctrl+C, SIGTERM) takes no new requests. After `drain`, or at a second signal,
+  kdeps ends the runs and their commands, and the callers get a `503`.
+- `docker-compose.yml` and `kdeps export k8s` have a stop time that fits `drain`. Plain
+  `docker stop` waits 10 seconds only: use `docker stop -t 85 NAME`.
+- When the workflow process crashes, open requests get a `502` and the next request starts
+  it again. With `scale.min: 1`, `kdeps run` exits: use a restart policy.
+- `GET /health` does not wake or keep up a sleeping workflow, and `rateLimit` and
+  `maxConcurrent` do not apply to it. So a Docker health check does not keep memory sessions.
+
+On a Linux server, use systemd: `KillMode=mixed`, `TimeoutStopSec` of `drain` and 15 seconds
+more, `Restart=on-failure`, and `Environment=KDEPS_BIND_PORT=16395`, which makes a port in use
+an error (without it, kdeps takes the next free port).
+
+## Limits on what an agent may do
+
+`KDEPS_PERMISSION_MODE`, or `defaults.permission_mode` in `~/.kdeps/config.yaml`:
+
+| Mode | Steps of the workflow | Tool calls of a model |
+|---|---|---|
+| `read-only` | only components that read: `search_local`, `read_file`, `web_search`, `sql_read`, ... | only tools that read |
+| `workspace-write` | also `exec`, `python`, `file`, `sql`, `http_request`, ... | also file writes and `bash_exec` |
+| `ask` | run without a question | a person approves |
+| `danger-full-access` (default) | all | all |
+
+`kdeps validate` names each step and tool that the mode refuses.
+
+To change the tier of one tool or component, write `~/.kdeps/policy/permission.yaml` with only
+that. The built-in policy stays for the rest:
+
+```yaml
+tools:                 # calls of a model
+  bash_exec: T2        # a person approves each call, in every mode
+  write_file: T3       # needs a token: kdeps token grant write_file --ttl 7d
+resources:             # steps of a workflow, by component name
+  exec: T3             # needs a token: kdeps token grant stage:exec
+  http_request: T0     # also runs in read-only mode
+```
+
+T0 reads, T1 needs `workspace-write`. A file with `default: deny` replaces the built-in
+policy: then list every tool. `kdeps validate` and `kdeps doctor` name mistakes in the file.
+A shell command or script can still read `~/.kdeps`: refuse `bash_exec` and `python` when
+that matters.
 
 ## Update a running server
 

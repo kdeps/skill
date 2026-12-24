@@ -1,0 +1,22 @@
+apiVersion: kdeps.io/v1
+kind: Component
+metadata:
+  name: price
+  version: "1.0.0"
+  description: The price of an item, from a file of the component
+  targetActionId: rates
+setup:
+  commands:
+    - 'test -f "$COMPONENT_DIR/data/rates.csv"'
+interface:
+  inputs:
+    - name: item
+      type: string
+      required: true
+resources:
+  - actionId: rates
+    component:
+      name: python
+      with:
+        scriptFile: scripts/price.py
+        args: ["{{ componentDir() }}/data/rates.csv", "{{ input('item') }}"]

@@ -297,7 +297,9 @@ chat:
   `approval_request` to `tools`. It gives an id; `kdeps approve apt-1` allows that one call.
 - The output has the plain chat shape: the reply is at `get('id').message.content`.
 - File tools stay inside the workspace (the working directory of `kdeps run`,
-  or `KDEPS_WORKSPACE_ROOT`).
+  or `KDEPS_WORKSPACE_ROOT`). For another path, and for the keys and limits in
+  `~/.kdeps`, the run waits for a person: `kdeps approve` lists the path.
+- A model cannot use `http_request` to call the kdeps API of its own process.
 - The loop uses the rest of the chat too: `context.scenario`, `context.messages`,
   `context.files`, the settings under `model`, and `harness.output`. For history,
   set `session:` or `context.messages`, not both.

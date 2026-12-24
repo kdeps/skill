@@ -1,0 +1,5 @@
+actionId: price
+component:
+  name: price
+  with:
+    item: "{{ get('item') }}"
