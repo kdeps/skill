@@ -173,14 +173,19 @@ kdeps' own assets are published as `base-<type>-<name>` formulas (for example
 
 ### Offline mirror
 
-`kdeps mirror DIR` copies every registry index, package archive and kdeps
-asset into one folder. Point an air-gapped machine at it:
+`kdeps mirror DIR` copies every registry index, package archive, kdeps asset and
+PyBot (the model of a new project) into one folder. Point an air-gapped machine at it:
 
 ```bash
 kdeps mirror /mnt/kdeps-mirror                     # on a machine with the internet
 export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror     # or https://mirror.internal/kdeps
 kdeps update && kdeps install my-agent             # reads only from the mirror
+kdeps new my-agent                                 # runs with no internet
 ```
+
+Copy the kdeps archive and local models (`~/.kdeps/models`) yourself. `kdeps doctor`
+checks that the mirror answers. For a mirror made before v3.41.0, run `kdeps mirror DIR`
+again to add PyBot.
 
 ### Signed formulas
 

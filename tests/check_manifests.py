@@ -33,6 +33,17 @@ def is_package_root(pkg_dir: Path) -> bool:
     return package_kind(pkg_dir) is not None
 
 
+def read_metadata(path: Path) -> dict:
+    """The metadata: block alone. The rest can hold templates, which are not YAML."""
+    block: list[str] = []
+    for line in path.read_text().splitlines():
+        if block and line and not line[0].isspace():
+            break
+        if block or line.startswith("metadata:"):
+            block.append(line)
+    return (yaml.safe_load("\n".join(block)) or {}).get("metadata") or {}
+
+
 def main() -> int:
     errors: list[str] = []
     checked = 0
@@ -44,7 +55,7 @@ def main() -> int:
         checked += 1
         pkg = yaml.safe_load(manifest.read_text()) or {}
         kind, meta_path = package_kind(pkg_dir)  # type: ignore[misc]
-        meta = yaml.safe_load(meta_path.read_text()).get("metadata", {})
+        meta = read_metadata(meta_path)
         rel = manifest.relative_to(FIXTURES)
 
         if pkg.get("name") != meta.get("name"):

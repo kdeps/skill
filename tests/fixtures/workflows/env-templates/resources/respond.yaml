@@ -1,0 +1,6 @@
+actionId: respond
+flow:
+  requires: [price]
+apiResponse:
+  response:
+    text: "{{ get('item') }} costs {{ get('price').price }}"
