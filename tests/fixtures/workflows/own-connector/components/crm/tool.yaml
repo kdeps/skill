@@ -1,0 +1,12 @@
+# components/crm/tool.yaml
+version: 1.0.0
+description: Read contacts from the CRM      # a model reads this to decide when to call it
+parameters:                                  # the inputs under with:
+  path: {type: string, required: true, description: 'For example contacts?limit=10'}
+http:
+  method: GET                                # POST, PUT, PATCH: body: '{{json .args.body}}'
+  url: 'https://api.crm.example/v1/{{apiPath .args.path "https://api.crm.example/v1"}}'
+  env:
+    TOKEN: [CRM_TOKEN, "secret:crm_token"]   # the first one with a value
+  headers:
+    Authorization: 'Bearer {{.env.TOKEN}}'

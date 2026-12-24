@@ -1,0 +1,22 @@
+- name: the session counts the visits
+  request: {path: /api/v1/contacts}
+  mock: {contacts: [{name: Ada}]}
+  assert:
+    status: 200
+    body:
+      jsonPath:
+        - {path: "$.data.contacts[0].name", equals: Ada}
+  then:
+    - request: {path: /api/v1/contacts}
+      assert:
+        body:
+          jsonPath:
+            - {path: $.data.visits, equals: 2}
+- name: answers when the service is down
+  request: {path: /api/v1/contacts}
+  fail: {contacts: "connection refused"}
+  assert:
+    status: 200
+    body:
+      jsonPath:
+        - {path: $.data.contacts, equals: []}

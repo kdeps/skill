@@ -1,0 +1,15 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-own-connector
+  version: "1.0.0"
+  description: A connector of the project, and cases in evals/
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    portNum: 17623
+    routes:
+      - path: /api/v1/contacts
+        methods: [GET]

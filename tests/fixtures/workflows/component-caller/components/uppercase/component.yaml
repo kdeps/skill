@@ -12,3 +12,9 @@ interface:
     - name: text
       type: string
       required: true
+
+evals:
+  - name: writes in upper case
+    input: {text: hello}
+    assert:
+      body: {contains: HELLO}

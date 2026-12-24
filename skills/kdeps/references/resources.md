@@ -23,7 +23,7 @@ chat:
     name: llama3.2:1b        # llamafile alias (default file backend: auto-downloaded,
                               # self-served locally), a URL/path to a .llamafile,
                               # or "router" to delegate to config routing.
-                              # kdeps llamafile list shows all aliases (-q4/-q6/-q8 quants)
+                              # kdeps llm models shows all aliases (-q4/-q6/-q8 quants)
     temperature: 0.7          # 0.0 deterministic .. 2.0 very random
     maxTokens: 1000           # hard cap on generated tokens; 0 = model default
     topP: 0.9                 # nucleus sampling threshold
@@ -150,6 +150,29 @@ another binary file fails the step: read it first with `load_document`, or a sca
 with `ocr_pdf`. A request without the upload is a 400; to make it optional, write
 `"{{ default(get('file', 'filepath'), '') }}"`.
 
+### Notes from the knowledge vault (`rag`)
+
+Every chat gets the notes of `~/.kdeps/notes` that match its prompt: names and
+summaries, or with `noteText: true` their text too.
+
+```yaml
+chat:
+  context:
+    prompt: "{{ get('q') }}"
+  rag:
+    noteText: true       # default false
+    # knowledge: false   # no notes for this chat
+```
+
+```bash
+kdeps knowledge add "Refunds" "The refund window is 45 days."   # makes the vault the first time
+kdeps knowledge recall "what is the refund window"              # what matches
+```
+
+All workflows of a computer share one vault. For a public chat, set `knowledge: false`, or
+give the agent its own: `agents.<name>.knowledge.vault` in `config.yaml`, or
+`KDEPS_KNOWLEDGE_VAULT`. An image holds no vault: mount it.
+
 ### Judges
 
 ```yaml
@@ -179,6 +202,13 @@ llm:
   base_url: http://192.168.1.50:8000/v1    # no key, unless the server asks for one
 ```
 
+- `kdeps llm client-config --save --url http://192.168.1.50:8000/v1` writes these lines
+  and keeps the rest of the file. A second `llm:` block, or any YAML error, stops every run.
+- `kdeps model NAME` sets the model of each chat step. NAME can be a file or a URL. When
+  `config.yaml` points to Ollama or your own server, the name goes there; `--backend file`
+  picks the local copy.
+- Local names: `kdeps llm models TEXT`. `qwen3` is a chat model; the safety classifier is
+  `qwen3guard`.
 - `kdeps llm run --engine ollama --model llama3.2` starts such a server in Docker.
   `--model` of the llama.cpp and llamafile engines is a catalog name, a URL or a
   file (`--model ./my-model.gguf`), also in `kdeps llm build`. Start it with
@@ -224,7 +254,8 @@ chat:
     - acme/handbook@main     # has none: its README.md joins the system prompt
 ```
 
-Public repositories only. The text goes to the model as instructions: name only
+A local skill is a folder with a `SKILL.md`, or one `.md` file with `name:` or
+`description:` at its top. Public repositories only. The text goes to the model as instructions: name only
 repositories you trust, and pin a full commit id when it must not change. Start
 each `SKILL.md` with `name:` and `description:` in its front matter: the model reads
 the description to choose the skill. A path with no skill is an error. Ref
@@ -243,7 +274,7 @@ resource-level `flow.loop` (`while:`), which repeats a whole resource.
 |---|---|
 | left out, or `loop: false` | one model call (the default) |
 | `loop: true` | the agent loop with its defaults (same as `loop: {}`): every built-in tool |
-| a mapping (`tools:`, `maxRounds:`, `session:`) | the agent loop with those rules |
+| a mapping (`tools:`, `maxRounds:`, `session:`, `memory:`) | the agent loop with those rules |
 | `tools: none` in the mapping | no tools: the loop only keeps the conversation of `session:` |
 
 ```yaml
@@ -256,8 +287,14 @@ chat:
     tools: [read_file, edit_file, bash_exec]  # built-in tools by name; omit to offer ALL of them
     maxRounds: 25                             # model calls per request, the answer included; 0 = the agent default
     session: "{{ get('session') }}"           # same id = same stored conversation; omit for a fresh one
+    memory: true                              # facts that last across sessions, in ~/.kdeps/notes; default off
 ```
 
+- `session:` keeps one conversation; `memory: true` keeps facts for the project (the
+  folder where kdeps starts), shared by all callers: never for a public chat.
+  `kdeps run --memory` turns it on for each loop that does not set `memory:`.
+- To let a loop ask for one denied call (`KDEPS_PERMISSION_MODE=read-only`), add
+  `approval_request` to `tools`. It gives an id; `kdeps approve apt-1` allows that one call.
 - The output has the plain chat shape: the reply is at `get('id').message.content`.
 - File tools stay inside the workspace (the working directory of `kdeps run`,
   or `KDEPS_WORKSPACE_ROOT`).
@@ -331,7 +368,8 @@ query:
   tag: [new, sale]             # tag=new&tag=sale
 ```
 
-`retry:` waits `backoff`, then twice that each time, and obeys `Retry-After`;
+Without `retry:`, a request is sent once, unless `resource_defaults.http.retry_max_attempts`
+in `~/.kdeps/config.yaml` sets a default (not for POST and PATCH). `retry:` waits `backoff`, then twice that each time, and obeys `Retry-After`;
 without `retryOn` it retries 429 and 5xx. A misspelled key in `retry:`, `cache:` or
 `tls:`, a `timeout:` that is not a duration, and a `connectionName` that is not set
 fail the step.
@@ -491,13 +529,19 @@ component:
     workingDir: "..."       # Repository directory (clone - the target directory); default the current directory
     paths: "..."            # Space-separated paths for add, checkout, diff, log (add defaults to .)
     message: "..."          # Commit message (commit)
-    branch: "..."           # Branch for checkout, push, pull
+    branch: "..."           # Branch for checkout, push, pull; push and pull default to the current one
+    create: false           # Make the branch, then switch to it (checkout)
+    staged: false           # Show the staged changes (diff)
     url: "..."              # Repository URL (clone)
     remote: "origin"        # Remote for push and pull
     args: "..."             # Extra space-separated git arguments (show)
     maxCount: 10            # Commits to list (log)
     dryRun: false           # Report what a write operation would do without doing it
 ```
+
+`commit` returns `hash` and `branch`, and fails when there is nothing to commit. The first
+`push` of a branch sets its upstream.
+
 ## web_scraper (component)
 
 Fetch a page through the kdeps API.
@@ -581,7 +625,14 @@ component:
   name: web_search
   with:
     query: "..."       # required: Search query
+    limit: 5           # Maximum number of results
+    format: json       # a list: get('find')[0].url; default text, for a prompt
 ```
+
+No results is not an error (an empty list). When DuckDuckGo blocks the caller, as it often
+does in a data center, the step fails: use `exa_search` (`EXA_API_KEY`), which has the same
+inputs and gives `highlights`, the passages that match.
+
 ## search_local (component)
 
 Search local files through the kdeps API.
@@ -662,13 +713,15 @@ component:
 ```
 
 Output access: `output('callerActionId')` -- scoped to the caller, so the same
-component can be called from multiple resources independently. When the
-component's last resource is `exec`/`python`, the return value is the runner
-metadata map; parse structured stdout with `json(get('callerId').result).field`.
+component can be called from multiple resources independently. It is
+`interface.output`, else the output of `metadata.targetActionId`, else that of the last
+resource that ran. The values of an `apiResponse` are under `.data`. An answer with
+`success: false` fails the calling step; use `flow.onError` to go on. Calls between
+components stop at 32 deep.
 
 Inside component resources, read caller-supplied values with
 `get('<componentName>.<input>')` (e.g. `get('web_scraper.url')`) or
-`input('url')`. The `with:` value wins over a request body field of that name.
+`input('url')`. A request field of that name never fills an input: pass it under `with:`.
 
 ## apiResponse (terminal)
 
@@ -753,7 +806,7 @@ flow:
 
   onError:
     action: continue          # continue (use fallback), retry, fail (default)
-    maxRetries: 3             # retry only: total attempts, the first included
+    maxRetries: 3             # retry only: total attempts, the first included (default 3)
     retryDelay: "1s"          # retry only: the first wait
     backoff: 2                # multiply the wait after each failure: 1s, 2s, 4s
     maxDelay: "30s"           # cap for the wait that backoff grows
@@ -827,6 +880,10 @@ An `approval_email:` block in `~/.kdeps/config.yaml` (SMTP) also emails each
 question; `kdeps doctor` checks those settings. A webhook run
 that waits is saved on disk and resumes after a restart, only on the same
 workflow files.
+
+`resource_defaults.onError` in `~/.kdeps/config.yaml` applies to each step with no
+`onError` of its own, and multiplies with an HTTP retry. Give a step that must run one
+time only its own `onError: {action: fail}`.
 
 Timeout defaults can be set globally via env vars: `KDEPS_CHAT_TIMEOUT`,
 `KDEPS_HTTP_TIMEOUT`, `KDEPS_PYTHON_TIMEOUT`, `KDEPS_EXEC_TIMEOUT`,

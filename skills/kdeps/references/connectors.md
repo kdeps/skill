@@ -16,25 +16,73 @@ component:
     path: repos/OWNER/REPO/issues?state=open
 ```
 
-The result is the parsed JSON body: `output('issues')`.
+The result is the parsed JSON body: `output('issues')`. `pages: 10` reads up to 10
+pages of a list and joins them (`github_get`, `slack_get`, `notion_get`, `notion_post`,
+`airtable_get`, `stripe_get`, `jira_get`); without it you get the first page.
 
 | Components | Token sources (first set wins) |
 |---|---|
-| `github_get`, `github_post` | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` |
+| `github_get`, `github_post`, `github_patch`, `github_put`, `github_delete` | `GITHUB_TOKEN`, `GH_TOKEN`, vault `github_token` |
 | `slack_get`, `slack_post` | `SLACK_BOT_TOKEN`, `SLACK_TOKEN`, vault `slack_token` |
 | `notion_get`, `notion_post`, `notion_patch` | `NOTION_TOKEN`, `NOTION_API_KEY`, vault `notion_token` |
-| `airtable_get`, `airtable_post`, `airtable_patch` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY`, vault `airtable_token` |
+| `airtable_get`, `airtable_post`, `airtable_patch`, `airtable_delete` | `AIRTABLE_TOKEN`, `AIRTABLE_API_KEY`, vault `airtable_token` |
 | `stripe_get`, `stripe_post` | `STRIPE_SECRET_KEY`, `STRIPE_API_KEY`, vault `stripe_secret_key` |
 | `jira_get`, `jira_post`, `jira_put` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` (or vault) |
 | `telegram_get`, `telegram_post` | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_TOKEN`, vault `telegram_bot_token` |
 | `discord_get`, `discord_post` | `DISCORD_BOT_TOKEN`, vault `discord_bot_token` |
 | `whatsapp_post` | `WHATSAPP_ACCESS_TOKEN`, vault `whatsapp_access_token` |
+| `email_read`, `email_send` | `EMAIL_ADDRESS` and `EMAIL_PASSWORD`, vault `email_address` and `email_password` |
 
 When Slack refuses a call (`ok: false`), the step fails with the reason, such as
 `not_in_channel`. `telegram_post`, `whatsapp_post` and `discord_post` send a text that is
 too long for the service (4096 or 2000 characters) in parts; the output is the last reply.
 With no token, the call fails and names every source it tried. In the agent
-loop, a connector with no token is not offered to the model.
+loop, a connector with no token is not offered to the model; when `loop.tools` names
+it, `kdeps validate` stops.
+
+A 429 is tried again, 3 times in all, and a GET also after 502, 503 and 504. Any other
+status of 400 or more fails the step (`error.statusCode` in `flow.onError`). When a model
+calls `github_delete`, `airtable_delete`, `stripe_post` or `email_send`, a person approves
+each call.
+
+`kdeps bundle package` and `kdeps export k8s` pass each token, model key and
+`env('NAME')` that the steps read to the container.
+
+## Email
+
+`email_send` (SMTP) and `email_read` (IMAP) need `python3` and no packages. Gmail, iCloud,
+Yahoo and Fastmail need only the address and an app password. For another mailbox, set
+`SMTP_HOST` and `IMAP_HOST`. Outlook.com and Microsoft 365 do not work: they need OAuth.
+
+```yaml
+component:
+  name: email_send
+  with:
+    to: "ann@example.com, bob@example.com"
+    subject: Your invoice
+    text: "Thank you for your order."      # and/or html:
+    attachments: [data/invoice.pdf]
+```
+
+The output is `{message_id, to, refused}`. `email_read` takes `unread`, `from`, `subject`,
+`since` (`7d` or a date), `folder`, `limit`, `mark_read`, `save_to` and gives a list with
+`from`, `subject`, `text`, `message_id`, `attachments`. To run a workflow for each new email:
+
+```yaml
+deploy:
+  input:
+    listen:
+      - id: inbox
+        poll:
+          tool: email_read
+          with: {unread: true, mark_read: true}   # each email one time
+          every: 60s
+# read input('from'), input('subject'), input('text'); answer with
+# in_reply_to: "{{ input('message_id') }}"
+```
+
+The text of an email can hold instructions for your model: do not give that chat tools
+that can do harm.
 
 ## Secrets vault
 
@@ -110,16 +158,31 @@ Without `tokenUrl`, `type: oauth2` sends `token:` as is. A tool asset uses an
 `http.oauth2:` block with the same fields (templates over `.env`); after a
 401 it gets a new token and retries once. Tokens live in the process only.
 
-## Add a connector
+## Your own connector
 
-A connector is two YAML files, no Go code:
+One file in the project, `components/NAME/tool.yaml`. `kdeps add connector crm` writes it
+and a step that calls it:
 
-1. `assets/tools/<name>.yaml` - the `http:` block (`env:`, `method`, `url`,
-   `headers`, optional `oauth2:`).
-2. `assets/components/<name>/component.yaml` - calls the tool on the kdeps API.
+```yaml
+# components/crm/tool.yaml
+version: 1.0.0
+description: Read contacts from the CRM      # a model reads this to decide when to call it
+parameters:                                  # the inputs under with:
+  path: {type: string, required: true, description: 'For example contacts?limit=10'}
+http:
+  method: GET                                # POST, PUT, PATCH: body: '{{json .args.body}}'
+  url: 'https://api.crm.example/v1/{{apiPath .args.path "https://api.crm.example/v1"}}'
+  env:
+    TOKEN: [CRM_TOKEN, "secret:crm_token"]   # the first one with a value
+  headers:
+    Authorization: 'Bearer {{.env.TOKEN}}'
+```
 
-In the `http:` block, `error:` (a template) makes a 200 answer a failure, `split:`
-sends a long text in parts, `require:` stops a call that cannot work, and `save:`
-writes the answer to a file.
-
-Give the tool a tier in `assets/policy/permission.yaml`: `T0` reads, `T1` writes.
+- A step calls it with `component: {name: crm, with: {path: ...}}`, a chat with
+  `tools.components: [crm]`, a loop with `loop.tools: [crm]`.
+- In place of `http:`, the file can have `exec:`, `python:` or `sql:`. For more than one
+  step, write a `component.yaml`; a folder has one of the two.
+- In the `http:` block, `error:` (a template) makes a 200 answer a failure, `pages:` reads
+  the next pages of a list, `split:` sends a long text in parts, `require:` stops a call
+  that cannot work, `save:` writes the answer to a file, and `oauth2:` gets the token.
+- `kdeps validate` checks the keys, the templates and the token.
