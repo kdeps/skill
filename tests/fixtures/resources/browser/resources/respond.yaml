@@ -5,4 +5,4 @@ flow:
 apiResponse:
   success: true
   response:
-    content: output('download')
+    content: "{{ output('download') }}"

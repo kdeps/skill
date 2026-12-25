@@ -1,0 +1,11 @@
+actionId: order
+validations:
+  methods: [GET]
+  routes: ["/orders/:id"]
+component:
+  name: sql
+  with:
+    connectionName: shop
+    query: "SELECT * FROM orders WHERE id = $1"
+    params: ["{{ get('id') }}"]
+    format: row                            # the row, or null

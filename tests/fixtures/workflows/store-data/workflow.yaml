@@ -1,0 +1,40 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-store-data
+  version: "1.0.0"
+  description: Skill fixture - a database of the project, a 404, a 409 and a CSV report
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17642
+    routes:
+      - path: /orders
+        methods: [POST]
+      - path: /orders/:id
+        methods: [GET]
+      - path: /report
+        methods: [GET]
+  runtime:
+    timezone: Europe/Amsterdam
+
+databases:
+  shop:               # the connectionName of the sql steps; the file is data/shop.db
+    setup: db/        # each file runs once for a database
+
+evals:
+  - name: an order is there after it is added
+    request: {method: POST, path: /orders, body: {number: A1, city: Delft, total: 1250.5}}
+    assert: {status: 201, body: {contains: Delft}}
+    then:
+      - request: {path: /orders/1}
+        assert: {status: 200, body: {contains: A1}}
+      - request: {path: /orders/99}
+        assert: {status: 404}
+      - request: {method: POST, path: /orders, body: {number: A1, city: Ede, total: 5}}
+        assert: {status: 409}
+      - request: {path: /report}
+        assert: {status: 200, body: {contains: "Delft,1,"}}

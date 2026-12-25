@@ -1,0 +1,6 @@
+name: skill-test-store-data
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a database of the project, a 404, a 409 and a CSV report
+license: Apache-2.0
+tags: [skill, test]
