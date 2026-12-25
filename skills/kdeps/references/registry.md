@@ -114,6 +114,7 @@ kdeps verify .
 | Hardcoded `apiKey`, tokens, passwords | ERROR (blocks publish) | Use `env('VAR')` or leave empty |
 | A key in any text file (`sk-...` in a script or README) | ERROR | Read it with `env('NAME')` or `secret('NAME')` |
 | A `.env` that git does not ignore | ERROR | Add it to `.gitignore` (`kdeps new` does) |
+| A SQLite file that a release would publish | WARN | Add `data/*.db` to `.gitignore` |
 | No name or version, or another one in `kdeps.pkg.yaml` | ERROR | Change `metadata:` in the project file |
 | Hardcoded `chat.model` | WARN | Omit `model:` so the consumer's `~/.kdeps/config.yaml` provider is used |
 
@@ -164,6 +165,7 @@ kdeps install owner/repo@v1.2.0   # a tag, branch or commit; owner/repo:folder f
 kdeps exec my-agent               # run it; its files are in ~/.kdeps/agents/my-agent
 kdeps update                      # lists newer versions; installs nothing
 kdeps upgrade my-agent            # keeps .env and added files; a file you changed stays as FILE.bak
+kdeps uninstall my-agent          # stops when the agent has data; --delete-data deletes it too
 kdeps list                        # installed packages with version and source; --assets for kdeps' own
 kdeps list components             # one shelf
 ```
@@ -213,7 +215,7 @@ When scaffolding any distributable project, ensure:
 2. `kdeps.pkg.yaml`, when there is one, has the same version.
 3. `.gitignore` has `.env`.
 4. No hardcoded secrets — `kdeps verify` passes with zero errors.
-5. `kdeps validate` passes on the package root.
+5. `kdeps validate` passes on the package root, with no warnings.
 6. Optional: `kdeps bundle package` succeeds.
 7. Tell the user the publish steps (tag, `kdeps create`, PR) if they want a registry listing.
 

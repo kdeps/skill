@@ -1,0 +1,17 @@
+actionId: add
+validations:
+  methods: [POST]
+  routes: [/orders]
+  required: [number, city, total]
+flow:
+  onError:
+    action: continue
+    when: ["error.type == 'CONFLICT'"]     # the number is there already
+    fallback: {duplicate: true}
+component:
+  name: sql
+  with:
+    connectionName: shop
+    query: "INSERT INTO orders (number, city, total) VALUES ($1, $2, $3) RETURNING *"
+    params: ["{{ get('number') }}", "{{ get('city') }}", "{{ get('total') }}"]
+    format: row

@@ -103,6 +103,7 @@ kdeps run workflow.yaml --file ./document.txt | jq .summary   # stdout has only 
 
 A run that ends by itself (file, `--prompt`, `--skill`, `--tick`, no server and no
 listener) prints only its result on stdout; startup text and logs go to stderr.
+The file can have any encoding: `get('fileContent')` is UTF-8.
 
 ### MCP server
 
@@ -218,7 +219,7 @@ deploy:
       - id: weekly-scan
         schedule:
           cron: "0 9 * * 1"            # or every: 15m; input('time') is the tick
-          timezone: Europe/Amsterdam
+          timezone: Europe/Amsterdam   # default: deploy.runtime.timezone, else the computer's
           event: {task: scan}
       - id: notifications
         poll:
@@ -352,6 +353,19 @@ repl:
   prompt: "You: "            # default "> "
   sessionId: llm-chat-session
 ```
+
+`kdeps run --interactive` opens the same prompt for any workflow. With `apiServer:`, each
+line is a request to the first route that the target answers, with the same `validations:`:
+when the steps need one field, the line fills it; for more fields, type JSON
+(`{"from": "en", "text": "hello"}`).
+
+- The reply prints while the model writes it, with one line for each tool call. Ctrl+C stops
+  one answer; on an empty prompt it exits.
+- `/new` starts a new conversation, `/list`, `/run <actionId> key=value`, `/help`, `/quit`.
+  The lines and the conversation stay between runs. Pasted text is one message.
+- With `--dev`, the next line uses the files as you saved them.
+- From a pipe, each line is one message, stdout has only the answers, and a failed line gives
+  exit code 1: `echo "What is 12 * 7?" | kdeps run > answer.txt`.
 
 ## Reading input in resources
 

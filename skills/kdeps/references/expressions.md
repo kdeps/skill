@@ -51,7 +51,8 @@ get('q')                        # read data, auto-detect source (param, resource
 get('Authorization', 'header')  # type hints: param, header, session, memory,
 get('user_id', 'session')       #   item, env, file, filepath, filetype
 get('API_KEY', 'env')
-get('limit', '10')              # second positional arg can also be a default value
+get('limit', 10)                # second positional arg can also be a default, of any type
+get('limit', 'param', 10)       # the source, then the default
 
 set('count', 1)                 # store in memory: this request only
 set('user', data, 'session')    # store in session (persists across requests of
@@ -90,8 +91,44 @@ safe(user, "profile.address.city")    # nil-safe nested access; nil if path inva
 debug(get('httpResponse'))            # pretty-printed JSON for debugging
 default(get('limit'), 10)             # fallback when nil or an empty text
 type(get('value'))                    # "string", "int", "float", "bool", "array", "map", "nil"
-int("123")  float("3.14")  string(42) # casting
-now()                                 # time.Time value for comparisons
+int("123")  float("3.14")  string(42) # casting; string() writes a list or object as JSON
+```
+
+## Dates and numbers
+
+```yaml
+formatDate(now())                                       # 2026-12-25
+formatDate(now(), 'dddd D MMMM YYYY')                   # Friday 25 December 2026
+formatDate('2026-12-25T10:30:00Z', 'DD/MM/YYYY HH:mm', 'Asia/Tokyo')   # a time zone
+formatDate(now(), 'long', 'fr')                         # 25 décembre 2026: a language; also 'short'
+date('25/12/2026', 'DD/MM/YYYY')                        # reads a date; ISO texts and Unix times need no format
+date(get('due')) < now()                                # compare
+now() + duration('7d')                                  # 90m, 24h, 7d, 1w, 1d12h
+round(16.58333, 2)                                      # 16.58; floor(), ceil(), abs()
+formatNumber(2500000.5, 2)                              # 2,500,000.50 (a text: calculate first)
+formatNumber(2500000.5, 2, 'de')                        # 2.500.000,50
+```
+
+Format parts: `YYYY MM DD HH mm ss`, `MMMM`/`MMM` and `dddd`/`ddd` (names), `hh A`, `Z`;
+other words go in `[brackets]`. The time zone is `deploy.runtime.timezone`, else that of
+the computer. `now()` also has the methods of a Go time: `now().Year()`, `now().Unix()`.
+
+## Reports: CSV and tables
+
+```yaml
+fromCSV(input('fileContent'))                # a list of objects; the first row has the names
+toCSV(rows, ['city', 'total'])               # no columns: every field, in alphabetical order
+toCSV(rows, {bom: true, delimiter: ';'})     # for Excel
+toTable(rows, ['city', 'total'])             # Markdown; a third argument 'html' for an email
+sortBy(rows, .total, 'desc')  groupBy(rows, .city)  toPairs(object)
+sortText(rows, {by: 'name', language: 'sv'}) # the order of a dictionary
+```
+
+```yaml
+after:                                       # one row per city; `- |` because of the `: ` in it
+  - |
+    set('cities', map(toPairs(groupBy(get('orders').data, .city)),
+      {city: #[0], orders: len(#[1]), total: sum(#[1], .total)}))
 ```
 
 ## Arrays and strings
@@ -99,8 +136,10 @@ now()                                 # time.Time value for comparisons
 ```yaml
 filter(get('users'), .status == 'active')   # . = current element
 map(get('users'), .name)
+map(get('users'), {name: .name, row: #index + 1})   # another shape
+find(get('users'), .id == 7)  count(...)  any(...)  all(...)  uniq(list)
 sum(get('prices'))  min(...)  max(...)
-len(get('items'))                           # array or string length
+len(get('items'))                           # array or string length (characters)
 get('items')[0:5]  get('items')[-10:]       # slices; negative counts from the end
 first(get('items'))  last(get('items'))
 
@@ -123,6 +162,7 @@ A URL and a form hold only text, so `?age=20` gives `"20"`:
 | `get('active') == true` | true for the text `true` |
 | `get('a') < get('b')`, both text | alphabetical: `"10"` is less than `"9"`; use `int()` |
 | `get('a') + 1` | an error; write `int(get('a')) + 1` |
+| `'Total: ' + sum(get('prices'))` | joins the number to the text that you wrote; a missing value is an error |
 
 String (infix, not functions):
 
@@ -147,7 +187,7 @@ Null and conditionals:
 get('name') ?? 'Anonymous'              # when missing; an empty text stays empty
 input('message')?.text ?? ''            # ?. reads a field of an object that may be missing
 default(get('name'), 'Anonymous')       # when missing or an empty text
-get('score') >= 70 ? 'pass' : 'fail'    # ternary
+get('score') >= 70 ? 'pass' : 'fail'    # ternary; no value, '', 0 and false give the second part
 get('optional') != nil                  # nil check; null is the same
 ```
 
@@ -173,8 +213,10 @@ Inside `loop:` resources: `loop.index()` (0-based), `loop.count()` (1-based),
 `loop.results()` (prior iteration results).
 
 Inside `onError.expr`, `onError.when` and `onError.fallback`: `error.message`,
-`error.type` (`TIMEOUT`, or a model code such as `MODEL_RATE_LIMITED`) and
-`error.statusCode` (an `http_request` with `failOnError: true`).
+`error.type` (`TIMEOUT`, a model code such as `MODEL_RATE_LIMITED` or
+`MODEL_CONTEXT_TOO_LONG`, or from `sql`: `CONFLICT` for a value that must be unique,
+`VALIDATION_ERROR` for one that the database refuses) and `error.statusCode` (`sql`: 409
+or 400; an `http_request` with `failOnError: true`).
 
 Inside component resources, caller-supplied `with:` values are injected as
 `get('<componentName>.<input>')` (e.g. `get('echo.message')`). `input('message')`

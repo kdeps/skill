@@ -31,6 +31,8 @@ chat:
     presencePenalty: 0.0      # -2.0 .. 2.0
 
     timeout: 60s              # hard stop; returns error, does not retry
+    cache: 1h                 # the same request gets the same answer for 1h, no model call
+    subagent: gpt-6-luna      # the model of this chat's subagents (default: this chat's)
     streaming: true           # send the reply to a caller that accepts text/event-stream
                               # while the model writes it (every backend)
 
@@ -64,7 +66,8 @@ chat:
     role: user                # user, assistant, system
     prompt: "{{ get('q') }}"
 
-    contextLength: 8192       # 4096, 8192, 16384, 32768, 65536, 131072, 262144
+    contextLength: 32768      # tokens for prompt, history and answer; default 8192 for a
+                              # local model. More needs more memory; a loop needs over 4000
     scenario:                 # sent before the prompt; instructions go in role: system
       - role: system
         prompt: You are a helpful assistant.
@@ -124,7 +127,8 @@ chat:
 
 Output access: the output is the raw response map -- reply text is at
 `get('id').message.content`. It also has `usage` (`promptTokens`,
-`completionTokens`, `totalTokens`), `candidates` when the chat asks for more than
+`completionTokens`, `totalTokens`), `truncated: true` when the answer was cut at
+`maxTokens`, `cached: true` when it comes from `model.cache`, `candidates` when the chat asks for more than
 one, and `judges` when it has judges. With `harness.output.json: true` or a
 `schema` the output is the parsed JSON (`get('id').answer`). Raw response also
 via `llm.response('id')`.
@@ -149,6 +153,33 @@ data) if you also store conversation state server-side.
 another binary file fails the step: read it first with `load_document`, or a scan
 with `ocr_pdf`. A request without the upload is a 400; to make it optional, write
 `"{{ default(get('file', 'filepath'), '') }}"`.
+
+### Long documents and long chats
+
+Put the document in `rag.chunk.text` and only the task in the prompt. kdeps asks about
+each part, some at the same time:
+
+```yaml
+chat:
+  context:
+    prompt: List the risks in this contract.
+  rag:
+    chunk:
+      text: "{{ input('fileContent') }}"
+      combine: true         # one answer from the answers to all parts; or your own instruction
+      # size: 4000          # characters per part; the default fits the context of the model
+```
+
+Without `combine`, the answer is all replies in order. When `messages:`, tool results or a
+`loop.session` get longer than the context, kdeps puts a summary in the place of the older
+part. A prompt that is too long by itself fails with `MODEL_CONTEXT_TOO_LONG`: raise
+`contextLength` or use `rag.chunk`.
+
+### Keep answers (`model.cache`)
+
+The request is the same when prompt, messages, model, tools and settings are the same. The
+answers are in memory, shared by all callers, and gone at a restart. If an answer must differ
+for each caller, put what makes it differ in the prompt. Not used with `loop:`.
 
 ### Notes from the knowledge vault (`rag`)
 
@@ -303,14 +334,20 @@ chat:
 - The loop uses the rest of the chat too: `context.scenario`, `context.messages`,
   `context.files`, the settings under `model`, and `harness.output`. For history,
   set `session:` or `context.messages`, not both.
-- The loop ignores `tools.list`, `tools.components`, `tools.choice`,
-  `tools.maxRounds` and `rag.chunk`; `kdeps validate` warns about them. Use
-  `loop.tools` and `loop.maxRounds`.
+- The model of a loop can also call your own steps, components, MCP servers and A2A agents:
+  write them under `tools.list` and `tools.components`, as in a chat without a loop. A name
+  from `components/` can also go in `loop.tools`. With `loop.tools: none`, only those are left.
+- The loop ignores `tools.list: auto`, `tools.choice`, `tools.maxRounds` and `rag.chunk`;
+  `kdeps validate` warns about them. Use `loop.tools` and `loop.maxRounds`.
+- A repeated read, search or command runs again after a call that can change something, so
+  an agent sees that its fix works. A call that acts (`email_send`) runs once.
+- `subagent` hands a task to a fresh chat with only the read-only tools. Two or more in one
+  reply run at the same time; `model.subagent` gives them a smaller model.
 - A tool that `loop.tools` names installs the first time `kdeps validate` or
   `kdeps run` reads the workflow. An unknown name fails validation and shows
   the nearest tool name.
-- To answer questions from a database, use `tools: [sql_read]`. It reads the
-  `sql_connections` of `~/.kdeps/config.yaml` and cannot change data.
+- To answer questions from a database, use `tools: [sql_read]`. It reads `databases:` of
+  `workflow.yaml` and `sql_connections` of `~/.kdeps/config.yaml`, and cannot change data.
 - Always list `tools:` when the prompt carries text you do not control (a
   webhook body, an email, a web page): with no list, the model can call
   `bash_exec` and `edit_file`.
@@ -391,18 +428,19 @@ Run SQL against PostgreSQL, MySQL/MariaDB, SQLite, SQL Server or Oracle - one qu
 component:
   name: sql
   with:
-    connectionName: "..."       # required: Name under sql_connections in ~/.kdeps/config.yaml (postgres://, mysql://, sqlite://, sqlserver://, oracle://)
+    connectionName: "..."       # required: Name under databases: in workflow.yaml, or under sql_connections in ~/.kdeps/config.yaml (postgres://, mysql://, sqlite://, sqlserver://, oracle://)
     query: "..."                # The statement; placeholders $1, ?, @p1 or :1 all work with every database
     params: []                  # Values in order; a list fills IN ($1); a map fills :name placeholders
     transaction: false          # Run the one query in a transaction
     queries: []                 # Statements of one transaction (always all or nothing): [{query, params}] or [{query, paramsBatch: [[...], [...]]}]
-    format: "..."               # SELECT result shape: '' or table (rows), json (a JSON string), csv
+    format: "..."               # SELECT result shape: '' or table (rows), row (the first row, or null), json (a JSON string), csv
     timeout: "..."              # Statement timeout as a duration (default KDEPS_SQL_TIMEOUT, else 30s)
     maxRows: 0                  # SELECT rows to return at most (default KDEPS_SQL_MAX_ROWS, else 1000)
 ```
 
 A `SELECT` with the default format returns the same envelope for 0, 1 or
-many rows. Read one row as `get('id').data[0]`, not `get('id').name`.
+many rows. Read one row as `get('id').data[0]`, or set `format: row`: the output is then
+the row (`get('id').name`), or `null` when there is none.
 
 ```yaml
 # get('findUser') after: SELECT id, name FROM users WHERE id = $1
@@ -410,6 +448,15 @@ rowsAffected: 1                 # the number of rows in data
 columns: [id, name]
 data:
   - {id: 7, name: ann}          # get('findUser').data[0].name is "ann"
+```
+
+```yaml
+# a duplicate answers 409; the step after it reads get('addUser').duplicate
+flow:
+  onError:
+    action: continue
+    when: ["error.type == 'CONFLICT'"]     # VALIDATION_ERROR: the database refuses a value
+    fallback: {duplicate: true}
 ```
 
 `kdeps validate` and `kdeps run` fail while a named connection is not set. The
@@ -433,6 +480,8 @@ params: {min: 30, ids: "{{ get('ids') }}"}     # names; a list fills IN
 - More rows than `maxRows` (default 1000): the result has `truncated: true`.
 - The output of one `sql` step can be the `paramsBatch` of another, with
   placeholders named after its columns: `VALUES (:id, :name)`.
+- In SQLite, a transaction that writes waits for its turn, up to `timeout`.
+- To change only the fields that are in the request: `SET item = COALESCE($1, item)`.
 - A failed connection or statement fails the step; use `flow.onError` for it.
 - A PostgreSQL server on another host with no TLS needs `?sslmode=disable`.
 
@@ -511,7 +560,7 @@ component:
     source: "..."              # Source path for copy and move
     content: "..."             # Text to write or append
     patch: "..."               # Unified diff applied by patch
-    encoding: "text"           # read output encoding, text or base64
+    encoding: "text"           # text (UTF-8), base64 (read), or a name: shift_jis, windows-1251, utf-8-sig (CSV for Excel)
     pattern: "..."             # Glob on entry names for list (e.g. *.go)
     recursive: false           # list walks subdirectories
     backup: false              # write and patch copy the existing file to <path>.bak first
@@ -647,7 +696,7 @@ component:
     path: "..."              # Directory to search. Empty searches the working directory
     glob: "..."              # File glob filter, for example *.go
     limit: 3                 # Maximum number of results
-    index: false             # Build and use the folder's TF-IDF index for ranked search
+    index: false             # Ranked search with an index; each search first reads new and changed files
     fuzzy: false             # Fuzzy (Levenshtein) matching when index is true
     maxDistance: 2           # Maximum edit distance for fuzzy matching
     indexDBPath: "..."       # Index database path; defaults to the folder's kdeps data dir
@@ -800,6 +849,9 @@ flow:
     - "First"                 # get('current'), get('prev'), get('next'), get('index')
     - "Second"
 
+  parallel: true              # items at the same time (4, or write a number); also: this
+                              # step may run beside other steps that have the key
+
   loop:                       # while-loop; loop.index(), loop.count(), loop.results()
     while: "loop.index() < 5" # optional: without it, maxIterations runs
     maxIterations: 1000       # safety cap (default 1000)
@@ -860,6 +912,16 @@ Rules read browser forms: `on` is `true` for a `boolean`, an empty field has no
 value, and with `type: array`, `tags=a&tags=b` is the list `["a", "b"]`. A rule
 with no `type:` gets one from its limits. `kdeps validate` finds a pattern that does
 not compile, `min` above `max`, and a misspelled key.
+
+Steps that do not depend on each other and only read (a `chat`, `web_search`, a GET with
+`http_request`) run at the same time. A step that writes runs alone, unless it and the
+other step have `flow.parallel: true`. The log line `Run completed` names the slowest steps.
+In v3.42.0, run `kdeps install events` once on each computer and in each image: without it, a
+workflow with no tool-calling chat runs all of these one at a time.
+
+With `items:`, a `skip` or `check` that reads the item counts for each item, and a skipped
+item has no entry in the results. With `parallel`, results stay in order, but an item does
+not see what another item saved with `set()`. `get('prev')` is the item before, not its answer.
 
 In a step with `items:`, `onError` applies to each item:
 

@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.41.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.42.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.41.0**. Every key, command and example here is
+This skill targets kdeps **v3.42.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.41.0
+V=v3.42.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.41.0
+kdeps --version   # 3.42.0
 ```
 
 ## Install this skill
@@ -51,8 +51,8 @@ deterministic DAG in `requires:` order; one resource's output feeds the next,
 and an `apiResponse` resource returns the HTTP response. `kdeps run
 workflow.yaml` (or bare `kdeps [path]`) serves it. The agent loop is one step
 of that workflow: a `chat` resource with `loop:` calls tools over many rounds
-(see `references/resources.md`). `kdeps run --interactive` also reads prompts
-from stdin (`repl:`). There is no separate agent mode.
+(see `references/resources.md`). `kdeps run --interactive` opens a prompt in the
+terminal for any workflow, also one with an API. There is no separate agent mode.
 
 ```bash
 kdeps new my-agent        # project on PyBot (rule-based, offline)
@@ -81,13 +81,12 @@ Built-in agent tools (always available unless an env var is listed):
 | `web_scraper` | - | Fetch and clean readable text from a URL |
 | `http_request` | - | Call any HTTP API (GET/POST/PUT/DELETE/PATCH) |
 | `calculator` | - | Evaluate a math expression (Starlark) |
-| `bash_exec` | - | Run a shell command. Ctrl+C interrupts (partial output returned to the model); Ctrl+Z backgrounds it as a job |
-| `bash_job_list` | - | List background jobs started via Ctrl+Z |
-| `bash_job_wait` | - | Wait for a background job and return its full output |
+| `bash_exec` | - | Run a shell command; `background: true` makes it a job (a server, a long build), `timeout` stops it after that many seconds |
+| `bash_job_list` / `bash_job_wait` / `bash_job_stop` | - | List the jobs, wait for one (its output so far after `timeout`, default 300), stop one |
 | `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write, targeted string edit, list |
 | `search_local` | - | ripgrep search across local files (path + query, optional glob) |
 | `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
-| `sql_read` | a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
+| `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
 | `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
 | `ocr_image` / `ocr_pdf` | - | Read text from a picture or a scanned PDF with a local tesseract |
@@ -112,11 +111,12 @@ Built-in agent tools (always available unless an env var is listed):
 | `email_read` / `email_send` | `EMAIL_ADDRESS`, `EMAIL_PASSWORD` | Read a mailbox, send an email; a person approves each `email_send` of a model |
 | connectors (`github_get`, `slack_post`, ...) | the token of the service | See `references/connectors.md` |
 
-`bash_exec` has no fixed timeout; it runs until completion, Ctrl+C, or Ctrl+Z.
-When [rtk](https://github.com/rtk-ai/rtk) is on `PATH`, bash commands are
+kdeps stops a `bash_exec` command that has no `timeout` and prints nothing for 10
+minutes. A loop that starts a server needs the job tools next to it:
+`tools: [bash_exec, bash_job_list, bash_job_wait, bash_job_stop]`. When [rtk](https://github.com/rtk-ai/rtk) is on `PATH`, bash commands are
 auto-rewritten through it to cut output tokens (e.g. `git status` runs as
 `rtk git status`); set `KDEPS_RTK=off` to disable. `KDEPS_ALLOW_BASH=false`
-removes all three `bash_*` tools; `KDEPS_BASH_MODE=read-only` blocks mutating
+removes all four `bash_*` tools; `KDEPS_BASH_MODE=read-only` blocks mutating
 commands.
 
 `KDEPS_PERMISSION_MODE` (`read-only`, `workspace-write`, `ask`; default full access)
@@ -186,6 +186,9 @@ Rules of thumb:
   `base_url` applies only to `llm.backend`; `kdeps llm client-config --save --url URL`
   writes both. See "Models and providers" in
   `references/resources.md`.
+- An agent that stores data gets `databases:` in `workflow.yaml`: kdeps makes the SQLite
+  file and its tables, with no connection string (see "Databases" in
+  `references/workflow-settings.md`).
 - Credentials never go in `workflow.yaml`. SQL DSNs, SMTP/IMAP, HTTP auth, and
   search API keys live in `~/.kdeps/config.yaml`. Per-project values such as
   `ANTHROPIC_API_KEY` can go in `.env` next to `workflow.yaml`: `kdeps run`,
@@ -207,7 +210,7 @@ Rules of thumb:
 - Components cannot contain `deploy:` (no servers, no ports). They are pure
   resource bundles.
 - `workflow.yaml` top-level groups: `deploy:` (apiServer, webServer, TLS,
-  input, `runtime:`), `session:` (session store), `repl:` (LLM REPL input),
+  input, `runtime:`), `databases:`, `session:` (session store), `repl:` (LLM REPL input),
   `resources:`, `evals:`. A chat groups its keys under `model:`, `context:`,
   `harness:`, `tools:`, `rag:`, `guardrails:`.
 - Expression syntax: `{{ get('key') }}` reads request params or a resource's
@@ -233,8 +236,9 @@ kdeps new my-tool --template component      # a component; under components/ ins
 
 Every new project gets an `AGENTS.md` for coding agents: it says to use this
 skill, or else follow the rules it lists. Keep it; an `AGENTS.md` the
-template already has is not replaced. It also gets a `.gitignore` with `.env` and
-the files of `kdeps bundle`.
+template already has is not replaced. It also gets a `.gitignore` with `.env`,
+`data/*.db` and the files of `kdeps bundle`. The first line of each YAML file names
+its schema for the editor (`# yaml-language-server: $schema=...`): keep it.
 
 Structure:
 
@@ -331,6 +335,8 @@ Run and test:
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value,
                                  # and on an expression that cannot run
+kdeps validate --format json     # every mistake with file, line, column and step: read this one, not the text
+kdeps schema resource            # every key of a step, with its description (also workflow, component, agency, evals)
 kdeps run workflow.yaml          # prints a "Try it" curl command and the web page address; --dev reloads once per save
                                  # and a failed request answers with its cause
 kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and RAM; starts nothing
@@ -369,6 +375,12 @@ writes `agents/NAME/workflow.yaml`, lists it in `agency.yaml` and prints the
 `kdeps info components` lists the components, and `kdeps info components/NAME`
 shows the inputs of one.
 
+`kdeps validate` lists the mistakes of all files at once, each as
+`file:line:column: message`; it also takes one step file, a package or several
+projects, and `--format github` marks the lines of a pull request. A warning about
+a misspelled key in a step (`httpClient.body`), a call with no `{{ }}`, or a route
+that is not there is a mistake too: the step does something else than you wrote.
+
 A busy or rate-limited model (429, 5xx) is retried before the first byte:
 `model.retries` on the chat sets the count (default 3). When the retries run
 out, the chat fails and a served API answers 503 with
@@ -397,7 +409,7 @@ Shipped components called through `component:`:
 | Component | Inputs (`with:`) |
 |---|---|
 | `http_request` | `url`, `query`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls` |
-| `sql` | `connectionName` (from `~/.kdeps/config.yaml`), `query`, `params` (a list, or a map for `:name`), `format`; a `SELECT` returns `{rowsAffected, columns, data}` |
+| `sql` | `connectionName` (from `databases:` in `workflow.yaml`, or `~/.kdeps/config.yaml`), `query`, `params` (a list, or a map for `:name`), `format`; a `SELECT` returns `{rowsAffected, columns, data}`, and with `format: row` the first row or `null` |
 | `python` | `script` or `scriptFile`, `args`, `packages`, `timeout` |
 | `exec` | `command`, `args`, `env`, `workingDir`, `timeout`, `failOnError` |
 | `web_scraper` | `url` |
@@ -405,7 +417,7 @@ Shipped components called through `component:`:
 | `email_send` / `email_read` | `to`, `subject`, `text`, `html`, `attachments` / `unread`, `from`, `since`, `limit`, `mark_read`, `save_to` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
 | `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
-| `file` | `operation` (read, write, ...), `path`, `content` |
+| `file` | `operation` (read, write, ...), `path`, `content`, `encoding` (`utf-8-sig` for a CSV that Excel opens) |
 | `git` | `operation` (status, commit, ...), `workingDir`, `message`, `branch`, `create`, `staged` |
 | `browser` | `url`, `actions` (click, fill, tab, download, screenshot, ...), `sessionId`, `engine`, `acceptDialogs`, `extract`; the output has the HTTP `status` |
 | `browser_session` | `action` (open, list, close, replays), `sessionId`, `headless`, `viewport`, `record`, `idleTimeout` |
@@ -420,7 +432,8 @@ For the full schema (chat groups, component inputs, onError), read
 
 Optional per-resource fields: `description`, `category`,
 `flow:` with `requires:`, `items:` (run once per list item; read
-`{{ item }}`, `{{ item.field }}`, `get('index')`; `onError:` applies to each item), `loop:` (`while:` and
+`{{ item }}`, `{{ item.field }}`, `get('index')`; `onError:` applies to each item), `parallel: true`
+(the items run at the same time, and the step runs beside others), `loop:` (`while:` and
 `maxIterations`, at least one of them, optional `every:`/`at:`; this repeats the resource, unlike
 `chat.loop`, the agent loop in `references/resources.md`) and `onError:`,
 `before:`/`after:` (expression lists run around the action), and
@@ -573,6 +586,7 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/web-app/` (path parameters, form rules, login and logout, `spa: true`),
 `tests/fixtures/workflows/file-answer/` (a file as the answer),
 `tests/fixtures/workflows/env-templates/` (`{{ env.X }}`, `{% for %}`, a component with its own files),
+`tests/fixtures/workflows/store-data/` (`databases:`, `format: row`, a 404, a 409, a CSV report),
 `tests/fixtures/workflows/own-connector/` (`tool.yaml`, `evals/`, `then:`, `fail:`), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
 
@@ -962,6 +976,13 @@ real tool step; a call that fails fails the step:
         reply: "It is 12."                       # optional; else the last tool result
 ```
 
+`result:` next to `arguments:` is what the tool returns, and the tool does not run. A
+`subagent` call always needs one, because a test has no model.
+
+The databases of `databases:` are new and empty in each run of `kdeps test`, with the
+setup files run on them; the cases share them in order. A `sql_connections` entry is
+the real database, also in a test.
+
 Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 
 ```bash
@@ -1059,6 +1080,16 @@ and the kind of failure.
 - Reading a request param with `get()` when an earlier `set()` or a session
   key has the same name — memory/session win over the body. Use a distinct
   key or `input('name')` for strictly-request data.
+- Writing `output('llm')` with no `{{ }}` in a response: the caller gets that text itself.
+  Write `"{{ output('llm') }}"`; `kdeps validate` warns.
+- Counting on the order of two GET requests: steps that only read overlap. Name the
+  first in `flow.requires` of the second when the order matters.
+- Using `flow.parallel` for a list that adds up a total with `set()`: an item does not
+  see what another item saved.
+- Setting `model.cache` when the answer differs for each caller but the prompt does not:
+  all callers share the answers.
+- Setting `format: row` and then reading `.data[0]`: the output is the row itself.
+- Changing a setup file of `databases:` that ran before: it has no effect. Add a file.
 - Targeting an old kdeps for browser-facing features: public web routes,
   honored `webServer.portNum`, CORS preflights, `messages:`, proxy `headers:`,
   and 400 validation responses all require a kdeps build from 2026-06-12 or
@@ -1070,8 +1101,8 @@ and the kind of failure.
 | File | Contents |
 |---|---|
 | `references/resources.md` | Full schema per resource action, browser and computer use |
-| `references/expressions.md` | Functions, operators, templates (`{{ env.X }}`, `.j2`) |
+| `references/expressions.md` | Functions, operators, dates, numbers, CSV and tables, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
-| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, limits and permissions, stops and restarts |
+| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, stops and restarts |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |

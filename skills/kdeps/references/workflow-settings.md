@@ -2,7 +2,8 @@
 
 `workflow.yaml` configures how a workflow is served under `deploy:` (servers,
 TLS, input sources, `runtime:`), its session store under `session:`, and its
-stdin REPL under `repl:`. All three are optional.
+stdin REPL under `repl:`. SQLite databases of the project go under `databases:`.
+All of them are optional.
 
 ## apiServer (HTTP API)
 
@@ -150,7 +151,8 @@ See `tests/fixtures/workflows/webserver/` (static only) and
 ```yaml
 deploy:
   runtime:
-    timezone: UTC
+    timezone: Europe/Amsterdam   # of now(), formatDate(), commands, loop.at and schedule.cron;
+                                 # without it, the time zone of the computer
     pythonVersion: "3.12"
     pythonPackages: [pandas, requests]
     osPackages: [ffmpeg]
@@ -166,7 +168,9 @@ A `python` step with no `packages:` and no `venvName:` gets `pythonVersion`,
 becomes `ENV` directives in Docker images.
 
 An unknown key under `apiServer`, `webServer`, `runtime` or `session` is a warning
-in `kdeps validate`: kdeps ignores the key.
+in `kdeps validate`: kdeps ignores the key. So are `packages`, `repositories`, `args`,
+`pyprojectFile` and `lockFile` under `runtime`: use `osPackages`, `pythonPackages`,
+`requirementsFile` and `env`.
 
 ## Relative paths
 
@@ -215,11 +219,35 @@ deploy:
       KDEPS_DEFAULT_BACKEND: ollama
 ```
 
+## Databases
+
+A database of the project needs no server and no connection string. kdeps makes the SQLite
+file and runs the setup files:
+
+```yaml
+databases:
+  main:                    # connectionName: main, for sql steps and sql_read
+    file: data/shop.db     # optional; default data/main.db
+    setup: db/             # the .sql files of a folder in the order of their names, a file, or a list
+```
+
+- Each setup file runs once for a database. To change a table, add a file
+  (`db/002-paid.sql`); a change in a file that ran before has no effect.
+- `kdeps validate` tries the setup files and warns about a query with a table or column that
+  is not there. `kdeps test` uses new, empty databases.
+- The data stays out of packages and images; put data to ship in a setup file as `INSERT`.
+  `docker-compose.yml` has a volume for it. On Kubernetes the file goes away with the pod: use
+  a server there. `kdeps uninstall NAME` stops when the agent has data (`--delete-data`).
+- `KDEPS_SQL_CONNECTIONS_MAIN_CONNECTION="postgres://..."` puts a server in the place of
+  `databases.main`; kdeps does not run the setup files there.
+
+See `tests/fixtures/workflows/store-data/`.
+
 ## SQL connections
 
-Connections (DSN, credentials) live only in `~/.kdeps/config.yaml` under
-`sql_connections:`; a workflow names one with the `sql` component's
-`connectionName`. A workflow never declares connections.
+Any other database is a connection (DSN, credentials). It lives only in
+`~/.kdeps/config.yaml` under `sql_connections:`; a workflow names it with the `sql`
+component's `connectionName`.
 
 ## session (persistent session state)
 

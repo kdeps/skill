@@ -5,4 +5,4 @@ flow:
 apiResponse:
   success: true
   response:
-    indexed: output('index')
+    indexed: "{{ output('index') }}"

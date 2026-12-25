@@ -1,0 +1,13 @@
+actionId: orders
+validations:
+  methods: [GET]
+  routes: [/report]
+component:
+  name: sql
+  with:
+    connectionName: shop
+    query: "SELECT city, total FROM orders ORDER BY id"
+after:
+  - |
+    set('cities', map(toPairs(groupBy(get('orders').data, .city)),
+      {city: #[0], orders: len(#[1]), total: formatNumber(sum(#[1], .total), 2)}))
