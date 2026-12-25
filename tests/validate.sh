@@ -51,13 +51,15 @@ validate_path() {
   local label="$1"
   local path="$2"
   printf '%-40s ' "$label"
-  if kdeps validate "$path" >/dev/null 2>&1; then
+  local out
+  if out=$(kdeps validate "$path" 2>&1); then
     echo "OK (validate)"
     PASS=$((PASS + 1))
     return 0
   fi
+  # Show this output: a second run can pass, for example after a failed download.
   echo "FAIL (validate)"
-  kdeps validate "$path" 2>&1 | grep -E "error:|Validation successful" | head -3
+  echo "$out" | grep -v "assets  downloaded" | tail -5
   FAIL=$((FAIL + 1))
   return 1
 }
