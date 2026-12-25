@@ -1,0 +1,15 @@
+actionId: respond
+name: Respond
+flow:
+  requires: [answer, forgetMe]
+validations:
+  methods: [POST]
+  routes: [/ask, /forget-me]
+apiResponse:
+  success: true
+  response:
+    answer: get('answer')?.message.content
+    question: "{{ mask(get('q') ?? '') }}"
+    signature: "{{ env('SIGNATURE') }}"
+    deleted: get('deleted')
+    tokens: usage().totalTokens

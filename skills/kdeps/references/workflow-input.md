@@ -109,7 +109,9 @@ The file can have any encoding: `get('fileContent')` is UTF-8.
 
 `apiServer.mcp` serves the workflow as MCP tools: each route that takes `POST`
 is one tool (`/v1/triage` becomes `v1_triage`). The input schema comes from
-`validations.required` and `validations.rules` of the resources on the route.
+`validations.required` and `validations.rules` of the resources on the route (type, limits,
+`enum`, `description`) and from path values (`/orders/:id`). A model picks the tool and its
+values from the descriptions, so write one for the route and one for each field.
 
 ```yaml
 deploy:
@@ -123,7 +125,22 @@ deploy:
 ```
 
 A client that starts its servers itself (Claude Desktop, an IDE) runs
-`kdeps run /path/to/workflow.yaml --mcp`: JSON-RPC on stdin and stdout, no port.
+`kdeps run /path/to/project --mcp`: JSON-RPC on stdin and stdout, no port and no token.
+The steps run in the project folder.
+
+```bash
+kdeps run --plan --mcp                          # the tools and their fields; starts nothing
+kdeps export mcp                                # the mcpServers settings for any app
+kdeps export mcp --for claude-desktop --save    # also claude-code, cursor, vscode, codex; then restart the app
+```
+
+- The app does not see variables of a terminal: put keys in `.env` of the project or in
+  `kdeps config`. After you move the project, run the command again with `--force`.
+- The result is the `response:`, or the file of `apiResponse.file`. A wrong field or
+  `success: false` gives `isError: true` with the reason. Over HTTP the text names the step
+  that failed, and the log has the cause.
+- A web page can call `/mcp` only from the server's own address or an origin in
+  `cors.allowOrigins`; another gets a `403`.
 
 ### A2A agent
 
@@ -143,7 +160,8 @@ deploy:
 
 Data parts are the body fields; text parts become `input('message')`. With
 more than one skill, the client sets `metadata.skill`. The result is an agent
-`message` (a `data` part for an object); a failed run is a `task` with
+`message` (a `data` part for an object, a `file` part for `apiResponse.file`). The messages
+of one `contextId` share a session. A failed run, or `success: false`, is a `task` with
 `status.state: failed`. kdeps keeps no tasks and does not stream.
 `kdeps run workflow.yaml --a2a` serves the same skills on stdin and stdout
 (no port, no token); `--mcp` and `--a2a` cannot go together.

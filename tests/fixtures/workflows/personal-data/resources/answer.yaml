@@ -1,0 +1,20 @@
+actionId: answer
+name: Answer
+validations:
+  methods: [POST]
+  routes: [/ask]
+  required: [q]
+  rules:
+    - {field: q, type: string, description: "The question of the customer"}
+chat:
+  model:
+    name: llama3.2:1b
+  context:
+    prompt: "Answer this customer: {{ get('q') }}"
+  guardrails:
+    mask:
+      patterns: {CUSTOMER: 'C-\d{6}'}
+  loop:
+    tools: none
+    session: "{{ info('sessionId') }}"
+    keep: 30d

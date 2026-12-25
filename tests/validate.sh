@@ -41,6 +41,9 @@ export TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-skill-test-token}"
 # api-web reads it in the headers of its app route.
 export SKILL_TEST_UPSTREAM_TOKEN="${SKILL_TEST_UPSTREAM_TOKEN:-skill-test-token}"
 
+# personal-data prints it in its answer.
+export SIGNATURE="${SIGNATURE:-skill-test}"
+
 # own-connector: the token that its tool.yaml names.
 export CRM_TOKEN="${CRM_TOKEN:-skill-test-token}"
 
@@ -48,13 +51,15 @@ validate_path() {
   local label="$1"
   local path="$2"
   printf '%-40s ' "$label"
-  if kdeps validate "$path" >/dev/null 2>&1; then
+  local out
+  if out=$(kdeps validate "$path" 2>&1); then
     echo "OK (validate)"
     PASS=$((PASS + 1))
     return 0
   fi
+  # Show this output: a second run can pass, for example after a failed download.
   echo "FAIL (validate)"
-  kdeps validate "$path" 2>&1 | grep -E "error:|Validation successful" | head -3
+  echo "$out" | grep -v "assets  downloaded" | tail -5
   FAIL=$((FAIL + 1))
   return 1
 }
@@ -246,6 +251,7 @@ validate_path "workflow/error-answers" "$FIXTURES/workflows/error-answers"
 validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 validate_path "workflow/own-connector" "$FIXTURES/workflows/own-connector"
 validate_path "workflow/store-data" "$FIXTURES/workflows/store-data"
+validate_path "workflow/personal-data" "$FIXTURES/workflows/personal-data"
 validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
 
@@ -345,7 +351,7 @@ if $RUN_TESTS; then
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
 
-  for name in listen-bot file-answer web-app own-connector env-templates store-data component-caller/components/uppercase; do
+  for name in listen-bot file-answer web-app own-connector env-templates store-data personal-data component-caller/components/uppercase; do
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
@@ -357,6 +363,24 @@ if $RUN_TESTS; then
 
   run_smoke "export openapi" \
     "(cd / && kdeps export openapi \"$FIXTURES/workflows/error-answers\" 2>/dev/null) | python3 -c 'import json,sys; assert \"/api/v1/orders\" in json.load(sys.stdin)[\"paths\"]'"
+
+  run_smoke "export mcp" \
+    "(cd / && kdeps export mcp \"$FIXTURES/workflows/personal-data\" 2>/dev/null) | python3 -c 'import json,sys; assert \"--mcp\" in json.load(sys.stdin)[\"mcpServers\"][\"skill-test-personal-data\"][\"args\"]'"
+
+  printf '%-40s ' "validate --fix (old format)"
+  FIX_DIR=$(mktemp -d)
+  cp -R "$FIXTURES/workflows/pybot-api/." "$FIX_DIR/"
+  # requires: at the top of a step is the format of an older kdeps.
+  printf 'actionId: old\nrequires: []\napiResponse:\n  response: {ok: 1}\n' > "$FIX_DIR/resources/old.yaml"
+  if ! kdeps validate "$FIX_DIR" >/dev/null 2>&1 && kdeps validate --fix "$FIX_DIR" >/dev/null 2>&1 &&
+    grep -q '^flow:' "$FIX_DIR/resources/old.yaml"; then
+    echo "OK (fix)"
+    PASS=$((PASS + 1))
+  else
+    echo "FAIL (fix)"
+    FAIL=$((FAIL + 1))
+  fi
+  rm -rf "$FIX_DIR"
 
   # LANGUAGES makes the routes; PORT has a default.
   run_smoke "env-templates (routes from LANGUAGES)" \
