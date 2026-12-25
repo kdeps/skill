@@ -1,0 +1,41 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-personal-data
+  version: "1.0.0"
+  description: Skill fixture — mask, allowed hosts, token limits and forget
+  targetActionId: respond
+
+deploy:
+  allowedHosts: []
+  limits:
+    tokens: {run: 50000, clientDay: 200000}
+  apiServer:
+    portNum: 17623
+    routes:
+      - path: /ask
+        methods: [POST]
+        description: Answer a customer
+      - path: /forget-me
+        methods: [POST]
+        description: Delete the conversation of this visitor
+
+evals:
+  - name: the model does not get the address
+    env: {SIGNATURE: "Team Test"}
+    request: {method: POST, path: /ask, body: {q: "I am ann@example.com"}}
+    mock: {answer: "I will write to you."}
+    assert:
+      status: 200
+      steps: {answer: {prompt: "[EMAIL_1]"}}
+      body: {contains: "Team Test"}
+  - name: a log line has no address
+    request: {method: POST, path: /ask, body: {q: "I am ann@example.com"}}
+    mock: {answer: "I will write to you."}
+    assert: {status: 200, body: {contains: "I am [EMAIL]"}}
+    env: {SIGNATURE: ""}
+  - name: nothing to forget
+    env: {SIGNATURE: ""}
+    request: {method: POST, path: /forget-me}
+    assert: {status: 200, body: {contains: "false"}}

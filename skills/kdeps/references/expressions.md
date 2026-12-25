@@ -76,9 +76,12 @@ get('_output')                  # result of the inline step just before, in the 
 session()                       # the entire session data object
 renewSession()                  # a new session ID, same values: call it at login
 clearSession()                  # delete every session value: log out
+forgetChat(info('sessionId'))   # delete the conversation with this loop.session id; true when there was one
 memory_save('color', 'red')     # a fact that lasts across runs, shared by all callers
 memory_search('color')[0].value # best match first; map(memory_list(), .key) lists the keys
 memory_delete('color')
+usage()                         # tokens of this run so far; usage('summarize'): of one step. Fields: calls,
+                                # promptTokens, cachedTokens, completionTokens, totalTokens, cost (or null)
 env('VAR')                      # environment variable (component-scoped prefix
                                 # checked first inside components)
 ```
@@ -147,6 +150,7 @@ lower(s)  upper(s)  trim(s)
 split(get('csv'), ',')  join(get('items'), ', ')
 replace(get('text'), 'old', 'new')
 truncate(get('text'), 200)                  # first 200 characters, then ... when cut
+mask(get('text'))                           # ann@example.com -> [EMAIL]; mask(s, 'email', 'phone') for some kinds
 get('text') | truncate(200)                 # the same: | passes the left value first
 ```
 

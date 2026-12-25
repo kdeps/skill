@@ -307,6 +307,69 @@ On a Linux server, use systemd: `KillMode=mixed`, `TimeoutStopSec` of `drain` an
 more, `Restart=on-failure`, and `Environment=KDEPS_BIND_PORT=16395`, which makes a port in use
 an error (without it, kdeps takes the next free port).
 
+## Tokens and cost
+
+`usage()` (see `expressions.md`), the log line `Run completed` and `kdeps usage` show the
+tokens of model calls. kdeps knows no prices: set USD for 1 million tokens, from the price
+page of the provider.
+
+```bash
+kdeps config --set llm.prices.MODEL.input=0.25 --set llm.prices.MODEL.output=2
+```
+
+```yaml
+deploy:
+  limits:
+    tokens: {run: 50000, clientDay: 200000}   # also day, month; clientDay = one api_clients name
+    cost: {day: 5, month: 100}                # USD; each cloud model needs a price, or its calls fail
+```
+
+At a limit, the next model call does not start and the step fails with `USAGE_LIMIT_REACHED`:
+`429` for `day`, `month` and `clientDay`, `422` for `run`. Answer in another way with
+`flow.onError` and `when: ["error.type == 'USAGE_LIMIT_REACHED'"]`. Calls at the same time can
+end a little above a limit. Speech, pictures, rerankers and embeddings are not counted.
+
+The history is in `~/.kdeps/usage`, with no prompts and no answers; `KDEPS_USAGE_DIR` moves it.
+In a container, mount a volume there. `GET /_kdeps/usage` gives the same with the management token.
+
+## Allowed hosts
+
+```yaml
+deploy:
+  allowedHosts: [api.openai.com, "*.example.com", 10.0.0.0/8, local]   # [] = only this computer
+```
+
+With no list, a workflow can connect to any host. An entry is a host with no `https://`, port or
+path; `local` is the local network. A list for the whole computer is `defaults.allowed_hosts`
+in `config.yaml` or `KDEPS_ALLOWED_HOSTS`; a host must then be in both. It is no sandbox:
+`python`, `exec`, `bash_exec`, browser tools and local MCP servers connect by themselves, and
+`kdeps validate` names them. `kdeps run --plan` lists the hosts under `Connects to:`.
+
+## Personal data
+
+- Hide it from a hosted model with `guardrails.mask` (see `resources.md`).
+- kdeps keeps a conversation only for a chat with `loop.session`; `loop.keep: 30d` deletes old ones.
+- A route that lets a visitor delete their data. Use an id that the caller cannot choose:
+
+```yaml
+# resources/forget-me.yaml
+actionId: forgetMe
+validations: {methods: [POST], routes: [/forget-me]}
+before:
+  - set('deleted', forgetChat(info('sessionId')))   # the same id as loop.session
+  - clearSession()
+apiResponse:
+  response: {deleted: "{{ get('deleted') }}"}
+```
+
+  The `targetActionId` step answers each route: give it this route and `requires: [..., forgetMe]`,
+  or the caller gets a 404. Let it read `get('deleted')`.
+
+- `kdeps forget TEXT...` finds and deletes whole conversations, visitor sessions and recordings
+  with a text. It does not look in project folders, your databases, backups or at a provider.
+
+See `tests/fixtures/workflows/personal-data/`.
+
 ## Limits on what an agent may do
 
 `KDEPS_PERMISSION_MODE`, or `defaults.permission_mode` in `~/.kdeps/config.yaml`:

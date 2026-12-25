@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.42.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.43.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.42.0**. Every key, command and example here is
+This skill targets kdeps **v3.43.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.42.0
+V=v3.43.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.42.0
+kdeps --version   # 3.43.0
 ```
 
 ## Install this skill
@@ -122,6 +122,7 @@ commands.
 `KDEPS_PERMISSION_MODE` (`read-only`, `workspace-write`, `ask`; default full access)
 limits the steps of a workflow and the tools of a model; for one step or tool, use a
 policy file. See "Limits on what an agent may do" in `references/workflow-settings.md`.
+To limit the hosts, set `deploy.allowedHosts`; to stop at a number of tokens, `deploy.limits.tokens`.
 
 `KDEPS_LEAN_MODE=true` strips external-surface tools (bash, web, search, rerank,
 http) for CI/automation, keeping file, code, sql, memory, and
@@ -335,17 +336,20 @@ Run and test:
 export KDEPS_API_AUTH_TOKEN=dev-token
 kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value,
                                  # and on an expression that cannot run
+kdeps validate --skip-env        # only the files: a key or variable that is not set is a warning (CI)
 kdeps validate --format json     # every mistake with file, line, column and step: read this one, not the text
 kdeps schema resource            # every key of a step, with its description (also workflow, component, agency, evals)
 kdeps run workflow.yaml          # prints a "Try it" curl command and the web page address; --dev reloads once per save
                                  # and a failed request answers with its cause
-kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk and RAM; starts nothing
+kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk, RAM and the hosts it connects to; starts nothing
 kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
 kdeps run . --event @event.json       # run a listener workflow once with this event (a real run)
 kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
 PORT=9000 kdeps run .            # with portNum: {{ env.PORT | default(16395) }} in workflow.yaml
 kdeps run ../my-agent            # from another folder: steps still find the project's scripts and files
 kdeps export openapi . --output openapi.json   # an OpenAPI file, for Postman or a client generator
+kdeps export mcp . --for claude-code --save    # add the agent to an app as a tool; without --save, print the settings
+kdeps export ci .                # a GitHub workflow that validates and tests (--for gitlab); needs a git repository
 curl -X POST http://localhost:16395/api/v1/chat \
   -H "Authorization: Bearer $KDEPS_API_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
@@ -376,10 +380,16 @@ writes `agents/NAME/workflow.yaml`, lists it in `agency.yaml` and prints the
 shows the inputs of one.
 
 `kdeps validate` lists the mistakes of all files at once, each as
-`file:line:column: message`; it also takes one step file, a package or several
-projects, and `--format github` marks the lines of a pull request. A warning about
+`file:line:column: message`; it also takes one step file, a package, several
+projects or a folder above them, and `--format github` marks the lines of a pull request. A warning about
 a misspelled key in a step (`httpClient.body`), a call with no `{{ }}`, or a route
 that is not there is a mistake too: the step does something else than you wrote.
+
+A project of an older kdeps: `kdeps validate --fix --dry-run` lists the changes, and
+`kdeps validate --fix` makes them in the files (keys move, comments stay). Fix each line
+that says `change this by hand` yourself, then run `kdeps validate` and `kdeps test`. A file
+that is not committed to git gets a copy, `NAME.bak`. Old commands (`kdeps registry install`,
+`kdeps chat`) do not work; the error names the new one.
 
 A busy or rate-limited model (429, 5xx) is retried before the first byte:
 `model.retries` on the chat sets the count (default 3). When the retries run
@@ -787,9 +797,8 @@ agents:
 ```
 
 Each agent is a complete, standalone workflow (own `workflow.yaml`, own
-resources, own settings). Only the entry-point agent needs an `apiServer`,
-but every agent still needs a `settings:` block -- give internal agents a
-minimal one:
+resources, own `deploy:` block). Only the entry-point agent needs an `apiServer`;
+an internal agent can do with this, or with no `deploy:` at all:
 
 ```yaml
 deploy:
@@ -942,7 +951,10 @@ no status, header or body fails on a status of 400 or more.
 kdeps test --run login                   # only the cases with this text in the name
 kdeps test --junit results.xml           # a report for CI
 kdeps test components/greeter            # the evals of a component
+kdeps test agents/                       # every project below this folder
 ```
+
+`env:` sets variables for one case, over the shell and `.env`: `env: {STOCK_URL: "http://127.0.0.1:9999"}`.
 
 To test a listener workflow with no account and no token, give the case an
 `event:` in place of `request:`. `assert.steps` looks at steps, for an event and
@@ -995,12 +1007,34 @@ RAM, the default port, `python3` and PyBot, and the network. Each check that
 fails prints one fix command. When `kdeps run` cannot start a model, it tells
 you to run `kdeps doctor`.
 `kdeps doctor .` also connects to each MCP server and A2A agent that a chat tool
-names and checks that each tool or skill the workflow calls is there. `--instrument=<name>`
+names, checks that each tool or skill the workflow calls is there, and names each
+variable that is not set. `--instrument=<name>`
 (or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
 to debug, including what each step got and returned. Step log lines carry the
 request id and duration; `KDEPS_LOG_FORMAT=json` makes every line JSON. A
 failed step answers 500 `INTERNAL_ERROR` with a message that names the step
 and the kind of failure.
+
+## Work in a team, and look after the data
+
+```bash
+kdeps env --example > .env.example       # the name of every variable the project reads, no values: commit it
+kdeps run --env-file .env.staging        # in place of .env; also test, validate, env, doctor (KDEPS_ENV_FILE)
+kdeps usage --since today --by step      # tokens and cost; also --by agent, model, client, day; --format json
+kdeps clean                              # what kdeps keeps on this computer; removes only what you name
+kdeps clean models --dry-run             # chats, sessions, browser, logs and usage do not come back
+kdeps backup --encrypt                   # settings, secrets, installed agents, notes, chats; not the projects
+kdeps restore FILE --dry-run
+kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; without --dry-run it deletes
+kdeps knowledge move shop                # after you move or rename the folder of the project shop
+```
+
+- `kdeps: ">=3.43.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+  with a clear message. v3.43.0 also warns that the key is unknown: ignore that warning.
+- A backup with no `--encrypt` holds the API keys as plain text.
+- Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
+  for a user who did not ask for it: deleted chats do not come back.
+- Personal data, hosts, tokens and cost: `references/workflow-settings.md`.
 
 ## Common mistakes to avoid
 
@@ -1024,14 +1058,15 @@ and the kind of failure.
   reading the result as the fallback alone: the step returns the full list, with
   the fallback in the place of each failed item.
 - Reading the startup text of a one-time run from stdout: it is on stderr.
-- Omitting `settings:` on an internal agency agent (every workflow needs one).
+- Writing keys of an old kdeps (`settings:`, `requires:` outside `flow:`, `chat.prompt`): run
+  `kdeps validate --fix`.
 - Putting credentials, DSNs, or API keys in `workflow.yaml` (they belong in
   `~/.kdeps/config.yaml`).
 - Pasting `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`
   (a quote breaks it and a caller can inject code; pass it in `env:` and read
   the environment variable).
 - Forgetting `targetActionId` or pointing it at a non-`apiResponse` resource.
-- Giving a component a `settings:` block (not allowed).
+- Giving a component a `deploy:` or `settings:` block (not allowed).
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
   refuses to start without it.
@@ -1054,7 +1089,7 @@ and the kind of failure.
 - Building a URL with request data (`url: "...?q={{ get('q') }}"`): put the values
   in `query:`, which encodes them.
 - Leaving a `kdeps validate` warning such as `resource.restrictToRoutes moved
-  to resource.validations.routes`: kdeps ignores the old key, so move it.
+  to resource.validations.routes`: kdeps ignores the old key, so move it (`--fix` does).
 - Setting `llm.base_url` and calling another `backend:` in a chat: that chat goes to the
   provider's own address. Give the model an entry with a `base_url` in `llm.models`.
 - Using dot-notation prose instead of actual YAML when explaining config to
@@ -1088,6 +1123,10 @@ and the kind of failure.
   see what another item saved.
 - Setting `model.cache` when the answer differs for each caller but the prompt does not:
   all callers share the answers.
+- Taking `allowedHosts` for a sandbox: `python`, `exec` and `bash_exec` make their own
+  connections. Use a firewall for them.
+- Expecting `guardrails.mask` to find names: it knows forms (email, phone, IBAN). Give names in `words:`.
+- Setting `deploy.limits.cost` with no `llm.prices` for a cloud model: each call fails.
 - Setting `format: row` and then reading `.data[0]`: the output is the row itself.
 - Changing a setup file of `databases:` that ran before: it has no effect. Add a file.
 - Targeting an old kdeps for browser-facing features: public web routes,
@@ -1104,5 +1143,5 @@ and the kind of failure.
 | `references/expressions.md` | Functions, operators, dates, numbers, CSV and tables, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
-| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, stops and restarts |
+| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, allowed hosts, tokens and cost, stops and restarts |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |

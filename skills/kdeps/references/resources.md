@@ -224,6 +224,26 @@ step, or an answer that never passed goes out like any other:
 `check: [get('notes').judges.approved]`. `judges` in the output also has `reviews`,
 `feedback` and `noVerdict`. With JSON output it is not there; look in the log.
 
+### Hide personal data (`guardrails.mask`)
+
+```yaml
+chat:
+  model: {name: gpt-6-luna, backend: openai}
+  context:
+    prompt: "Answer this customer: {{ get('q') }}"
+  guardrails:
+    mask:                                  # or `true` for every kind, or a list such as [email, phone]
+      kinds: [email, phone]                # also iban, card, ssn, ip; left out = all
+      words: ["{{ get('name') }}"]         # kdeps does not know which words are names
+      patterns: {CUSTOMER: 'C-\d{6}'}      # C-123456 becomes [CUSTOMER_1]
+```
+
+The model gets `[EMAIL_1]`, and the answer and the arguments of tool calls have the real
+value again. It covers the history, tool results, judges and `loop:`. It can miss a value,
+and pictures go out as they are. PyBot runs on this computer, so it gets the values. For a
+text that goes to a log or a database, use `mask(text)`. In an eval, `assert.steps.ID.prompt`
+is what the model got.
+
 ### Models and providers
 
 ```yaml
@@ -305,7 +325,7 @@ resource-level `flow.loop` (`while:`), which repeats a whole resource.
 |---|---|
 | left out, or `loop: false` | one model call (the default) |
 | `loop: true` | the agent loop with its defaults (same as `loop: {}`): every built-in tool |
-| a mapping (`tools:`, `maxRounds:`, `session:`, `memory:`) | the agent loop with those rules |
+| a mapping (`tools:`, `maxRounds:`, `session:`, `keep:`, `memory:`) | the agent loop with those rules |
 | `tools: none` in the mapping | no tools: the loop only keeps the conversation of `session:` |
 
 ```yaml
@@ -318,10 +338,12 @@ chat:
     tools: [read_file, edit_file, bash_exec]  # built-in tools by name; omit to offer ALL of them
     maxRounds: 25                             # model calls per request, the answer included; 0 = the agent default
     session: "{{ get('session') }}"           # same id = same stored conversation; omit for a fresh one
+    keep: 30d                                 # delete a conversation 30 days after its last message
     memory: true                              # facts that last across sessions, in ~/.kdeps/notes; default off
 ```
 
-- `session:` keeps one conversation; `memory: true` keeps facts for the project (the
+- `session:` keeps one conversation, in `~/.kdeps/sessions`; without it nothing is saved.
+  `forgetChat(id)` deletes one. `memory: true` keeps facts for the project (the
   folder where kdeps starts), shared by all callers: never for a public chat.
   `kdeps run --memory` turns it on for each loop that does not set `memory:`.
 - To let a loop ask for one denied call (`KDEPS_PERMISSION_MODE=read-only`), add
@@ -888,6 +910,7 @@ validations:
     - field: age            # a query, body, form or path parameter
       type: integer         # string, integer, number, boolean, array, object, email, url, ...
       min: 18               # also max, minLength, maxLength, pattern, enum, minItems, maxItems
+      description: "In years"   # a model that calls the route as an MCP tool reads it
   params: [q, limit]        # get() reads only these params; never skips the step
   skip:                     # silent no-op when any is true
     - get('mode') == 'fast'
@@ -916,8 +939,6 @@ not compile, `min` above `max`, and a misspelled key.
 Steps that do not depend on each other and only read (a `chat`, `web_search`, a GET with
 `http_request`) run at the same time. A step that writes runs alone, unless it and the
 other step have `flow.parallel: true`. The log line `Run completed` names the slowest steps.
-In v3.42.0, run `kdeps install events` once on each computer and in each image: without it, a
-workflow with no tool-calling chat runs all of these one at a time.
 
 With `items:`, a `skip` or `check` that reads the item counts for each item, and a skipped
 item has no entry in the results. With `parallel`, results stay in order, but an item does

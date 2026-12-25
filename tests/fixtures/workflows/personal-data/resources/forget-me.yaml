@@ -1,0 +1,12 @@
+actionId: forgetMe
+name: Forget me
+validations:
+  methods: [POST]
+  routes: [/forget-me]
+before:
+  - set('deleted', forgetChat(info('sessionId')))
+  - clearSession()
+apiResponse:
+  success: true
+  response:
+    deleted: "{{ get('deleted') }}"

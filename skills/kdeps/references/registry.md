@@ -113,7 +113,7 @@ kdeps verify .
 |---|---|---|
 | Hardcoded `apiKey`, tokens, passwords | ERROR (blocks publish) | Use `env('VAR')` or leave empty |
 | A key in any text file (`sk-...` in a script or README) | ERROR | Read it with `env('NAME')` or `secret('NAME')` |
-| A `.env` that git does not ignore | ERROR | Add it to `.gitignore` (`kdeps new` does) |
+| A `.env` or `.env.staging` that git does not ignore | ERROR | Add `.env`, `.env.*` and `!.env.example` to `.gitignore` (`kdeps new` does) |
 | A SQLite file that a release would publish | WARN | Add `data/*.db` to `.gitignore` |
 | No name or version, or another one in `kdeps.pkg.yaml` | ERROR | Change `metadata:` in the project file |
 | Hardcoded `chat.model` | WARN | Omit `model:` so the consumer's `~/.kdeps/config.yaml` provider is used |
