@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.43.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.43.1"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.43.0**. Every key, command and example here is
+This skill targets kdeps **v3.43.1**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.43.0
+V=v3.43.1
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.43.0
+kdeps --version   # 3.43.1
 ```
 
 ## Install this skill
@@ -843,6 +843,7 @@ kdeps test my-agency/                      # the evals of every agent
 kdeps run my-agency/agents/greeter         # one agent; it can still call the others
 kdeps verify my-agency/                      # LLM-agnostic check
 kdeps bundle package my-agency/            # -> my-agency-1.0.0.kagency
+kdeps install docker/image                 # v3.43.1: once per computer or CI job, before bundle build
 kdeps bundle build my-agency/ --tag my-agency:latest    # Docker image
 kdeps export iso my-agency/                # bootable ISO
 kdeps export k8s my-agency/                # Kubernetes manifests
@@ -1005,7 +1006,8 @@ Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 Use `--debug` to troubleshoot. `kdeps doctor` checks this computer: disk,
 RAM, the default port, `python3` and PyBot, and the network. Each check that
 fails prints one fix command. When `kdeps run` cannot start a model, it tells
-you to run `kdeps doctor`.
+you to run `kdeps doctor`. Behind the proxy of a company, set `network.proxy` and
+`network.ca_file`: see "Company network" in `references/workflow-settings.md`.
 `kdeps doctor .` also connects to each MCP server and A2A agent that a chat tool
 names, checks that each tool or skill the workflow calls is there, and names each
 variable that is not set. `--instrument=<name>`
@@ -1029,8 +1031,8 @@ kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; with
 kdeps knowledge move shop                # after you move or rename the folder of the project shop
 ```
 
-- `kdeps: ">=3.43.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
-  with a clear message. v3.43.0 also warns that the key is unknown: ignore that warning.
+- `kdeps: ">=3.43.1"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+  with a clear message. A kdeps before v3.43.0 ignores the line.
 - A backup with no `--encrypt` holds the API keys as plain text.
 - Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
   for a user who did not ask for it: deleted chats do not come back.
@@ -1123,6 +1125,10 @@ kdeps knowledge move shop                # after you move or rename the folder o
   see what another item saved.
 - Setting `model.cache` when the answer differs for each caller but the prompt does not:
   all callers share the answers.
+- Turning off a certificate check (`insecureSkipVerify`, `curl -k`) because a company proxy
+  opens HTTPS connections: set `network.ca_file`.
+- Reading `docker/image has no ...Dockerfile.tmpl` as a fault of the project: run
+  `kdeps install docker/image`, then `kdeps bundle build` again.
 - Taking `allowedHosts` for a sandbox: `python`, `exec` and `bash_exec` make their own
   connections. Use a firewall for them.
 - Expecting `guardrails.mask` to find names: it knows forms (email, phone, IBAN). Give names in `words:`.
@@ -1143,5 +1149,5 @@ kdeps knowledge move shop                # after you move or rename the folder o
 | `references/expressions.md` | Functions, operators, dates, numbers, CSV and tables, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
-| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, allowed hosts, tokens and cost, stops and restarts |
+| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, allowed hosts, company network (proxy, certificate), tokens and cost, stops and restarts |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |

@@ -345,6 +345,34 @@ in `config.yaml` or `KDEPS_ALLOWED_HOSTS`; a host must then be in both. It is no
 `python`, `exec`, `bash_exec`, browser tools and local MCP servers connect by themselves, and
 `kdeps validate` names them. `kdeps run --plan` lists the hosts under `Connects to:`.
 
+## Company network (proxy and certificate)
+
+Settings of the computer, in `~/.kdeps/config.yaml`, not in `workflow.yaml`:
+
+```bash
+kdeps config --set network.proxy=http://proxy.example.com:8080
+kdeps config --set network.no_proxy=.example.com,10.0.0.0/8    # hosts to reach directly
+kdeps config --set network.ca_file=example-root-ca.pem         # root certificate, PEM or DER
+kdeps doctor     # Network: reached ... through the proxy, or the cause and the fix
+```
+
+- They count for kdeps, its downloads and chats, and for the programs it starts: Python, uv, `curl`, `git`,
+  Node. A variable of the shell or `.env` wins: `HTTPS_PROXY`, `NO_PROXY`, `KDEPS_CA_FILE`.
+  Use `.env` for one project.
+- A login: `kdeps secret set --global proxy_password`, then
+  `kdeps config --set 'network.proxy=http://USER:${secret:proxy_password}@proxy.example.com:8080'`
+  in single quotes. Write a special character in its `%` form (`%40` for `@`).
+- `This computer does not trust "..."` in an error: the proxy opens HTTPS connections. Set `network.ca_file`.
+- The proxy never gets a request for this computer. Databases and email connect without it.
+- `resource_defaults.http.proxy` and the `proxy` of an `http_connections` entry are for `http_request` only.
+- Chromium on Linux has its own list of certificates:
+  `certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n company -i example-root-ca.pem`.
+- On Windows, kdeps gives the certificate to Node only. For Python `requests`, install `pip-system-certs`.
+- `kdeps bundle build` and `kdeps llm build` use both settings. The image does not keep the proxy, but it
+  has and trusts the certificate: build an image for people outside the company without `network.ca_file`.
+  A build cannot reach a proxy on `127.0.0.1`; with Docker Desktop, use `http://host.docker.internal:PORT`.
+  Give a container its proxy at the start: `docker run -e HTTPS_PROXY=...`.
+
 ## Personal data
 
 - Hide it from a hosted model with `guardrails.mask` (see `resources.md`).

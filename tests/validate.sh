@@ -382,6 +382,22 @@ if $RUN_TESTS; then
   fi
   rm -rf "$FIX_DIR"
 
+  # Needs no Docker: it only prints the Dockerfile. The image trusts the certificate.
+  printf '%-40s ' "bundle build --show-dockerfile (CA)"
+  CA_DIR=$(mktemp -d)
+  if openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Skill Test CA" \
+      -keyout "$CA_DIR/key.pem" -out "$CA_DIR/ca.pem" >/dev/null 2>&1 &&
+    kdeps install docker/image >/dev/null 2>&1 &&
+    DF=$(KDEPS_CA_FILE="$CA_DIR/ca.pem" kdeps bundle build "$FIXTURES/workflows/pybot-api" --show-dockerfile 2>/dev/null) &&
+    grep -q 'company-ca.crt' <<<"$DF"; then
+    echo "OK (dockerfile)"
+    PASS=$((PASS + 1))
+  else
+    echo "FAIL (dockerfile)"
+    FAIL=$((FAIL + 1))
+  fi
+  rm -rf "$CA_DIR"
+
   # LANGUAGES makes the routes; PORT has a default.
   run_smoke "env-templates (routes from LANGUAGES)" \
     "LANGUAGES=de,fr kdeps export openapi \"$FIXTURES/workflows/env-templates\" 2>/dev/null | python3 -c 'import json,sys; p=json.load(sys.stdin)[\"paths\"]; assert \"/de\" in p and \"/en\" not in p'"
