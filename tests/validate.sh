@@ -412,12 +412,15 @@ if $RUN_TESTS; then
   CA_DIR=$(mktemp -d)
   if openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Skill Test CA" \
       -keyout "$CA_DIR/key.pem" -out "$CA_DIR/ca.pem" >/dev/null 2>&1 &&
-    DF=$(KDEPS_CA_FILE="$CA_DIR/ca.pem" kdeps bundle build "$FIXTURES/workflows/pybot-api" --show-dockerfile 2>/dev/null) &&
+    DF=$(KDEPS_CA_FILE="$CA_DIR/ca.pem" kdeps bundle build "$FIXTURES/workflows/pybot-api" --show-dockerfile 2>"$CA_DIR/err.log") &&
     grep -q 'company-ca.crt' <<<"$DF"; then
     echo "OK (dockerfile)"
     PASS=$((PASS + 1))
   else
     echo "FAIL (dockerfile)"
+    # Show why: the messages of kdeps, and the end of what it printed.
+    tail -n 20 "$CA_DIR/err.log" 2>/dev/null || true
+    tail -n 5 <<<"${DF:-}" || true
     FAIL=$((FAIL + 1))
   fi
   rm -rf "$CA_DIR"
