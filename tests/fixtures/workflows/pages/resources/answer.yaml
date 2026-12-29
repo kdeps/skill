@@ -1,0 +1,15 @@
+actionId: answer
+flow:
+  requires: [page, doc]
+apiResponse:
+  response:
+    owner: "{{ get('note').meta.owner }}"
+    total: "{{ sum(get('note').tables[0].rows, float(.sales)) }}"
+    open: "{{ map(filter(get('note').tasks, !.done), .text) }}"
+    html: "{{ toHTML(get('note').body) }}"
+    back: "{{ toMarkdown('<h2>Bikes</h2><p>See <a href=\"/terms\">the terms</a>.</p>') }}"
+    pictures: "{{ get('page').pictures }}"
+    notes: "{{ default(get('doc').notes, []) }}"
+    # chart() gives the SVG text; to answer with the picture itself, make it the whole
+    # response and set headers: {Content-Type: image/svg+xml}
+    svg: "{{ chart({type: 'line', title: 'Visitors', labels: ['Mon', 'Tue'], series: [{name: 'Web', values: [310, 420]}]}) contains '<svg' }}"

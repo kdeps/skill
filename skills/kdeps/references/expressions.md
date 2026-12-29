@@ -126,6 +126,41 @@ read stops the step and names the line; only `fromJSON` gives nothing. A date in
 TOML is a text. To answer with XML, set `apiResponse.headers.Content-Type: application/xml`;
 the body of a request that is not JSON is in `request.rawBody`.
 
+## Markdown, HTML and charts
+
+```yaml
+toHTML(get('text'))                          # the HTML of a Markdown text (GitHub Markdown: tables, tasks, footnotes)
+toHTML(get('text'), {page: true})            # a whole page with a title and a style; also title:, lang:
+toHTML(text, {raw: true})                    # keeps all HTML, a script too: only for your own text
+toMarkdown(get('fetch').body, 'main')        # HTML as Markdown for a model; the CSS selector is optional
+fromMarkdown(text)                           # .meta .body .title .text .headings .sections .links .images .tables .tasks .code
+fromMarkdown(get('note')).tables[0].rows     # objects with a text for each column: sum(rows, float(.Sales))
+filter(fromMarkdown(get('note')).tasks, !.done)
+htmlText(html, 'h1.title')  htmlFind(html, 'a.result')   # the text of elements / elements with their attributes
+chart({type: 'bar', title: 'Sales', rows: get('rows'), x: 'month', y: ['sales', 'cost']})   # SVG text
+chart({type: 'pie', labels: ['North', 'South'], values: [420, 310], show_values: true})
+```
+
+`toHTML` leaves out front matter and what can run code or change the page (`<script>`,
+`<style>`, `<iframe>`, forms, `onclick`, `javascript:` links); it keeps pictures.
+`fromMarkdown(text).text` is the text without marks, for an email with no HTML or a step
+that reads aloud; `.meta` has the front matter (YAML between `---`, TOML between `+++`),
+`.sections` a `{level, title, text}` for each heading. `toMarkdown` leaves out scripts,
+styles, forms and hidden elements, and puts no `\` before a star. `htmlText` gives a line
+for each heading, paragraph, list item and row, with a space between the cells.
+
+To answer with a page or a chart, make it the whole response and set the type:
+
+```yaml
+apiResponse:
+  headers:
+    Content-Type: text/html; charset=utf-8     # image/svg+xml for chart({...})
+  response: "{{ toHTML(get('text'), {page: true}) }}"
+```
+
+`kdeps run workflow.yaml > page.html` prints an answer that is not JSON as it is. The
+settings of `chart()` are those of `chart_write` in `references/resources.md`.
+
 ## Dates and numbers
 
 ```yaml

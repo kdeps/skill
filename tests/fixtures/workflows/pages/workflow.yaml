@@ -1,0 +1,25 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.45.0"     # toHTML, fromMarkdown, chart(), chart_write and html_write need this release
+
+metadata:
+  name: skill-test-pages
+  version: "1.0.0"
+  description: Skill fixture - Markdown to a web page, a chart, and a Word file with the chart
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17645
+    routes:
+      - path: /report
+        methods: [POST]
+
+evals:                # the files go to out/ of the folder where kdeps runs
+  - name: a note becomes a chart, a web page and a Word file
+    request:
+      method: POST
+      path: /report
+      body: {note: "---\nowner: Ana\n---\n# Sales\n\n| month | sales |\n|---|---|\n| Jan | 120 |\n| Feb | 80 |\n\n- [x] Send\n- [ ] Plan April\n"}
+    assert: {status: 200, body: {contains: '"open":["Plan April"]'}}

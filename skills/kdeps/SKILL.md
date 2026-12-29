@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.44.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.45.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.44.0**. Every key, command and example here is
+This skill targets kdeps **v3.45.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.44.0
+V=v3.45.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.44.0
+kdeps --version   # 3.45.0
 ```
 
 ## Install this skill
@@ -59,7 +59,8 @@ kdeps new my-agent        # project on PyBot (rule-based, offline)
 cd my-agent
 kdeps model llama3.2      # optional: switch the chat step to a local llamafile
 kdeps validate workflow.yaml
-kdeps run --dev           # the current folder; prints Server ready! and a Try it curl command
+kdeps run --dev           # the current folder; prints Server ready!, a Try it curl command and, in a
+                          # terminal, a link that opens the page signed in (once, 10 minutes, this computer)
 ```
 
 Opt-in component tools inside a `chat:` resource:
@@ -88,16 +89,19 @@ Built-in agent tools (always available unless an env var is listed):
 | `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
-| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML or CSV file, of the files in a zip or tar archive, of a saved email (`.eml`, `.msg`, `.mbox`) with its attachments, or of a whole folder; a document for each record of a data file (`records`); optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
+| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML, Markdown or CSV file, of the files in a zip or tar archive, of a saved email (`.eml`, `.msg`, `.mbox`) with its attachments, or of a whole folder; a document for each record of a data file (`records`) or each heading of a Markdown or HTML file (`sections`); a web page comes back as Markdown; optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
 | `sheet_read` / `sheet_write` | - | The rows of a sheet of an Excel or `.ods` file / make an `.xlsx` file, or change one: rows, `append`, `key`, single `cells` |
-| `word_write` | - | Make a `.docx` file from Markdown, or fill in the `{{name}}` places of a Word template |
+| `word_write` | - | Make a `.docx` file from Markdown, with its PNG, JPEG and GIF pictures, or fill in the `{{name}}` places of a Word template |
 | `pdf_write` | - | Make a PDF from Markdown, with a logo, a header and page numbers |
+| `html_write` | - | Make a web page from Markdown: one `.html` file with a title, a style and its picture files inside |
+| `chart_write` | - | Draw a bar, line, area, pie or scatter chart from numbers, as a `.png` or `.svg` file. The model does not see the chart |
 | `pdf_form_read` / `pdf_form_fill` | - | The fields of a PDF form / a copy of the form with values in it (`flatten` makes them a part of the page) |
 | `pdf_pages` | - | A new PDF from pages of other PDF files and pictures: join, take pages, turn, split, `stamp`, `footer`, `new_password` |
 | `archive_read` / `archive_write` | - | List or unpack a zip or tar archive, or save the attachments of a saved email / make a `.zip`, `.tar.gz` or `.tar` |
 | `data_read` / `data_write` | - | The value at a path of a JSON, JSON lines, XML, YAML or TOML file, a list 20 items at a time, an outline of a large file / write a value as such a file |
 | `image_read` / `image_write` | - | The format, size, date, camera and place of a picture / a smaller, cut, turned or converted copy (JPEG, PNG, GIF, BMP, TIFF; WebP is read only). They do not show the picture to the model |
 | `telegram_file` | `TELEGRAM_BOT_TOKEN` | Save a photo, a file or a voice message that a user sent to a Telegram bot, by its `file_id` |
+| `telegram_send_file` | `TELEGRAM_BOT_TOKEN` | Send a picture or another file to a Telegram chat |
 | `calendar_read` / `calendar_free` | `CALENDAR_URL` (an iCal address), or `calendar:` with an `.ics` file | The events of a period, repeats included / free times for an appointment |
 | `calendar_write` | - for an `.ics` file; `CALDAV_URL`, `CALDAV_USERNAME`, `CALDAV_PASSWORD` for a server | Add, change or cancel an event, refuse a busy time (`if_free`), make the invitation |
 | `feed_read` | - | The items of an RSS, Atom or JSON feed (`id`, `title`, `url`, `date`, `author`, `summary`) |
@@ -388,8 +392,13 @@ is set. In an agency folder (it has `agency.yaml`), `kdeps add agent NAME`
 writes `agents/NAME/workflow.yaml`, lists it in `agency.yaml` and prints the
 `agent:` resource that calls it; add steps to it with `--dir agents/NAME`.
 
-`kdeps info components` lists the components, and `kdeps info components/NAME`
-shows the inputs of one.
+`kdeps info components` lists every component with one line on what it does
+(`not installed` marks one that kdeps downloads on its first use), and
+`kdeps info components/NAME` shows the inputs of one.
+
+`kdeps add` does not know which new step reads another: when `total` reads
+`get('fetch')`, write `flow: {requires: [fetch]}` in `resources/total.yaml`, or the run
+stops with `get("fetch") is empty`.
 
 `kdeps validate` lists the mistakes of all files at once, each as
 `file:line:column: message`; it also takes one step file, a package, several
@@ -438,10 +447,12 @@ Shipped components called through `component:`:
 | `web_search` / `exa_search` | `query`, `limit`, `format` (`json`: a list of `{title, description, url}`) |
 | `email_send` / `email_read` | `to`, `subject`, `text`, `html`, `attachments` / `unread`, `from`, `since`, `limit`, `mark_read`, `save_to` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
-| `load_document` | `source`, `type`, `columns`, `records`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` (`notRead` for an archive or an email) |
+| `load_document` | `source`, `type`, `columns`, `records`, `sections`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` (`notRead` for an archive or an email) |
 | `sheet_read` | `file_path`, `sheet`, `columns`, `headerRow`, `offset`, `maxRows`; the output has `rows`, `columns`, `sheets`, `total` |
 | `sheet_write` | `file_path`, `rows` or `cells`, `sheet`, `columns`, `append`, `key`, `headerRow` |
-| `word_write` | `file_path`, `content` (Markdown) or `template` and `values` |
+| `word_write` | `file_path`, `content` (Markdown, with pictures) or `template` and `values`; `notes` names a picture that is not in the file |
+| `html_write` | `file_path`, `content` (Markdown), `title`, `lang`, `embed`; the output has `file_path`, `title`, `bytes`, `pictures`, `notes` |
+| `chart_write` | `file_path` (`.png` or `.svg`), `type`, and `labels` with `series` or `values`, or `rows` with `x` and `y`; `title`, `stacked`, `horizontal`, `show_values`, `width`, `height`, `colors`, `min`, `max` |
 | `pdf_write` | `file_path`, `content` (Markdown), `header`, `footer`, `logo`, `paper`, `landscape`, `size`, `font`; the output has `pages` and `notes` |
 | `pdf_form_read` | `file_path`, `password`; the output has `fields` (`name`, `label`, `type`, `page`, `value`, `options`, `required`) |
 | `pdf_form_fill` | `template`, `file_path`, `values` (by name or label), `flatten`; the output has `empty` (required fields with no value) and `notes` |
@@ -453,6 +464,7 @@ Shipped components called through `component:`:
 | `image_read` | `file_path`; the output has `format`, `width`, `height`, `bytes`, and `taken`, `camera`, `place` when the file has them |
 | `image_write` | `file_path`, `source`, `width`, `height`, `cover`, `max_bytes`, `quality`, `crop`, `rotate`, `flip`, `grayscale`, `format`; the copy has no date and place |
 | `telegram_file` | `file_id`, `outputFile`; the output is the path of the saved file |
+| `telegram_send_file` | `chat_id`, `file_path`, `caption`, `reply_to`, `as` (`photo` or `document`) |
 | `calendar_read` | `calendar`, `from`, `to`, `query`, `limit`, `timezone`; the output has `events` |
 | `calendar_free` | `calendar`, `from`, `to`, `minutes`, `hours`, `weekdays`, `gap`, `step`, `limit`; the output has `slots` |
 | `calendar_write` | `calendar`, `title`, `start`, `end` or `minutes`, `attendees`, `repeat`, `reminder`, `id`, `occurrence`, `cancel`, `if_free`, `invite`; the output has `done` (`added`, `busy`, ...) and `event` |
@@ -1063,7 +1075,7 @@ kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; with
 kdeps knowledge move shop                # after you move or rename the folder of the project shop
 ```
 
-- `kdeps: ">=3.44.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+- `kdeps: ">=3.45.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
   with a clear message. A kdeps before v3.43.0 ignores the line.
 - A backup with no `--encrypt` holds the API keys as plain text.
 - Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
@@ -1119,6 +1131,27 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Shrinking or turning a photo for a chat with Python: a chat turns a sideways photo
   upright and makes a picture over 3.7 MB or 8000 pixels smaller itself. Use `image_write`
   to pay for fewer pixels, or to take the date and place of a photo away.
+- Writing Python to change Markdown into HTML, to read a table of an answer, or to draw a
+  chart: use `toHTML`, `toMarkdown`, `fromMarkdown` and `chart()` (`references/expressions.md`).
+- Sending the Markdown of a model as the text of an email, or putting it in a page as it
+  is: an email program shows the stars. Send `html: "{{ toHTML(get('llm').message.content) }}"`.
+- Putting the HTML of `toHTML` in a page when the text came from a model that read a web
+  page or a file: it has no scripts, but a browser loads its pictures. The page of a new
+  project shows the Markdown of an answer safely by itself.
+- Calculating with a cell of `fromMarkdown(...).tables`: every value is a text (`float(.Sales)`).
+- Loading a web address with `load_document`: it reads files only. Use `web_scraper`, or
+  `http_request` with `toMarkdown(get('fetch').body, 'main')`.
+- Expecting the text of `htmlText` or of a loaded `.html` file to be as in v3.44.0:
+  `htmlText` has a line for each heading, paragraph and row now, `load_document` gives
+  Markdown for an `.html` file, and the front matter of a `.md` file is in `metadata`.
+- Showing a chart in a page with `<img src="/api/v1/chart">` on a route with a token: a
+  browser sends none for a picture. Make that route `public: true`, only for a chart that
+  everyone may see.
+- A PNG chart with Chinese, Japanese or Arabic text: the letters are missing. Use `.svg`.
+- Sending a file to Slack or Discord with a component: v3.45.0 has one for Telegram only
+  (`telegram_send_file`). Send a link.
+- Giving `subagents.tools: all` to a chat that reads text you do not control: each subagent
+  can then change files and run commands. A copy of the repository is not a sandbox.
 - Reading a JSON lines file with `fromJSON`: it gives nothing. Use `fromJSONL`.
 - Calculating with a value of `fromXML`: every value is a text. Write `float(.Amount)`.
 - Expecting a list from `fromXML` for an element that is there once: name it in

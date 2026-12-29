@@ -1,0 +1,6 @@
+name: skill-test-pages
+version: "1.0.0"
+type: workflow
+description: Skill fixture - Markdown to a web page, a chart, and a Word file with the chart
+license: Apache-2.0
+tags: [skill, test]

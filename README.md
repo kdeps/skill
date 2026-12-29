@@ -8,12 +8,12 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 
 ## Quick start
 
-**1. Install kdeps.** The skill targets kdeps **v3.44.0**: every key, command and example in it is checked against that release.
+**1. Install kdeps.** The skill targets kdeps **v3.45.0**: every key, command and example in it is checked against that release.
 
 ```bash
-V=v3.44.0
+V=v3.45.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.44.0
+kdeps --version   # 3.45.0
 ```
 
 **2. Add the skill to your coding agent.**
@@ -106,6 +106,7 @@ CI runs all three on every push to `main`.
 | `workflows/file-answer` | `apiResponse: file:` from one folder |
 | `workflows/session` | `session:` SQLite config |
 | `workflows/documents` | `sheet_write`, `sheet_read`, `word_write`, `pdf_write`, and `calendar_write` with `if_free` |
+| `workflows/pages` | `fromMarkdown`, `toHTML`, `toMarkdown`, `chart()`, `chart_write`, `html_write`, a picture in `word_write` |
 | `workflows/files` | `fromXML`, `toYAML`, `data_write`, `data_read`, `image_write`, `image_read`, `pdf_pages`, `archive_write`, `archive_read` |
 | `workflows/watch` | `poll.watch`, a `folder:` listener, `'saved'` values, evals with `saved:` and `listener:` |
 | `workflows/error-answers` | `statusCode`, `success: false`, `failOnError`, retry with `fallback:`, SQL named params |
