@@ -1,0 +1,12 @@
+actionId: bundle
+flow:
+  requires: [letter, size]
+component:
+  name: pdf_pages
+  with:
+    file_path: out/order.pdf
+    sources:
+      - out/letter.pdf
+      - out/thumb.png                    # a picture becomes a page
+    stamp: DRAFT
+    footer: "Page {page} of {pages}"

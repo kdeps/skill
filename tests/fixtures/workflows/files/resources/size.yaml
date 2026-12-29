@@ -1,0 +1,7 @@
+actionId: size
+flow:
+  requires: [thumb]
+component:
+  name: image_read
+  with:
+    file_path: out/thumb.png

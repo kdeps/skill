@@ -1,0 +1,8 @@
+actionId: first
+flow:
+  requires: [data]
+component:
+  name: data_read
+  with:
+    file_path: out/order.yaml
+    path: items[0]                       # the value is in get('first').value

@@ -1,0 +1,8 @@
+actionId: letter
+flow:
+  requires: [first]
+component:
+  name: pdf_write
+  with:
+    file_path: out/letter.pdf
+    content: "# Order\n\n{{ toTable(map(get('order').item, {item: #}), ['item']) }}"

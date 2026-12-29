@@ -74,6 +74,11 @@ deploy:
       path: ""    # optional default when stdin and --file are empty
 ```
 
+`kdeps run workflow.yaml --file doc.txt` also works for a workflow with no `sources: [file]`.
+When the workflow has a server, the notice `run.file_not_used` says that the file was not used.
+A zip or tar archive, or a saved email (`.eml`, `.msg`, `.mbox`), gives the text of each
+file or attachment under a heading with its name.
+
 Inside resources, file input populates four body keys:
 
 | Key | Description |

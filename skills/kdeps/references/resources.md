@@ -151,9 +151,14 @@ data) if you also store conversation state server-side.
 
 `context.files` takes images, text files (`.txt`, `.md`, `.csv`, code), and PDF, Word,
 Excel, PowerPoint and OpenDocument files: the model gets their text below the prompt
-(a sheet as CSV, the tables of a PDF as Markdown). The whole file is sent: for a long
-one, use `load_document` and send the parts that you need. A ZIP, a sound file or a
-scanned PDF fails the step: read a scan with `ocr_pdf`. A request without the upload is a 400; to make it optional, write
+(a sheet as CSV, the tables of a PDF as Markdown). A zip or tar archive gives the text of
+each file under a heading with its name, and a saved email (`.eml`, `.msg`, `.mbox`) its
+text and that of each attachment; a last line names what was not read. The whole file is
+sent: for a long one, use `load_document` and send the parts that you need. A sound file
+or a scanned PDF fails the step: read a scan with `ocr_pdf`. A picture that the model
+services take (JPEG, PNG, GIF, WebP, upright, at most 3.7 MB and 8000 pixels a side) goes
+as it is; kdeps turns a sideways photo upright, sends BMP and TIFF as PNG or JPEG, and
+makes a larger picture smaller. HEIC and AVIF are an error (a 400 for an upload). A request without the upload is a 400; to make it optional, write
 `"{{ default(get('file', 'filepath'), '') }}"`.
 
 ### Long documents and long chats
@@ -1005,9 +1010,11 @@ component:
   name: load_document
   with:
     source: "..."              # required: Path to the document, or a folder
-    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, csv, text, directory, epub, rtf, pandoc.
-                               # Leave it out to use the file extension
-    columns: []                # CSV and Excel - optional column filter. Empty loads all columns
+    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, csv, text, archive, email, directory,
+                               # epub, rtf, pandoc. Leave it out to use the file extension
+    columns: []                # CSV, Excel and records - optional column filter. Empty loads all columns
+    records: "..."             # JSON, XML, YAML, TOML - where the records are: orders, Invoice.InvoiceLine,
+                               # or . for a file whose top is the list. One document for each record
     password: "..."            # PDF only - decryption password for encrypted PDFs
     chunkSize: 0               # Split into chunks of this many characters (for RAG). 0 = no splitting
     chunkOverlap: 0            # Characters of overlap between consecutive chunks
@@ -1024,12 +1031,21 @@ files itself, with no other program:
 | `.docx`, `.odt` | One, in Markdown: headings, lists, tables, footnotes |
 | `.xlsx`, `.ods` | One a row of each sheet, as `name: value` lines (`sheet`, `row`). A date is `2026-12-26`, `25%` is `0.25`, a formula is its last result |
 | `.pptx`, `.odp` | One a slide, with its notes (`slide`, `total_slides`) |
+| `.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.gz`, `.bz2` | Those of each file in it, read by its own type (`filename`, such as `2026/invoice-12.pdf`) |
+| `.eml`, `.msg`, `.mbox` | The email first (`from`, `to`, `subject`, `date`, `attachments`), then those of each attachment (`filename`); for a mailbox also `email` and `total_emails` |
+| `.jsonl`, `.ndjson` | One a line, as `name: value` lines (`row`) |
+| `.json`, `.xml`, `.yaml`, `.toml` | One with the text of the file; with `records`, one a record (`customer.name: Ann`, `lines[0].qty: 2`) |
 | `.epub`, `.rtf`, `type: pandoc` | Needs `pandoc` |
 
 `type: directory` reads every file of a folder and its subfolders by its own type; it
 skips files that are not text. A PDF with no text on any page (a scan) fails the step:
 use `ocr_pdf`. An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails
 with an error that says so: save it as `.xlsx`, `.docx` or `.pptx`.
+For an archive or an email, `notRead` lists the files that gave no document and why
+(`{"file": "2026/logo.png", "why": "it is image"}`): a picture, a file with a password,
+the encrypted part of an email, more than 2000 files, more than three levels deep. 7z,
+RAR and xz are an error. The files of one archive can be 256 MiB together
+(`KDEPS_LOADER_MAX_BYTES`). A folder with archives in it reads them as folders.
 `kdeps run --file` gives the same text in `input('fileContent')` (a spreadsheet: the
 first sheet as CSV), and `search_local` finds text in these files.
 
@@ -1053,7 +1069,7 @@ component:
 component:
   name: sheet_write
   with:
-    file_path: data/report.xlsx        # required; made when it is not there (the folder must be there)
+    file_path: data/report.xlsx        # required; made when it is not there, with its folder
     columns: [customer, total]
     rows: "{{ filter(get('orders').rows, .total > 1000) }}"   # replaces the rows of the sheet
     # append: true                     # add the rows at the end
@@ -1106,8 +1122,164 @@ letters are built in; Chinese and Japanese use a font of the computer or `font`;
 Hebrew and Indic text is an error: use `word_write`. To let a caller download a file,
 answer with `apiResponse: file:`; to send it, use `attachments:` of `email_send`.
 
+## pdf_form_read, pdf_form_fill and pdf_pages (components)
+
+```yaml
+component:
+  name: pdf_form_read                  # get('fields').fields: name, label, type, page, value, options, required
+  with:
+    file_path: forms/claim.pdf
+```
+
+```yaml
+component:
+  name: pdf_form_fill
+  with:
+    template: forms/claim.pdf          # required: the form
+    file_path: "claims/{{ get('id') }}.pdf"   # required: the copy with the values
+    values:                            # by name or label; City is enough for form1[0].page1[0].City[0]
+      applicant: {name: "{{ get('name') }}"}
+      country: Netherlands             # an option of the form
+      newsletter: true                 # a box; a list for a field that takes more than one option
+    # flatten: true                    # the values become a part of the page
+```
+
+An unknown field, an option that the form does not have or a text that is too long stops
+the step, and no file is written. `get('claim').empty` has the required fields that are
+still empty. kdeps does not calculate fields (give a total yourself) and cannot sign; a
+form with no fields, an XFA form, or one whose owner does not allow filling is an error.
+
+```yaml
+component:
+  name: pdf_pages
+  with:
+    file_path: out/offer.pdf           # required; can be one of the sources
+    sources:                           # required
+      - letter.pdf
+      - {file: terms.pdf, pages: "1-2"}   # 1-3,7  5-last  3-1; also rotate: 90|180|270, password:
+      - receipt.jpg                    # a picture (PNG, JPEG, GIF, WebP) becomes a page
+    # stamp: DRAFT                     # gray letters over each page; load_document does not read them
+    # footer: "Page {page} of {pages}"
+    # new_password: "{{ secret('offer_password') }}"   # AES-256
+    # split_every: 1                   # out/offer-1.pdf, out/offer-2.pdf ...: get('bundle').files
+    # password: "..."                  # of the sources; with no new_password the result has none
+```
+
 As tools of a chat (`loop: {tools: [sheet_read, sheet_write, word_write, pdf_write]}`),
-the writers need the permission mode `workspace-write`, as `write_file` does.
+the writers need the permission mode `workspace-write`, as `write_file` does. All of them
+make the folder of `file_path` when it is not there.
+
+## archive_read and archive_write (components)
+
+```yaml
+component:
+  name: archive_read
+  with:
+    file_path: "{{ get('file', 'filepath') }}"   # a zip or tar archive, or a saved email (its attachments)
+    extract_to: work/upload            # without it, the step only lists the files
+    files: ["*.pdf", "*.xlsx"]         # without it, all files
+```
+
+`get('unpack').files` has the `name` and `size` of each file, and with `extract_to`
+`get('unpack').paths` has the path of each unpacked file. kdeps makes the folder and
+replaces a file of the same name. A name with `..` becomes `file-N`. To read only the text
+of the files, use `load_document`: nothing needs to be unpacked.
+
+```yaml
+component:
+  name: archive_write
+  with:
+    file_path: out/reports.zip         # .zip, .tar.gz, .tgz or .tar; replaces a file that is there
+    sources:
+      - out/report.pdf
+      - out/charts                     # a folder, with all its files (links are left out)
+      - {file: out/data.csv, name: orders-2026.csv}
+```
+
+The output has `file_path`, `files` (how many), `bytes` and `notes`. The limit is 1 GiB.
+
+## data_read and data_write (components)
+
+For a model, and for a data file that is too large for a value. In a step, the functions
+`fromXML`, `toYAML` and the others (see `expressions.md`) do the same with less to write.
+
+```yaml
+component:
+  name: data_read                      # JSON, JSON lines, XML, YAML or TOML
+  with:
+    file_path: data/orders.json
+    path: orders[0]                    # also orders[*].total; without it the file, or an outline of a large one
+    # offset: 20                       # a list comes 20 items at a time
+    # limit: 50
+```
+
+```yaml
+component:
+  name: data_write
+  with:
+    file_path: out/settings.toml       # the end chooses the format: .json, .jsonl, .xml, .yaml, .toml
+    data: {server: {port: 8080}}
+    # append: true                     # rows at the end of a .jsonl file
+```
+
+The value of the first step is `get('firstOrder').value`.
+
+## image_read and image_write (components)
+
+```yaml
+component:
+  name: image_read                     # JPEG, PNG, GIF, WebP, BMP, TIFF
+  with:
+    file_path: uploads/IMG_0412.jpg
+```
+
+The output has `format`, `width`, `height` (as a viewer shows the picture), `megapixels`,
+`bytes`, and only when the file has them `taken`, `camera` and `place` (`latitude`,
+`longitude`, `altitude`).
+
+```yaml
+component:
+  name: image_write
+  with:
+    file_path: out/small.jpg           # required; its end chooses the format (.jpg, .png, .gif, .bmp, .tiff; not WebP)
+    source: uploads/IMG_0412.jpg       # required; can be the same file
+    width: 1600                        # a box that the picture must fit in; never made larger
+    height: 1600
+    # cover: true                      # exactly width x height, cut on two sides: a thumbnail
+    # max_bytes: 5000000               # lower quality, then fewer pixels, until the file fits
+    # quality: 85                      # JPEG
+    # crop: {left: 0, top: 1800, width: 1240, height: 400}
+    # rotate: 90                       # clockwise: 90, 180 or 270
+    # flip: horizontal                 # or vertical
+    # grayscale: true
+```
+
+The order is `crop`, `rotate`, `flip`, then the size. A photo that a phone wrote on its
+side comes out upright. The copy has no date, camera or place: with only `file_path` and
+`source` that is all that changes. HEIC and AVIF are not read. Neither tool shows the
+picture to a model: give it to a chat in `files:` for that.
+
+## telegram_file (component)
+
+A message with a photo has no `text`: it has `photo`, a list of sizes, and maybe `caption`.
+
+```yaml
+actionId: photo
+validations:
+  skip:
+    - "len(input('message')?.photo ?? []) == 0"
+component:
+  name: telegram_file
+  with:
+    file_id: "{{ last(input('message').photo).file_id }}"   # the last one is the largest
+    # outputFile: "photos/{{ input('message').message_id }}.jpg"   # default: a temporary file, kept for a day
+```
+
+`get('photo')` is the path of the saved file: give it to a chat in `files:`. A file sent
+"as a file" is in `input('message').document`, a voice message in `.voice`. At most 20 MB.
+On Slack, save `input('files')[0].url_private` with `http_request`, `saveTo:` and the
+bot token as a Bearer header (`get('photo').savedTo`); on Discord,
+`input('attachments')[0].url` with no header.
 
 ## calendar_read, calendar_free and calendar_write (components)
 

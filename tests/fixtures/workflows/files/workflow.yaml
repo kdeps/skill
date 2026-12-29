@@ -1,0 +1,25 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.44.0"     # data_write, image_write, pdf_pages and archive_write need this release
+
+metadata:
+  name: skill-test-files
+  version: "1.0.0"
+  description: Skill fixture - data files, a picture, PDF pages and a zip
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17644
+    routes:
+      - path: /pack
+        methods: [POST]
+
+evals:                # run it in a folder that has logo.png: the files go to out/, which kdeps makes
+  - name: an XML order becomes a YAML file, a PDF and a zip
+    request:
+      method: POST
+      path: /pack
+      body: {xml: "<order id='12'><item>Helmet</item><item>Lamp</item></order>"}
+    assert: {status: 200, body: {contains: '"first":"Helmet"'}}

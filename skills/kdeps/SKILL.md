@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.43.2"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.44.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.43.2**. Every key, command and example here is
+This skill targets kdeps **v3.44.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.43.2
+V=v3.44.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.43.2
+kdeps --version   # 3.44.0
 ```
 
 ## Install this skill
@@ -88,10 +88,16 @@ Built-in agent tools (always available unless an env var is listed):
 | `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
-| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML or CSV file, or of a whole folder; optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
+| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML or CSV file, of the files in a zip or tar archive, of a saved email (`.eml`, `.msg`, `.mbox`) with its attachments, or of a whole folder; a document for each record of a data file (`records`); optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
 | `sheet_read` / `sheet_write` | - | The rows of a sheet of an Excel or `.ods` file / make an `.xlsx` file, or change one: rows, `append`, `key`, single `cells` |
 | `word_write` | - | Make a `.docx` file from Markdown, or fill in the `{{name}}` places of a Word template |
 | `pdf_write` | - | Make a PDF from Markdown, with a logo, a header and page numbers |
+| `pdf_form_read` / `pdf_form_fill` | - | The fields of a PDF form / a copy of the form with values in it (`flatten` makes them a part of the page) |
+| `pdf_pages` | - | A new PDF from pages of other PDF files and pictures: join, take pages, turn, split, `stamp`, `footer`, `new_password` |
+| `archive_read` / `archive_write` | - | List or unpack a zip or tar archive, or save the attachments of a saved email / make a `.zip`, `.tar.gz` or `.tar` |
+| `data_read` / `data_write` | - | The value at a path of a JSON, JSON lines, XML, YAML or TOML file, a list 20 items at a time, an outline of a large file / write a value as such a file |
+| `image_read` / `image_write` | - | The format, size, date, camera and place of a picture / a smaller, cut, turned or converted copy (JPEG, PNG, GIF, BMP, TIFF; WebP is read only). They do not show the picture to the model |
+| `telegram_file` | `TELEGRAM_BOT_TOKEN` | Save a photo, a file or a voice message that a user sent to a Telegram bot, by its `file_id` |
 | `calendar_read` / `calendar_free` | `CALENDAR_URL` (an iCal address), or `calendar:` with an `.ics` file | The events of a period, repeats included / free times for an appointment |
 | `calendar_write` | - for an `.ics` file; `CALDAV_URL`, `CALDAV_USERNAME`, `CALDAV_PASSWORD` for a server | Add, change or cancel an event, refuse a busy time (`if_free`), make the invitation |
 | `feed_read` | - | The items of an RSS, Atom or JSON feed (`id`, `title`, `url`, `date`, `author`, `summary`) |
@@ -432,11 +438,21 @@ Shipped components called through `component:`:
 | `web_search` / `exa_search` | `query`, `limit`, `format` (`json`: a list of `{title, description, url}`) |
 | `email_send` / `email_read` | `to`, `subject`, `text`, `html`, `attachments` / `unread`, `from`, `since`, `limit`, `mark_read`, `save_to` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
-| `load_document` | `source`, `type`, `columns`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` |
+| `load_document` | `source`, `type`, `columns`, `records`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` (`notRead` for an archive or an email) |
 | `sheet_read` | `file_path`, `sheet`, `columns`, `headerRow`, `offset`, `maxRows`; the output has `rows`, `columns`, `sheets`, `total` |
 | `sheet_write` | `file_path`, `rows` or `cells`, `sheet`, `columns`, `append`, `key`, `headerRow` |
 | `word_write` | `file_path`, `content` (Markdown) or `template` and `values` |
 | `pdf_write` | `file_path`, `content` (Markdown), `header`, `footer`, `logo`, `paper`, `landscape`, `size`, `font`; the output has `pages` and `notes` |
+| `pdf_form_read` | `file_path`, `password`; the output has `fields` (`name`, `label`, `type`, `page`, `value`, `options`, `required`) |
+| `pdf_form_fill` | `template`, `file_path`, `values` (by name or label), `flatten`; the output has `empty` (required fields with no value) and `notes` |
+| `pdf_pages` | `file_path`, `sources` (a path, or `{file, pages, rotate, password}`), `stamp`, `footer`, `new_password`, `split_every`, `password`; the output has `pages`, and `files` with `split_every` |
+| `archive_read` | `file_path` (an archive or a saved email), `extract_to`, `files` (patterns); the output has `files` (`name`, `size`), and `paths` with `extract_to` |
+| `archive_write` | `file_path`, `sources` (a file, a folder, or `{file, name}`); the output has `files` (how many), `bytes`, `notes` |
+| `data_read` | `file_path`, `path` (`orders[0].customer`, `orders[*].total`), `offset`, `limit`; the output has `value`, or `outline` for a large file |
+| `data_write` | `file_path` (its end chooses the format), `data`, `append` (for `.jsonl`) |
+| `image_read` | `file_path`; the output has `format`, `width`, `height`, `bytes`, and `taken`, `camera`, `place` when the file has them |
+| `image_write` | `file_path`, `source`, `width`, `height`, `cover`, `max_bytes`, `quality`, `crop`, `rotate`, `flip`, `grayscale`, `format`; the copy has no date and place |
+| `telegram_file` | `file_id`, `outputFile`; the output is the path of the saved file |
 | `calendar_read` | `calendar`, `from`, `to`, `query`, `limit`, `timezone`; the output has `events` |
 | `calendar_free` | `calendar`, `from`, `to`, `minutes`, `hours`, `weekdays`, `gap`, `step`, `limit`; the output has `slots` |
 | `calendar_write` | `calendar`, `title`, `start`, `end` or `minutes`, `attendees`, `repeat`, `reminder`, `id`, `occurrence`, `cancel`, `if_free`, `invite`; the output has `done` (`added`, `busy`, ...) and `event` |
@@ -1047,7 +1063,7 @@ kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; with
 kdeps knowledge move shop                # after you move or rename the folder of the project shop
 ```
 
-- `kdeps: ">=3.43.2"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+- `kdeps: ">=3.44.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
   with a clear message. A kdeps before v3.43.0 ignores the line.
 - A backup with no `--encrypt` holds the API keys as plain text.
 - Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
@@ -1097,8 +1113,18 @@ kdeps knowledge move shop                # after you move or rename the folder o
   first. Test the request value, or set it in an earlier step.
 - Putting instructions in a `role: assistant` message of `scenario:`: the model reads it
   as its own earlier answer. Use `role: system`.
-- Sending a scanned PDF, a ZIP or a sound file in `context.files`: the step fails. A chat
-  takes images, text files, and PDF and Office files with text. Read a scan with `ocr_pdf`.
+- Sending a scanned PDF, a sound file, or a HEIC or AVIF photo in `context.files`: the step
+  fails. A chat takes images (JPEG, PNG, GIF, WebP, BMP, TIFF), text files, PDF and Office
+  files with text, zip and tar archives, and saved emails. Read a scan with `ocr_pdf`.
+- Shrinking or turning a photo for a chat with Python: a chat turns a sideways photo
+  upright and makes a picture over 3.7 MB or 8000 pixels smaller itself. Use `image_write`
+  to pay for fewer pixels, or to take the date and place of a photo away.
+- Reading a JSON lines file with `fromJSON`: it gives nothing. Use `fromJSONL`.
+- Calculating with a value of `fromXML`: every value is a text. Write `float(.Amount)`.
+- Expecting a list from `fromXML` for an element that is there once: name it in
+  `{lists: ['InvoiceLine']}`.
+- Trusting the text of a saved email or of a file in a zip: it comes from other people.
+  Say in the prompt that it is data, and limit the tools of the agent.
 - Searching the text of a PDF with a pattern from before v3.43.2: a table is Markdown now,
   and a wide gap in a line is a tab.
 - Writing a route as `/users/{id}`: write `/users/:id` and read it with `get('id')`.
@@ -1127,9 +1153,8 @@ kdeps knowledge move shop                # after you move or rename the folder o
   runs is a new visitor. Write and read it with `'saved'` (`get('last', 'saved', 0)`).
 - Misspelling a storage name (`set('a', 1, 'sesion')`): the run stops; `kdeps validate` finds it.
 - Building a "did it change?" check by hand around a `poll:`: use `poll.watch`.
-- Writing a file to a folder that is not there (`file_path: data/report.xlsx` in a new
-  project): `sheet_write`, `word_write`, `pdf_write` and `calendar_write` do not make
-  the folder. Make it first, or commit it with a `.gitkeep`.
+- Using `pdf_form_fill` on a form for a pen (no fields) or an XFA form: it gives an error.
+  Make a new PDF with `pdf_write`. kdeps does not calculate or sign a form.
 - Expecting a time after a YAML date without quotes: `from: 2027-01-04` is the text
   `2027-01-04` now, not `2027-01-04T00:00:00Z`.
 - Giving a chat with visitors `calendar_read`: it shows the titles and descriptions of the

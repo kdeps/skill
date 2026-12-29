@@ -253,6 +253,7 @@ validate_path "workflow/own-connector" "$FIXTURES/workflows/own-connector"
 validate_path "workflow/store-data" "$FIXTURES/workflows/store-data"
 validate_path "workflow/personal-data" "$FIXTURES/workflows/personal-data"
 validate_path "workflow/documents" "$FIXTURES/workflows/documents"
+validate_path "workflow/files" "$FIXTURES/workflows/files"
 validate_path "workflow/watch" "$FIXTURES/workflows/watch"
 validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
@@ -359,15 +360,20 @@ if $RUN_TESTS; then
   done
 
   # The steps write Excel, Word, PDF and calendar files to out/ of the folder where kdeps
-  # runs; they do not make the folder. Then kdeps reads its own files.
+  # runs, and make that folder. Then kdeps reads its own files.
   DOC_DIR=$(mktemp -d)
-  mkdir "$DOC_DIR/out"
   run_smoke "documents (kdeps test evals)" \
     "(cd \"$DOC_DIR\" && kdeps test \"$FIXTURES/workflows/documents\")"
   run_smoke "documents (read the Excel file)" \
     "(cd \"$DOC_DIR\" && kdeps run \"$FIXTURES/workflows/file-input\" --file out/orders.xlsx 2>/dev/null) | grep -q 'Ann,1250.5,2026-12-01'"
   run_smoke "documents (read the PDF table)" \
     "(cd \"$DOC_DIR\" && kdeps run \"$FIXTURES/workflows/file-input\" --file out/report.pdf 2>/dev/null) | grep -q '| Ann | 1250.5 |'"
+  # Data files, a picture, PDF pages and a zip; then kdeps reads its own zip.
+  cp "$FIXTURES/workflows/files/logo.png" "$DOC_DIR/"
+  run_smoke "files (kdeps test evals)" \
+    "(cd \"$DOC_DIR\" && kdeps test \"$FIXTURES/workflows/files\")"
+  run_smoke "files (read the zip)" \
+    "(cd \"$DOC_DIR\" && kdeps run \"$FIXTURES/workflows/file-input\" --file out/order.zip 2>/dev/null) | grep -q 'items.yaml'"
   rm -rf "$DOC_DIR"
 
   # A folder listener: --tick runs the oldest file now.
