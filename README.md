@@ -2,26 +2,13 @@
 
 [![Test fixtures](https://github.com/kdeps/skill/actions/workflows/test.yml/badge.svg)](https://github.com/kdeps/skill/actions/workflows/test.yml)
 
-An [agent skill](https://agentskills.io) that teaches AI coding agents how to
-create [kdeps](https://github.com/kdeps/kdeps) components, agents (workflows),
-and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
+With this skill, your AI coding agent (Claude Code, Cursor, Grok and others) knows how to write [kdeps](https://github.com/kdeps/kdeps) projects. You say what you want in plain words, and the agent writes correct YAML: the keys, the commands and the packaging for the [kdeps.io](https://kdeps.io) registry.
 
-## What it covers
+kdeps runs AI agents from YAML files on your own computer. An [agent skill](https://agentskills.io) is a folder of instructions that a coding agent loads when a task needs it.
 
-- Choosing between a component, an agent, or an agency
-- Scaffolding `workflow.yaml`, `component.yaml`, and `agency.yaml`
-- Writing resources: all 22 primary actions plus `apiResponse`
-- Workflow input (`api`, `file`, listeners for webhooks, schedules and chat services), run control (approve, cancel, replay), `webServer`, and session
-- Connectors with vault secrets, MCP client and server
-  (`kdeps [path]`)
-- Components, agencies, expressions, validation, and error handling
-- Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`,
-  `kdeps bundle`, `kdeps verify`, `kdeps submit`)
+## Quick start
 
-## kdeps version
-
-This skill targets kdeps **v3.43.2**. Every key, command and example here is
-checked against that release. Install the same version:
+**1. Install kdeps.** The skill targets kdeps **v3.43.2**: every key, command and example in it is checked against that release.
 
 ```bash
 V=v3.43.2
@@ -29,16 +16,26 @@ curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s
 kdeps --version   # 3.43.2
 ```
 
-## Install
+**2. Add the skill to your coding agent.**
 
 ```bash
 npx skills add https://github.com/kdeps/skill --skill kdeps
 ```
 
-Use `-y` to skip prompts and `-g` to install globally (available across all
-projects).
+Use `-y` to skip the questions and `-g` to install it for all your projects.
 
-**Alternative** — clone and copy the skill directory:
+**3. Ask for something.** The skill loads by itself when you ask the agent to build with kdeps. For example:
+
+```text
+Make a kdeps agent that answers questions over an HTTP API with a local model.
+Validate it and run its tests.
+```
+
+The agent makes the project files, then checks them with `kdeps validate` and `kdeps test`.
+
+### Install without npx
+
+Clone the repository and copy the skill folder:
 
 ```bash
 git clone https://github.com/kdeps/skill /tmp/kdeps-skill
@@ -47,9 +44,19 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.cursor/skills/kdeps   # Cursor
 cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 ```
 
-The skill activates when you ask the agent to build something with kdeps.
+## What the skill teaches the agent
 
-Docs: [kdeps.com/getting-started/agent-skills](https://kdeps.com/getting-started/agent-skills)
+- Choosing between a component, an agent (a workflow), or an agency
+- Scaffolding `workflow.yaml`, `component.yaml`, and `agency.yaml`
+- Writing resources: each primary action (`chat`, `agent`, component calls and more) plus `apiResponse`
+- Workflow input (`api`, `file`, listeners for webhooks, schedules and chat services), run control (approve, cancel, replay), `webServer`, and session
+- Connectors with vault secrets, MCP client and server (`kdeps [path]`)
+- Components, agencies, expressions, validation, and error handling
+- Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`, `kdeps bundle`, `kdeps verify`, `kdeps create`)
+
+More about writing kdeps projects with a coding agent: [AI-assisted authoring](https://kdeps.com/reference/ai-assisted-authoring) on kdeps.com.
+
+The rest of this page is for people who change the skill.
 
 ## Layout
 
@@ -72,9 +79,9 @@ tests/                      # CI only — not installed with the skill
   fixtures/                 # minimal workflows used by the test script
 ```
 
-## Test fixtures
+## Test the skill
 
-Requires `kdeps` on your PATH:
+The tests check that each example in the skill is valid for the pinned kdeps version. They need `kdeps` on your PATH:
 
 ```bash
 ./tests/validate.sh          # pinned version, validate, manifests, registry, bundle, install
