@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.43.1"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.43.2"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.43.1**. Every key, command and example here is
+This skill targets kdeps **v3.43.2**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.43.1
+V=v3.43.2
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.43.1
+kdeps --version   # 3.43.2
 ```
 
 ## Install this skill
@@ -89,6 +89,12 @@ Built-in agent tools (always available unless an env var is listed):
 | `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
 | `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
+| `sheet_read` / `sheet_write` | - | Read, make and change Excel files |
+| `word_write` | - | Make a Word file from Markdown or a template |
+| `pdf_write` | - | Make a PDF from Markdown |
+| `calendar_read` / `calendar_write` / `calendar_free` | - | Read a calendar, make appointments, find free times (CalDAV too) |
+| `feed_read` | - | Read an RSS, Atom or JSON feed |
+| folder listener | - | Start a run for each new or changed file in a folder |
 | `ocr_image` / `ocr_pdf` | - | Read text from a picture or a scanned PDF with a local tesseract |
 | `embedding_vectorize` / `embedding_search` | - | Index text into the local embedding DB and search it by keyword (any word of the question, rare words count most) |
 | `memory_save` / `memory_search` / `memory_delete` / `memory_query` | - | Facts that last across sessions; with `loop.memory: true` they are in the prompt of each turn |
@@ -843,7 +849,7 @@ kdeps test my-agency/                      # the evals of every agent
 kdeps run my-agency/agents/greeter         # one agent; it can still call the others
 kdeps verify my-agency/                      # LLM-agnostic check
 kdeps bundle package my-agency/            # -> my-agency-1.0.0.kagency
-kdeps install docker/image                 # v3.43.1: once per computer or CI job, before bundle build
+kdeps install docker/image                 # v3.43.2: once per computer or CI job, before bundle build
 kdeps bundle build my-agency/ --tag my-agency:latest    # Docker image
 kdeps export iso my-agency/                # bootable ISO
 kdeps export k8s my-agency/                # Kubernetes manifests
