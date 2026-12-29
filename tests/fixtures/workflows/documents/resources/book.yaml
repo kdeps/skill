@@ -1,0 +1,10 @@
+actionId: book
+validations: {routes: [/book], required: [name, start]}
+component:
+  name: calendar_write
+  with:
+    calendar: out/bookings.ics           # or "caldav:Work" for a calendar on a server
+    title: "Visit of {{ get('name') }}"
+    start: "{{ get('start') }}"
+    minutes: 30
+    if_free: true                        # done is busy, and nothing is written, when the time is taken

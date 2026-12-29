@@ -1,0 +1,38 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.43.2"     # the sheet, Word, PDF and calendar components need this release
+
+metadata:
+  name: skill-test-documents
+  version: "1.0.0"
+  description: Skill fixture - an Excel, a Word and a PDF file, and a booking in a calendar
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17643
+    routes:
+      - path: /report
+        methods: [POST]
+      - path: /book
+        methods: [POST]
+  runtime:
+    timezone: Europe/Amsterdam
+
+evals:                # run it in an empty folder: the files go to out/
+  - name: the rows go to Excel, Word and PDF
+    request:
+      method: POST
+      path: /report
+      body:
+        orders:
+          - {customer: Ann, total: 1250.5, date: "2026-12-01"}
+          - {customer: Bob, total: 80, date: "2026-12-02"}
+    assert: {status: 200, body: {contains: '"large":1'}}
+  - name: the second visitor of one time gets a 409
+    request: {method: POST, path: /book, body: {name: Ann, start: "2027-01-04T10:30"}}
+    assert: {status: 200, body: {contains: added}}
+    then:
+      - request: {method: POST, path: /book, body: {name: Bob, start: "2027-01-04T10:30"}}
+        assert: {status: 409}

@@ -20,13 +20,13 @@ and agencies — with [kdeps.io](https://kdeps.io) registry packaging built in.
 
 ## kdeps version
 
-This skill targets kdeps **v3.43.1**. Every key, command and example here is
+This skill targets kdeps **v3.43.2**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.43.1
+V=v3.43.2
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.43.1
+kdeps --version   # 3.43.2
 ```
 
 ## Install
@@ -98,6 +98,8 @@ CI runs all three on every push to `main`.
 | `workflows/web-app` | Path parameters, form `rules:`, `renewSession()` / `clearSession()`, `spa: true` |
 | `workflows/file-answer` | `apiResponse: file:` from one folder |
 | `workflows/session` | `session:` SQLite config |
+| `workflows/documents` | `sheet_write`, `sheet_read`, `word_write`, `pdf_write`, and `calendar_write` with `if_free` |
+| `workflows/watch` | `poll.watch`, a `folder:` listener, `'saved'` values, evals with `saved:` and `listener:` |
 | `workflows/error-answers` | `statusCode`, `success: false`, `failOnError`, retry with `fallback:`, SQL named params |
 | `workflows/control-flow` | `items:` iteration + `before:` expressions |
 | `agencies/simple` | Two-agent agency + `agent:` resource |

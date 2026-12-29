@@ -394,7 +394,8 @@ apiResponse:
   or the caller gets a 404. Let it read `get('deleted')`.
 
 - `kdeps forget TEXT...` finds and deletes whole conversations, visitor sessions and recordings
-  with a text. It does not look in project folders, your databases, backups or at a provider.
+  with a text, and single `'saved'` values. It also looks in what listeners keep and in
+  typed prompts. It does not look in project folders, your databases, backups or at a provider.
 
 See `tests/fixtures/workflows/personal-data/`.
 

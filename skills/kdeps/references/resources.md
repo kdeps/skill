@@ -149,9 +149,11 @@ request body, so a session key named `history` silently shadows the
 request value. Use a distinct name or `input('history')` (strictly request
 data) if you also store conversation state server-side.
 
-`context.files` takes images and text files (`.txt`, `.md`, `.csv`, code). A PDF or
-another binary file fails the step: read it first with `load_document`, or a scan
-with `ocr_pdf`. A request without the upload is a 400; to make it optional, write
+`context.files` takes images, text files (`.txt`, `.md`, `.csv`, code), and PDF, Word,
+Excel, PowerPoint and OpenDocument files: the model gets their text below the prompt
+(a sheet as CSV, the tables of a PDF as Markdown). The whole file is sent: for a long
+one, use `load_document` and send the parts that you need. A ZIP, a sound file or a
+scanned PDF fails the step: read a scan with `ocr_pdf`. A request without the upload is a 400; to make it optional, write
 `"{{ default(get('file', 'filepath'), '') }}"`.
 
 ### Long documents and long chats
@@ -1002,20 +1004,182 @@ Load a document through the kdeps API.
 component:
   name: load_document
   with:
-    source: "..."              # required: Absolute path to the document
-    type: "..."                # Document type. Omitted types follow the file extension
-    columns: []                # CSV only - optional column filter. Empty loads all columns
+    source: "..."              # required: Path to the document, or a folder
+    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, csv, text, directory, epub, rtf, pandoc.
+                               # Leave it out to use the file extension
+    columns: []                # CSV and Excel - optional column filter. Empty loads all columns
     password: "..."            # PDF only - decryption password for encrypted PDFs
     chunkSize: 0               # Split into chunks of this many characters (for RAG). 0 = no splitting
     chunkOverlap: 0            # Characters of overlap between consecutive chunks
     chunkSplitter: "..."       # Splitting strategy when chunkSize is set - recursive (default), token, or markdown
 ```
 
-`type: directory` reads every file of a folder and its subfolders, PDFs one
-Document a page; it skips files that are not text. Each Document's
-`metadata.source` names its file. The output is a JSON string: read it with
-`fromJSON(output('load')).documents`. A PDF with no text on any page (a scan) fails
-the step: use `ocr_pdf`.
+The output is a JSON string: read it with `fromJSON(output('load')).documents`. Each
+Document has `content` and `metadata` (`source` names its file). kdeps reads these
+files itself, with no other program:
+
+| File | Documents |
+|---|---|
+| PDF | One a page (`page`, `total_pages`): tables as Markdown, a tab for a wide gap, and below the text a line for each filled-in form field (`Full name: Ann Lee`, `newsletter: yes`) |
+| `.docx`, `.odt` | One, in Markdown: headings, lists, tables, footnotes |
+| `.xlsx`, `.ods` | One a row of each sheet, as `name: value` lines (`sheet`, `row`). A date is `2026-12-26`, `25%` is `0.25`, a formula is its last result |
+| `.pptx`, `.odp` | One a slide, with its notes (`slide`, `total_slides`) |
+| `.epub`, `.rtf`, `type: pandoc` | Needs `pandoc` |
+
+`type: directory` reads every file of a folder and its subfolders by its own type; it
+skips files that are not text. A PDF with no text on any page (a scan) fails the step:
+use `ocr_pdf`. An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails
+with an error that says so: save it as `.xlsx`, `.docx` or `.pptx`.
+`kdeps run --file` gives the same text in `input('fileContent')` (a spreadsheet: the
+first sheet as CSV), and `search_local` finds text in these files.
+
+## sheet_read and sheet_write (components)
+
+```yaml
+component:
+  name: sheet_read
+  with:
+    file_path: data/orders.xlsx        # required; .xlsx, .xlsm or .ods
+    sheet: Orders                      # default: the first sheet
+    columns: [customer, total, date]   # default: all
+    headerRow: 1                       # the row with the names of the columns
+    offset: 0
+    maxRows: 0
+```
+
+`get('orders').rows` is a list of objects; `columns`, `sheets` and `total` are there too.
+
+```yaml
+component:
+  name: sheet_write
+  with:
+    file_path: data/report.xlsx        # required; made when it is not there (the folder must be there)
+    columns: [customer, total]
+    rows: "{{ filter(get('orders').rows, .total > 1000) }}"   # replaces the rows of the sheet
+    # append: true                     # add the rows at the end
+    # key: invoice                     # change the row with the same invoice, or add it
+    # cells: {B2: Ann, B3: 4}          # single cells, such as a form
+    # sheet: Totals                    # another sheet, or a new one
+```
+
+The other sheets, styles and charts of the file stay. `2026-12-26` becomes a date. Text
+that starts with `=` stays text; a formula is `{formula: "SUM(B2:B9)"}`, and kdeps does
+not calculate it. `.ods` can be read, not written. Runs that write one file wait for
+each other.
+
+## word_write and pdf_write (components)
+
+```yaml
+component:
+  name: word_write
+  with:
+    file_path: data/invoice-12.docx    # required; replaces a file that is there
+    content: "{{ output('answer') }}"  # Markdown: headings, lists, tables, links, quotes, code (no pictures)
+    # template: templates/invoice.docx # or: a Word file with {{date}}, {{client.name}} places
+    # values:                          # a table row with {{items.name}} repeats for each item
+    #   date: "{{ formatDate(now(), 'D MMMM YYYY') }}"
+    #   client: {name: Ann}
+    #   items: [{name: Bike, price: 100}]
+```
+
+A place with no value stops the step and names the place; give `""` to leave it empty.
+`get('invoice').unused` lists the values that have no place.
+
+```yaml
+component:
+  name: pdf_write
+  with:
+    file_path: report.pdf              # required
+    content: "{{ get('text') }}"       # Markdown, with pictures of the project: ![Sales](charts/sales.png)
+    header: "..."
+    footer: "Page {page} of {pages}"
+    logo: images/logo.png
+    paper: A4                          # A3, A4, A5, Letter, Legal
+    landscape: false
+    size: 11                           # points
+    font: fonts/Company.ttf            # a TrueType font
+```
+
+`<!-- page break -->` starts a new page. The output has `file_path`, `pages`, and `notes`
+for what could not be in the PDF (a picture on the internet). Latin, Greek and Cyrillic
+letters are built in; Chinese and Japanese use a font of the computer or `font`; Arabic,
+Hebrew and Indic text is an error: use `word_write`. To let a caller download a file,
+answer with `apiResponse: file:`; to send it, use `attachments:` of `email_send`.
+
+As tools of a chat (`loop: {tools: [sheet_read, sheet_write, word_write, pdf_write]}`),
+the writers need the permission mode `workspace-write`, as `write_file` does.
+
+## calendar_read, calendar_free and calendar_write (components)
+
+`calendar` is an `.ics` file, an iCal address, a list with commas, or `caldav:NAME`. With
+no `calendar`, they use `CALENDAR_URL` (vault `calendar_url`: the secret iCal address of
+Google Calendar, Outlook or iCloud), or the account of `CALDAV_URL`, `CALDAV_USERNAME`
+and `CALDAV_PASSWORD` (vault `caldav_url`, ...: iCloud, Fastmail, Nextcloud, with an app
+password). Google and Microsoft take no password for CalDAV: read their iCal address
+and send invitations.
+
+```yaml
+component:
+  name: calendar_read
+  with:
+    from: "{{ formatDate(now()) }}"    # default: the next 7 days, today included
+    to: "{{ formatDate(now()) }}"      # this day is in the period
+    query: dentist
+```
+
+`get('agenda').events`: each has `id`, `title`, `start`, `end`, `allDay`, `busy`, `repeats`,
+`calendar`. An event that repeats is there for each day that it takes place.
+
+```yaml
+component:
+  name: calendar_free
+  with:
+    minutes: 45                        # default 30
+    hours: "09:00-12:30, 13:30-17:00"  # default 09:00-17:00
+    weekdays: mon-thu                  # default mon-fri
+    gap: 15                            # minutes free around each event
+    # step: 15, limit: 50, from:, to:, timezone:
+```
+
+`get('free').slots` is a list of `{start, end}`. With more calendars, a time is free
+when it is free in all of them.
+
+```yaml
+component:
+  name: calendar_write
+  with:
+    calendar: data/bookings.ics        # made when it is not there; or "caldav:Work"
+    title: "Visit of {{ get('name') }}"
+    start: "{{ get('start') }}"        # 2027-01-04T10:30, or 2027-01-04 for whole days
+    minutes: 30                        # or end:
+    attendees: "{{ [{email: get('email'), name: get('name')}] }}"
+    if_free: true                      # done is busy, nothing is written, conflicts has the events
+    invite: "data/invite-{{ info('ID') }}.ics"   # give this file to attachments: of email_send
+    # repeat: weekly                   # daily, weekdays, monthly, yearly, or FREQ=WEEKLY;BYDAY=TU;COUNT=10
+    # id: order-12                     # your own id: a call that comes twice makes one event
+    # id + only what changes: change; id + cancel: true: cancel; + occurrence: one day of a repeat
+    # reminder: 15
+```
+
+`get('visit').done` is `added` (or `busy`), and `.event` has the `id`. `email_send` sends
+an `invite` file as a real invitation, with buttons to accept. Times are in
+`deploy.runtime.timezone`: set it on a server. An iCal address is only to read. As chat
+tools, `calendar_read` and `calendar_free` only read, and `calendar_write` needs
+`workspace-write`. See `tests/fixtures/workflows/documents/`.
+
+## feed_read (component)
+
+```yaml
+component:
+  name: feed_read
+  with:
+    url: https://github.com/kdeps/kdeps/releases.atom   # RSS, Atom, JSON Feed, or a page that names its feed
+    limit: 20
+```
+
+`get('feed').items`: each has `id`, `title`, `url`, `date` (UTC), `author`, `summary` (text
+without HTML). To run for each new item, use it in a `poll:` with `watch: {id: id}`
+(`workflow-input.md`).
 
 ## ocr_image and ocr_pdf (components)
 

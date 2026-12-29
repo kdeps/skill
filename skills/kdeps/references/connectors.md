@@ -61,7 +61,7 @@ component:
     to: "ann@example.com, bob@example.com"
     subject: Your invoice
     text: "Thank you for your order."      # and/or html:
-    attachments: [data/invoice.pdf]
+    attachments: [data/invoice.pdf]        # the invite: file of calendar_write is sent as a real invitation
 ```
 
 The output is `{message_id, to, refused}`. `email_read` takes `unread`, `from`, `subject`,

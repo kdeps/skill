@@ -1,0 +1,8 @@
+actionId: tell
+validations:
+  skip:
+    - input('name') == nil and get('lowest', 'saved') != nil and input('watch').now >= get('lowest', 'saved')
+after:
+  - "input('name') == nil ? set('lowest', input('watch').now, 'saved') : nil"   # 'saved': there in every next run
+apiResponse:
+  response: "{{ input('name') != nil ? 'file: ' + input('name') : 'lowest: ' + string(input('watch').now) }}"

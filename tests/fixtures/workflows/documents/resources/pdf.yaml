@@ -1,0 +1,10 @@
+actionId: pdf
+flow:
+  requires: [word]
+validations: {routes: [/report]}
+component:
+  name: pdf_write
+  with:
+    file_path: out/report.pdf
+    content: "{{ get('text') }}"
+    footer: "Page {page} of {pages}"

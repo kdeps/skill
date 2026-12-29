@@ -1,0 +1,6 @@
+name: skill-test-watch
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a price and a folder that are watched, and a value kept for the next run
+license: Apache-2.0
+tags: [skill, test]

@@ -88,13 +88,13 @@ Built-in agent tools (always available unless an env var is listed):
 | `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
-| `load_document` | - | Load PDF/DOCX/EPUB/HTML/CSV/etc., or a whole folder of them, as text; optional chunking for RAG |
-| `sheet_read` / `sheet_write` | - | Read, make and change Excel files |
-| `word_write` | - | Make a Word file from Markdown or a template |
-| `pdf_write` | - | Make a PDF from Markdown |
-| `calendar_read` / `calendar_write` / `calendar_free` | - | Read a calendar, make appointments, find free times (CalDAV too) |
-| `feed_read` | - | Read an RSS, Atom or JSON feed |
-| folder listener | - | Start a run for each new or changed file in a folder |
+| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML or CSV file, or of a whole folder; optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
+| `sheet_read` / `sheet_write` | - | The rows of a sheet of an Excel or `.ods` file / make an `.xlsx` file, or change one: rows, `append`, `key`, single `cells` |
+| `word_write` | - | Make a `.docx` file from Markdown, or fill in the `{{name}}` places of a Word template |
+| `pdf_write` | - | Make a PDF from Markdown, with a logo, a header and page numbers |
+| `calendar_read` / `calendar_free` | `CALENDAR_URL` (an iCal address), or `calendar:` with an `.ics` file | The events of a period, repeats included / free times for an appointment |
+| `calendar_write` | - for an `.ics` file; `CALDAV_URL`, `CALDAV_USERNAME`, `CALDAV_PASSWORD` for a server | Add, change or cancel an event, refuse a busy time (`if_free`), make the invitation |
+| `feed_read` | - | The items of an RSS, Atom or JSON feed (`id`, `title`, `url`, `date`, `author`, `summary`) |
 | `ocr_image` / `ocr_pdf` | - | Read text from a picture or a scanned PDF with a local tesseract |
 | `embedding_vectorize` / `embedding_search` | - | Index text into the local embedding DB and search it by keyword (any word of the question, rare words count most) |
 | `memory_save` / `memory_search` / `memory_delete` / `memory_query` | - | Facts that last across sessions; with `loop.memory: true` they are in the prompt of each turn |
@@ -223,7 +223,7 @@ Rules of thumb:
 - Expression syntax: `{{ get('key') }}` reads request params or a resource's
   output by actionId; `output('actionId')` reads structured output;
   `set('k', v)` stores a value for this request only (`set('k', v, 'session')`
-  keeps it for the same caller); `input('name')` reads a component input;
+  keeps it for the same caller, `set('k', v, 'saved')` for every next run); `input('name')` reads a component input;
   `env('VAR')` reads an environment variable. For all functions, operators,
   and iteration contexts, read `references/expressions.md`. For workflow input
   sources and listeners, read `references/workflow-input.md`. For connectors,
@@ -432,6 +432,15 @@ Shipped components called through `component:`:
 | `web_search` / `exa_search` | `query`, `limit`, `format` (`json`: a list of `{title, description, url}`) |
 | `email_send` / `email_read` | `to`, `subject`, `text`, `html`, `attachments` / `unread`, `from`, `since`, `limit`, `mark_read`, `save_to` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
+| `load_document` | `source`, `type`, `columns`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` |
+| `sheet_read` | `file_path`, `sheet`, `columns`, `headerRow`, `offset`, `maxRows`; the output has `rows`, `columns`, `sheets`, `total` |
+| `sheet_write` | `file_path`, `rows` or `cells`, `sheet`, `columns`, `append`, `key`, `headerRow` |
+| `word_write` | `file_path`, `content` (Markdown) or `template` and `values` |
+| `pdf_write` | `file_path`, `content` (Markdown), `header`, `footer`, `logo`, `paper`, `landscape`, `size`, `font`; the output has `pages` and `notes` |
+| `calendar_read` | `calendar`, `from`, `to`, `query`, `limit`, `timezone`; the output has `events` |
+| `calendar_free` | `calendar`, `from`, `to`, `minutes`, `hours`, `weekdays`, `gap`, `step`, `limit`; the output has `slots` |
+| `calendar_write` | `calendar`, `title`, `start`, `end` or `minutes`, `attendees`, `repeat`, `reminder`, `id`, `occurrence`, `cancel`, `if_free`, `invite`; the output has `done` (`added`, `busy`, ...) and `event` |
+| `feed_read` | `url` (a feed, or a page that names one), `limit`, `headers`, `timeout`; the output has `items` |
 | `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
 | `file` | `operation` (read, write, ...), `path`, `content`, `encoding` (`utf-8-sig` for a CSV that Excel opens) |
 | `git` | `operation` (status, commit, ...), `workingDir`, `message`, `branch`, `create`, `staged` |
@@ -544,7 +553,7 @@ works. Requires kdeps from 2026-06-12 or later; details and the proxy
 Declare how the workflow receives data via `deploy.input`. Valid sources:
 `api`, `file`, `interactive`, and the default messages `skill:<name>` and
 `github:<user/repo>`. `deploy.input.listen` adds listeners: webhooks,
-schedules, polls, files, websockets, and chat services. There is no `bot`
+schedules, polls, folders, files, websockets, and chat services. There is no `bot`
 source and no `botReply` (removed in v3.6.0): a chat bot is a listener plus a
 connector reply (start with `kdeps new my-bot --template telegram-bot`). For the full schema, run control (approve, cancel, replay)
 and MCP serving, read `references/workflow-input.md`.
@@ -555,7 +564,7 @@ and MCP serving, read `references/workflow-input.md`.
 | `file` | Single-shot: `--file`, stdin, or `KDEPS_FILE_PATH` |
 | `interactive` | A prompt: each line is one run |
 | `skill:<name>`, `github:<user/repo/path@ref>` | That skill or GitHub text is `input('message')` of a run that has no message |
-| `listen:` | `webhook`, `schedule`, `poll`, `file`, `fifo`, `websocket`, or `listener: telegram_updates` (also `slack_events`, `discord_gateway`, `whatsapp_webhook`, `browser_cdp`) |
+| `listen:` | `webhook`, `schedule`, `poll` (with `watch:` a run only for what is new or changed), `folder` (a run for each new or changed file), `file`, `fifo`, `websocket`, or `listener: telegram_updates` (also `slack_events`, `discord_gateway`, `whatsapp_webhook`, `browser_cdp`) |
 
 ```yaml
 # File input — runs once and exits
@@ -603,6 +612,8 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/file-answer/` (a file as the answer),
 `tests/fixtures/workflows/env-templates/` (`{{ env.X }}`, `{% for %}`, a component with its own files),
 `tests/fixtures/workflows/store-data/` (`databases:`, `format: row`, a 404, a 409, a CSV report),
+`tests/fixtures/workflows/documents/` (an Excel, a Word and a PDF file, and a booking in a calendar),
+`tests/fixtures/workflows/watch/` (`poll.watch`, a `folder:` listener, `'saved'`, evals with `saved:`),
 `tests/fixtures/workflows/own-connector/` (`tool.yaml`, `evals/`, `then:`, `fail:`), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
 
@@ -849,7 +860,6 @@ kdeps test my-agency/                      # the evals of every agent
 kdeps run my-agency/agents/greeter         # one agent; it can still call the others
 kdeps verify my-agency/                      # LLM-agnostic check
 kdeps bundle package my-agency/            # -> my-agency-1.0.0.kagency
-kdeps install docker/image                 # v3.43.2: once per computer or CI job, before bundle build
 kdeps bundle build my-agency/ --tag my-agency:latest    # Docker image
 kdeps export iso my-agency/                # bootable ISO
 kdeps export k8s my-agency/                # Kubernetes manifests
@@ -1030,14 +1040,14 @@ kdeps env --example > .env.example       # the name of every variable the projec
 kdeps run --env-file .env.staging        # in place of .env; also test, validate, env, doctor (KDEPS_ENV_FILE)
 kdeps usage --since today --by step      # tokens and cost; also --by agent, model, client, day; --format json
 kdeps clean                              # what kdeps keeps on this computer; removes only what you name
-kdeps clean models --dry-run             # chats, sessions, browser, logs and usage do not come back
+kdeps clean models --dry-run             # chats, sessions, values, listeners, browser, logs and usage do not come back
 kdeps backup --encrypt                   # settings, secrets, installed agents, notes, chats; not the projects
 kdeps restore FILE --dry-run
 kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; without --dry-run it deletes
 kdeps knowledge move shop                # after you move or rename the folder of the project shop
 ```
 
-- `kdeps: ">=3.43.1"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+- `kdeps: ">=3.43.2"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
   with a clear message. A kdeps before v3.43.0 ignores the line.
 - A backup with no `--encrypt` holds the API keys as plain text.
 - Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
@@ -1087,8 +1097,10 @@ kdeps knowledge move shop                # after you move or rename the folder o
   first. Test the request value, or set it in an earlier step.
 - Putting instructions in a `role: assistant` message of `scenario:`: the model reads it
   as its own earlier answer. Use `role: system`.
-- Sending a PDF in `context.files`: a chat takes images and text files. Read the PDF first
-  with `load_document`, or a scan with `ocr_pdf`.
+- Sending a scanned PDF, a ZIP or a sound file in `context.files`: the step fails. A chat
+  takes images, text files, and PDF and Office files with text. Read a scan with `ocr_pdf`.
+- Searching the text of a PDF with a pattern from before v3.43.2: a table is Markdown now,
+  and a wide gap in a line is a tab.
 - Writing a route as `/users/{id}`: write `/users/:id` and read it with `get('id')`.
 - Logging a person in with `set('user', ..., 'session')` alone: call `renewSession()` first,
   or a session ID that somebody planted before the login stays valid.
@@ -1111,6 +1123,22 @@ kdeps knowledge move shop                # after you move or rename the folder o
   `Assistant:` lines).
 - Counting or remembering across requests with `set('n', ...)`: it lasts for one
   request. Write and read it with `'session'`.
+- Remembering with `'session'` in a schedule, a poll or a folder listener: each of their
+  runs is a new visitor. Write and read it with `'saved'` (`get('last', 'saved', 0)`).
+- Misspelling a storage name (`set('a', 1, 'sesion')`): the run stops; `kdeps validate` finds it.
+- Building a "did it change?" check by hand around a `poll:`: use `poll.watch`.
+- Writing a file to a folder that is not there (`file_path: data/report.xlsx` in a new
+  project): `sheet_write`, `word_write`, `pdf_write` and `calendar_write` do not make
+  the folder. Make it first, or commit it with a `.gitkeep`.
+- Expecting a time after a YAML date without quotes: `from: 2027-01-04` is the text
+  `2027-01-04` now, not `2027-01-04T00:00:00Z`.
+- Giving a chat with visitors `calendar_read`: it shows the titles and descriptions of the
+  events. Give it only `calendar_free`.
+- Sending an invitation with `email_send` for a calendar on iCloud: such a server sends
+  the invitations to `attendees` itself.
+- Expecting `sheet_write` to calculate a formula: Excel does when it opens the file. A
+  formula is `{formula: "SUM(B2:B9)"}`; text that starts with `=` stays text.
+- Using `pdf_write` for Arabic, Hebrew or Indic text: it gives an error. Use `word_write`.
 - Reading a tool's arguments in a step after the chat: they last for one tool
   call. Read the tool's result, `get('toolActionId')`.
 - Leaving a served method or route out of the target step's `validations`: the
@@ -1133,8 +1161,8 @@ kdeps knowledge move shop                # after you move or rename the folder o
   all callers share the answers.
 - Turning off a certificate check (`insecureSkipVerify`, `curl -k`) because a company proxy
   opens HTTPS connections: set `network.ca_file`.
-- Reading `docker/image has no ...Dockerfile.tmpl` as a fault of the project: run
-  `kdeps install docker/image`, then `kdeps bundle build` again.
+- Reading `docker/image has no ...Dockerfile.tmpl` as a fault of the project: it is kdeps
+  v3.43.0 or v3.43.1. Upgrade (`kdeps --upgrade`), or run `kdeps install docker/image` first.
 - Taking `allowedHosts` for a sandbox: `python`, `exec` and `bash_exec` make their own
   connections. Use a firewall for them.
 - Expecting `guardrails.mask` to find names: it knows forms (email, phone, IBAN). Give names in `words:`.
@@ -1151,9 +1179,9 @@ kdeps knowledge move shop                # after you move or rename the folder o
 
 | File | Contents |
 |---|---|
-| `references/resources.md` | Full schema per resource action, browser and computer use |
-| `references/expressions.md` | Functions, operators, dates, numbers, CSV and tables, templates (`{{ env.X }}`, `.j2`) |
-| `references/workflow-input.md` | `deploy.input` sources, listeners, run control, MCP and A2A serving, discovery cards, prompt and skill input |
+| `references/resources.md` | Full schema per resource action, browser and computer use, Excel, Word, PDF and calendar components |
+| `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, templates (`{{ env.X }}`, `.j2`) |
+| `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
 | `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, allowed hosts, company network (proxy, certificate), tokens and cost, stops and restarts |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |

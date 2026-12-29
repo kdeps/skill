@@ -48,8 +48,9 @@ deploy:
 
 ```yaml
 get('q')                        # read data, auto-detect source (param, resource output, ...)
-get('Authorization', 'header')  # type hints: param, header, session, memory,
+get('Authorization', 'header')  # type hints: param, header, session, saved, memory,
 get('user_id', 'session')       #   item, env, file, filepath, filetype
+get('last', 'saved', 0)         # what an earlier run saved, or 0; get('last') alone does not find it
 get('API_KEY', 'env')
 get('limit', 10)                # second positional arg can also be a default, of any type
 get('limit', 'param', 10)       # the source, then the default
@@ -57,9 +58,14 @@ get('limit', 'param', 10)       # the source, then the default
 set('count', 1)                 # store in memory: this request only
 set('user', data, 'session')    # store in session (persists across requests of
                                 # the same caller; see session: in workflow-settings.md)
+set('last', 20, 'saved')        # for every next run of the workflow, whoever starts it, also after
+                                # a restart (~/.kdeps/saved/NAME.json); set('last', nil, 'saved') removes it.
+                                # Use it in a schedule, poll or folder listener: 'session' is new in each run.
+                                # Another storage name stops the run. For counters and many records: a database.
 
 output('llmResource')           # output of a completed resource, by actionId;
                                 # prefer over get() when auto-detection is ambiguous
+input()                         # the whole body, or the whole event of a listener
 input('q')                      # strictly request inputs: param, header, body;
                                 # input.q is the same, input.user.name goes deeper;
                                 # inside component resources, reads interface inputs
@@ -120,6 +126,7 @@ the computer. `now()` also has the methods of a Go time: `now().Year()`, `now().
 
 ```yaml
 fromCSV(input('fileContent'))                # a list of objects; the first row has the names
+                                             # (kdeps run --file orders.xlsx: the first sheet is CSV)
 toCSV(rows, ['city', 'total'])               # no columns: every field, in alphabetical order
 toCSV(rows, {bom: true, delimiter: ';'})     # for Excel
 toTable(rows, ['city', 'total'])             # Markdown; a third argument 'html' for an email
