@@ -1,0 +1,7 @@
+actionId: list
+flow:
+  requires: [pack]
+component:
+  name: archive_read                     # with extract_to: it unpacks, and paths has the files
+  with:
+    file_path: out/order.zip

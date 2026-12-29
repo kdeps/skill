@@ -103,6 +103,29 @@ type(get('value'))                    # "string", "int", "float", "bool", "array
 int("123")  float("3.14")  string(42) # casting; string() writes a list or object as JSON
 ```
 
+## Data files: JSON lines, XML, YAML, TOML
+
+```yaml
+fromJSONL(text)   toJSONL(rows)       # a JSON value on each line (fromJSON does not read it)
+fromYAML(text)    toYAML(value)       # more than one document (---) gives a list
+fromTOML(text)    toTOML(value)       # a field without a value is left out
+fromXML(text)     toXML(value)
+json(value, 2)                        # JSON with line breaks
+fromXML(input('fileContent'), {lists: ['InvoiceLine'], attributes: false}).Invoice
+toXML({reply: {'@id': 12, status: 'received'}}, {declaration: true, order: ['status']})
+safe(get('data'), 'orders[0].customer.name')   # also [-1], [*] (a list), '["full.name"]'
+```
+
+`fromXML` gives an object with the root element as its one field. An element with only
+text is the text, one that is there more than once is a list (`lists` names those that are
+always a list), an attribute is a field that starts with `@`, and the text of an element
+with attributes is `#text` (`attributes: false` leaves them out). Prefixes (`cbc:ID`) are
+left out. Every value is a text: `float(.Amount)`. `toXML` writes the elements of an object
+in alphabetical order unless `order` names the first ones. A text that a function cannot
+read stops the step and names the line; only `fromJSON` gives nothing. A date in YAML or
+TOML is a text. To answer with XML, set `apiResponse.headers.Content-Type: application/xml`;
+the body of a request that is not JSON is in `request.rawBody`.
+
 ## Dates and numbers
 
 ```yaml

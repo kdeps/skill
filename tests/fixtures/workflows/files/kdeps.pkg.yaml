@@ -1,0 +1,6 @@
+name: skill-test-files
+version: "1.0.0"
+type: workflow
+description: Skill fixture - data files, a picture, PDF pages and a zip
+license: Apache-2.0
+tags: [skill, test]

@@ -1,0 +1,8 @@
+actionId: thumb
+component:
+  name: image_write
+  with:
+    file_path: out/thumb.png
+    source: logo.png
+    width: 32                            # a box that the picture must fit in; it keeps its shape
+    height: 32

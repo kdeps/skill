@@ -1,0 +1,11 @@
+actionId: data
+validations: {required: [xml]}
+before:
+  - |
+    set('order', fromXML(get('xml'), {lists: ['item'], attributes: false}).order)
+component:
+  name: data_write
+  with:
+    file_path: out/order.yaml            # the end of the name chooses the format: .json, .jsonl, .xml, .yaml, .toml
+    data:
+      items: "{{ get('order').item }}"

@@ -1,0 +1,11 @@
+actionId: answer
+flow:
+  requires: [list]
+apiResponse:
+  response:
+    first: "{{ get('first').value }}"
+    width: "{{ get('size').width }}"
+    pages: "{{ get('bundle').pages }}"
+    packed: "{{ get('pack').files }}"
+    names: "{{ map(get('list').files, .name) }}"
+    yaml: "{{ toYAML({items: get('order').item}) }}"

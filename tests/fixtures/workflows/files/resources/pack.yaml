@@ -1,0 +1,10 @@
+actionId: pack
+flow:
+  requires: [bundle]
+component:
+  name: archive_write
+  with:
+    file_path: out/order.zip             # .zip, .tar.gz, .tgz or .tar
+    sources:
+      - out/order.pdf
+      - {file: out/order.yaml, name: items.yaml}

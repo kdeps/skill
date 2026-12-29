@@ -1,6 +1,6 @@
 apiVersion: kdeps.io/v1
 kind: Workflow
-kdeps: ">=3.43.2"     # the sheet, Word, PDF and calendar components need this release
+kdeps: ">=3.44.0"     # the write components make the out/ folder from this release on
 
 metadata:
   name: skill-test-documents
