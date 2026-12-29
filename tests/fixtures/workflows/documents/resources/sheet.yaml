@@ -1,0 +1,8 @@
+actionId: sheet
+validations: {routes: [/report], required: [orders]}
+component:
+  name: sheet_write
+  with:
+    file_path: out/orders.xlsx           # made when it is not there
+    columns: [customer, total, date]
+    rows: "{{ get('orders') }}"          # replaces the rows; append: true adds, key: changes a row

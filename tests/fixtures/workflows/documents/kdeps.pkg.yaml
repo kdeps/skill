@@ -1,0 +1,6 @@
+name: skill-test-documents
+version: "1.0.0"
+type: workflow
+description: Skill fixture - an Excel, a Word and a PDF file, and a booking in a calendar
+license: Apache-2.0
+tags: [skill, test]

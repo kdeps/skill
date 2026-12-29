@@ -1,0 +1,8 @@
+actionId: rows
+flow:
+  requires: [sheet]
+validations: {routes: [/report]}
+component:
+  name: sheet_read
+  with:
+    file_path: out/orders.xlsx

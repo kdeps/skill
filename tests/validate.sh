@@ -252,6 +252,8 @@ validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
 validate_path "workflow/own-connector" "$FIXTURES/workflows/own-connector"
 validate_path "workflow/store-data" "$FIXTURES/workflows/store-data"
 validate_path "workflow/personal-data" "$FIXTURES/workflows/personal-data"
+validate_path "workflow/documents" "$FIXTURES/workflows/documents"
+validate_path "workflow/watch" "$FIXTURES/workflows/watch"
 validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
 
@@ -356,6 +358,28 @@ if $RUN_TESTS; then
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
 
+  # The steps write Excel, Word, PDF and calendar files to out/ of the folder where kdeps
+  # runs; they do not make the folder. Then kdeps reads its own files.
+  DOC_DIR=$(mktemp -d)
+  mkdir "$DOC_DIR/out"
+  run_smoke "documents (kdeps test evals)" \
+    "(cd \"$DOC_DIR\" && kdeps test \"$FIXTURES/workflows/documents\")"
+  run_smoke "documents (read the Excel file)" \
+    "(cd \"$DOC_DIR\" && kdeps run \"$FIXTURES/workflows/file-input\" --file out/orders.xlsx 2>/dev/null) | grep -q 'Ann,1250.5,2026-12-01'"
+  run_smoke "documents (read the PDF table)" \
+    "(cd \"$DOC_DIR\" && kdeps run \"$FIXTURES/workflows/file-input\" --file out/report.pdf 2>/dev/null) | grep -q '| Ann | 1250.5 |'"
+  rm -rf "$DOC_DIR"
+
+  # A folder listener: --tick runs the oldest file now.
+  WATCH_DIR=$(mktemp -d)
+  mkdir "$WATCH_DIR/inbox"
+  echo hi > "$WATCH_DIR/inbox/a.txt"
+  run_smoke "watch (kdeps test evals)" \
+    "kdeps test \"$FIXTURES/workflows/watch\""
+  run_smoke "watch (--tick of a folder)" \
+    "(cd \"$WATCH_DIR\" && kdeps run \"$FIXTURES/workflows/watch\" --tick inbox 2>/dev/null) | grep -q 'file: a.txt'"
+  rm -rf "$WATCH_DIR"
+
   # A login gives a new session ID, and a logout empties the session.
   run_server_smoke "web-app (login, logout, spa)" \
     "$FIXTURES/workflows/web-app" 17622 \
@@ -383,11 +407,11 @@ if $RUN_TESTS; then
   rm -rf "$FIX_DIR"
 
   # Needs no Docker: it only prints the Dockerfile. The image trusts the certificate.
+  # kdeps gets the Dockerfile templates itself (v3.43.0 and v3.43.1 did not).
   printf '%-40s ' "bundle build --show-dockerfile (CA)"
   CA_DIR=$(mktemp -d)
   if openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Skill Test CA" \
       -keyout "$CA_DIR/key.pem" -out "$CA_DIR/ca.pem" >/dev/null 2>&1 &&
-    kdeps install docker/image >/dev/null 2>&1 &&
     DF=$(KDEPS_CA_FILE="$CA_DIR/ca.pem" kdeps bundle build "$FIXTURES/workflows/pybot-api" --show-dockerfile 2>/dev/null) &&
     grep -q 'company-ca.crt' <<<"$DF"; then
     echo "OK (dockerfile)"

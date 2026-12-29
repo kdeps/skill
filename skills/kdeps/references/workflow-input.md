@@ -241,12 +241,14 @@ deploy:
           event: {task: scan}
       - id: notifications
         poll:
-          tool: github_get             # any kdeps API tool; its reply must be JSON
+          tool: github_get             # any kdeps API tool, installed on first use; a text reply is {"text": "..."}
           with: {path: "notifications?since={{.cursor}}"}
           every: 60s
           cursor: "{{.item.updated_at}}"
       - id: inbox
         file: {path: /data/inbox.ndjson, framing: json}   # followed like tail -f
+      - id: scans
+        folder: {path: ~/Scans, match: "*.pdf"}           # one run for each new or changed file
 ```
 
 Other transports: `fifo:` (named pipe), `websocket:` (connect, identify,
@@ -269,12 +271,62 @@ What a webhook answers, besides `202`: `400` and no run for JSON it cannot read,
 and `400` for a body with no value at `webhook.items` (an empty list is `202`
 with `runs: []`). JSON from `curl -d` with no `Content-Type` header is read as JSON.
 
-Try a schedule now, without waiting for its tick:
+Try a schedule, a poll or a folder listener now, without waiting:
 
 ```bash
-kdeps run workflow.yaml --plan               # each listener, and the next tick of a schedule
+kdeps run workflow.yaml --plan               # each listener: the next tick, the tool and interval, the folder
 kdeps run workflow.yaml --tick weekly-scan   # one run now: it sends messages and writes files
+kdeps run workflow.yaml --tick scans         # a folder: the oldest file; a poll: the first item it finds
 ```
+
+### Watch for changes (`poll.watch`)
+
+With `watch:`, a poll starts a run only for what is new or changed. kdeps keeps the last
+look, so a restart does not repeat an alert or miss a change.
+
+```yaml
+# workflow.yaml (part)
+- id: price
+  poll:
+    tool: http_request                 # or feed_read, a connector, browser
+    every: 10m
+    with: {url: "https://shop.example/item/42", failOnError: true}
+    # items: data.tickets              # for a list: where it is in the reply
+    watch:
+      value: body                      # the path to what is compared (data.price); here the HTML
+      selector: ".price"               # CSS: compare only the text of these elements
+      # id: number                     # for a list: each item with a new id starts one run
+      # first: run                     # default skip: the first look starts no run
+      failures: 3                      # 3 failed looks: one run (failed); works again: one more (works)
+```
+
+The run reads the item with `input('field')`, and `input('watch')`: `.change` (`new`,
+`changed`, `failed`, `works`), `.before`, `.now`, and for an outage `.error` and `.since`.
+`input()` is the whole event. A run that fails starts again at the next look, three times
+at most (not with `key`, `delay` or `debounce`). A news feed:
+`tool: feed_read`, `with: {url: ...}`, `items: items`, `watch: {id: id}`.
+
+### Folder listener
+
+```yaml
+# workflow.yaml (part)
+- id: scans
+  folder:
+    path: /data/inbox
+    match: ["*.pdf", "*.docx"]         # optional
+    subfolders: true                   # default false
+    every: 5s                          # default 2s
+    first: skip                        # default run: the files that are there at the first start run too
+```
+
+The run reads `input('path')` (the whole path), `name`, `size`, `modified` and `watch`
+(`change` is `new` or `changed`). kdeps waits until a file stops growing, leaves out
+hidden files and unfinished downloads (`.part`, `.crdownload`, `.tmp`), and remembers
+the files after a restart. For the lines of one file that grows, use `file:`.
+
+To remember more than `watch:` compares (the lowest price until now), use
+`set('lowest', v, 'saved')` and `get('lowest', 'saved')`: see `expressions.md`.
+See `tests/fixtures/workflows/watch/`.
 
 Try an event without the service, once and for real (its steps send their messages):
 
