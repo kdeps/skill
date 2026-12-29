@@ -372,6 +372,7 @@ chat:
   an agent sees that its fix works. A call that acts (`email_send`) runs once.
 - `subagent` hands a task to a fresh chat with only the read-only tools. Two or more in one
   reply run at the same time; `model.subagent` gives them a smaller model.
+  `loop.subagents` changes what they can do: see below.
 - A tool that `loop.tools` names installs the first time `kdeps validate` or
   `kdeps run` reads the workflow. An unknown name fails validation and shows
   the nearest tool name.
@@ -382,6 +383,35 @@ chat:
   `bash_exec` and `edit_file`.
 - Use the agent loop for open-ended tasks. For a fixed sequence of steps, keep
   separate resources joined by `flow.requires`: they are deterministic.
+
+### Subagents that change files (`loop.subagents`)
+
+```yaml
+chat:
+  loop:
+    tools: [read_file, edit_file, write_file, bash_exec]
+    subagents:
+      tools: all         # read-only (default) | all: every tool of this loop
+      parallel: 8        # how many run at the same time (default 4)
+      maxRounds: 50      # tool rounds of each one (default 20 for read-only, 200 for all)
+      workspace: copy    # copy (default): each one in its own git worktree | shared: one folder
+      workers: []        # addresses of `kdeps worker` on other computers
+```
+
+- With `copy`, kdeps merges the changes of a subagent into your folder when it is done and
+  does not commit them. When a file has other changes on the same lines, or the subagent
+  fails, all its work goes to a branch `kdeps/subagent-...` and the chat gets the name.
+- The copy starts with the files as they are, changes that are not committed too. Files
+  that git ignores (`node_modules`, `.env`) are not in it. It needs git 2.38 or later.
+- In a folder that is no git repository, the subagents work in that folder, one after the
+  other; `workspace: shared` runs them at the same time.
+- A copy is not a sandbox: a command reaches the whole computer. The permission mode and
+  the policy file count for each call. Each subagent makes its own model calls.
+- `KDEPS_WORKER_KEY=... kdeps worker --host 0.0.0.0` (port 8200, `--parallel 4`) runs
+  subagents for a chat on another computer that names it in `workers:`; it needs
+  `tools: all`, `workspace: copy` and the same key on both. Only built-in tools work there,
+  the keys of model providers are not sent, a chat with `mask` cannot use workers, and the
+  key and the files travel as plain text: use a private network.
 
 ### Stream the reply (`model.streaming`)
 
@@ -1009,12 +1039,13 @@ Load a document through the kdeps API.
 component:
   name: load_document
   with:
-    source: "..."              # required: Path to the document, or a folder
-    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, csv, text, archive, email, directory,
+    source: "..."              # required: Path to the document, or a folder (not a web address: use web_scraper)
+    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, markdown, csv, text, archive, email, directory,
                                # epub, rtf, pandoc. Leave it out to use the file extension
     columns: []                # CSV, Excel and records - optional column filter. Empty loads all columns
     records: "..."             # JSON, XML, YAML, TOML - where the records are: orders, Invoice.InvoiceLine,
                                # or . for a file whose top is the list. One document for each record
+    sections: false            # Markdown and HTML - true gives one document for each heading, with the text below it
     password: "..."            # PDF only - decryption password for encrypted PDFs
     chunkSize: 0               # Split into chunks of this many characters (for RAG). 0 = no splitting
     chunkOverlap: 0            # Characters of overlap between consecutive chunks
@@ -1031,6 +1062,8 @@ files itself, with no other program:
 | `.docx`, `.odt` | One, in Markdown: headings, lists, tables, footnotes |
 | `.xlsx`, `.ods` | One a row of each sheet, as `name: value` lines (`sheet`, `row`). A date is `2026-12-26`, `25%` is `0.25`, a formula is its last result |
 | `.pptx`, `.odp` | One a slide, with its notes (`slide`, `total_slides`) |
+| `.html`, `.htm` | One, in Markdown, without scripts, styles and forms (`title`) |
+| `.md`, `.markdown`, `.mdx` | One with the Markdown; the values of its front matter are in `metadata`, not in the text (`title`). With `sections: true`, one a heading (`heading`, `level`, `headings` such as `Install > On Windows`); a heading with no text below it gives none |
 | `.zip`, `.tar`, `.tar.gz`, `.tgz`, `.tar.bz2`, `.gz`, `.bz2` | Those of each file in it, read by its own type (`filename`, such as `2026/invoice-12.pdf`) |
 | `.eml`, `.msg`, `.mbox` | The email first (`from`, `to`, `subject`, `date`, `attachments`), then those of each attachment (`filename`); for a mailbox also `email` and `total_emails` |
 | `.jsonl`, `.ndjson` | One a line, as `name: value` lines (`row`) |
@@ -1090,7 +1123,8 @@ component:
   name: word_write
   with:
     file_path: data/invoice-12.docx    # required; replaces a file that is there
-    content: "{{ output('answer') }}"  # Markdown: headings, lists, tables, links, quotes, code (no pictures)
+    content: "{{ get('answer') }}"     # Markdown: headings, lists, tables, links, quotes, code, and pictures:
+                                       # ![Sales](sales.png), a PNG, JPEG or GIF file
     # template: templates/invoice.docx # or: a Word file with {{date}}, {{client.name}} places
     # values:                          # a table row with {{items.name}} repeats for each item
     #   date: "{{ formatDate(now(), 'D MMMM YYYY') }}"
@@ -1099,14 +1133,16 @@ component:
 ```
 
 A place with no value stops the step and names the place; give `""` to leave it empty.
-`get('invoice').unused` lists the values that have no place.
+`get('invoice').unused` lists the values that have no place. `notes` names each picture
+that is not in the file (one on the internet, a WebP or SVG picture): the document has its text.
 
 ```yaml
 component:
   name: pdf_write
   with:
     file_path: report.pdf              # required
-    content: "{{ get('text') }}"       # Markdown, with pictures of the project: ![Sales](charts/sales.png)
+    content: "{{ get('text') }}"       # Markdown, with pictures: ![Sales](charts/sales.png). kdeps looks in the
+                                       # folder of the project and next to the PDF (word_write and html_write too)
     header: "..."
     footer: "Page {page} of {pages}"
     logo: images/logo.png
@@ -1121,6 +1157,54 @@ for what could not be in the PDF (a picture on the internet). Latin, Greek and C
 letters are built in; Chinese and Japanese use a font of the computer or `font`; Arabic,
 Hebrew and Indic text is an error: use `word_write`. To let a caller download a file,
 answer with `apiResponse: file:`; to send it, use `attachments:` of `email_send`.
+
+## html_write (component)
+
+```yaml
+component:
+  name: html_write
+  with:
+    file_path: out/report.html         # required: one file that opens in any browser, also with no internet
+    content: "{{ get('text') }}"       # required: Markdown
+    # title: Sales in March            # default: title of the front matter, or the first heading
+    # lang: en
+    # embed: false                     # all pictures stay links
+```
+
+A picture file that the text names (`![Sales](sales.png)` for `out/sales.png`) is inside
+the page as data. A picture with a web address stays a link, and so does a file over 8 MB;
+`notes` names them. `get('page')` has `file_path`, `title`, `bytes` and `pictures`. To send
+the page from a route, answer with `apiResponse: file: out/report.html` and the header
+`Content-Disposition: inline` (without it, the browser downloads the file). For HTML as a
+value and not a file, use `toHTML` (`references/expressions.md`).
+
+## chart_write (component)
+
+```yaml
+component:
+  name: chart_write
+  with:
+    file_path: out/sales.png           # required; .png (a PDF, an email, a chat) or .svg (a web page)
+    type: bar                          # bar (default), line, area, pie, scatter
+    title: Sales and cost
+    rows: "{{ get('rows') }}"          # rows of fromCSV, a SQL step or sheet_read, with x and y
+    x: month
+    y: [sales, cost]                   # no y: every other column with numbers
+    # labels: [Jan, Feb, Mar]          # or: lists. values: [3, 5, 8] for one series,
+    # series: [{name: Web, values: [310, 420, 380]}]   # points: [[150, 50], [172, 70]] for scatter
+    # x_label, y_label, stacked, horizontal, show_values, width, height, colors, min, max
+```
+
+The settings are the ones of the function `chart()`, next to `file_path`. A number can be
+a text such as `"1,200"`, `"$5"` or `"40%"`; a value that is missing is a gap. A wrong
+setting name, a series with too few values or a column that the rows do not have is an
+error. At most 24 series and 20,000 values; the size is 200 to 4000 pixels, 800 by 450 by
+default. A pie has one series. A PNG has Latin, Greek and Cyrillic letters: for another
+script, use `.svg`. `get('picture')` has `file_path`, `format`, `type`, `width`, `height`,
+`bytes`, `series`, `values`, and `notes`. Put the file in a document with `![Sales](sales.png)`
+in the `content` of `pdf_write`, `word_write` or `html_write` (`.svg` only in `html_write`),
+in `attachments` of `email_send`, or in `file_path` of `telegram_send_file`. See
+`tests/fixtures/workflows/pages/`.
 
 ## pdf_form_read, pdf_form_fill and pdf_pages (components)
 
@@ -1280,6 +1364,25 @@ component:
 On Slack, save `input('files')[0].url_private` with `http_request`, `saveTo:` and the
 bot token as a Bearer header (`get('photo').savedTo`); on Discord,
 `input('attachments')[0].url` with no header.
+
+## telegram_send_file (component)
+
+```yaml
+component:
+  name: telegram_send_file
+  with:
+    chat_id: "{{ input('message').chat.id }}"
+    file_path: "{{ get('chart').file_path }}"    # a file that an earlier step made
+    # caption: "Sales by month"                  # at most 1024 characters
+    # reply_to: "{{ input('message').message_id }}"
+    # as: document                               # or photo
+```
+
+A `.png`, `.jpg`, `.jpeg` or `.webp` file goes as a photo (at most 10 MB), which the chat
+shows; another file goes as a document (at most 50 MB). `as: document` sends a picture as
+a file, so Telegram does not make it smaller. An `.svg` goes as a document: make a `.png`
+chart for a chat. A model in a `loop:` sends a file itself when `tools:` names
+`telegram_send_file`. Slack and Discord have no such component in v3.45.0.
 
 ## calendar_read, calendar_free and calendar_write (components)
 

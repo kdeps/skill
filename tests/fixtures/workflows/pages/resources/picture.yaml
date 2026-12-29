@@ -1,0 +1,13 @@
+actionId: picture
+validations: {required: [note]}
+before:
+  - set('note', fromMarkdown(get('note')))
+component:
+  name: chart_write
+  with:
+    file_path: out/sales.png             # .png or .svg; the settings are the ones of chart()
+    type: bar
+    title: "{{ get('note').title }}"
+    rows: "{{ get('note').tables[0].rows }}"   # every value of a Markdown table is a text; a chart reads the numbers
+    x: month
+    y: [sales]

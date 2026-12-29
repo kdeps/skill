@@ -254,6 +254,7 @@ validate_path "workflow/store-data" "$FIXTURES/workflows/store-data"
 validate_path "workflow/personal-data" "$FIXTURES/workflows/personal-data"
 validate_path "workflow/documents" "$FIXTURES/workflows/documents"
 validate_path "workflow/files" "$FIXTURES/workflows/files"
+validate_path "workflow/pages" "$FIXTURES/workflows/pages"
 validate_path "workflow/watch" "$FIXTURES/workflows/watch"
 validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
@@ -374,6 +375,13 @@ if $RUN_TESTS; then
     "(cd \"$DOC_DIR\" && kdeps test \"$FIXTURES/workflows/files\")"
   run_smoke "files (read the zip)" \
     "(cd \"$DOC_DIR\" && kdeps run \"$FIXTURES/workflows/file-input\" --file out/order.zip 2>/dev/null) | grep -q 'items.yaml'"
+  # A note in Markdown becomes a chart, a web page with the chart inside, and a Word file with it.
+  run_smoke "pages (kdeps test evals)" \
+    "(cd \"$DOC_DIR\" && kdeps test \"$FIXTURES/workflows/pages\")"
+  run_smoke "pages (the chart is inside the web page)" \
+    "grep -q 'data:image/png' \"$DOC_DIR/out/report.html\""
+  run_smoke "pages (the chart is inside the Word file)" \
+    "unzip -l \"$DOC_DIR/out/report.docx\" | grep -q 'word/media/'"
   rm -rf "$DOC_DIR"
 
   # A folder listener: --tick runs the oldest file now.

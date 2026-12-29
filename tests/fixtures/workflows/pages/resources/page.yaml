@@ -1,0 +1,8 @@
+actionId: page
+flow:
+  requires: [picture]
+component:
+  name: html_write
+  with:
+    file_path: out/report.html           # one file, with out/sales.png inside it
+    content: "{{ get('note').body }}\n\n![Sales](sales.png)"

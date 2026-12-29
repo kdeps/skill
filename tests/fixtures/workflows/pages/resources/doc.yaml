@@ -1,0 +1,8 @@
+actionId: doc
+flow:
+  requires: [picture]
+component:
+  name: word_write
+  with:
+    file_path: out/report.docx
+    content: "{{ get('note').body }}\n\n![Sales](sales.png)"
