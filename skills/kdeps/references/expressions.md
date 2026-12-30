@@ -52,6 +52,7 @@ get('Authorization', 'header')  # type hints: param, header, session, saved, mem
 get('user_id', 'session')       #   item, file, filepath, filetype
 get('last', 'saved', 0)         # what an earlier run saved, or 0; get('last') alone does not find it
 env('API_KEY')                  # an environment variable; get('API_KEY', 'env') gives the text "env"
+env('LIMIT', '100')             # with a default: kdeps validate does not ask for the variable
 get('limit', 10)                # second positional arg can also be a default, of any type
 get('limit', 'param', 10)       # the source, then the default
 
