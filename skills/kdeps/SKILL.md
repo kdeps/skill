@@ -1170,8 +1170,8 @@ kdeps knowledge move shop                # after you move or rename the folder o
   phone number, a distance or a statistic: `references/expressions.md` has a function for each.
 - Writing a workflow as for v3.45.0 where v3.46.0 differs: `where(rows, 'city', 'Oslo')` gives
   only the rows of Oslo (it gave all rows), `type: email` refuses `ann@example` and
-  `Ann <ann@example.com>`, `3 / 0` stops the step with an error, `0.1 + 0.2` is `0.3`,
-  `max('3', '20')` is 20, and a check with a name that nothing stored fails with a warning.
+  `Ann <ann@example.com>`, `3 / 0` stops the step with an error, `0.1 + 0.2` is `0.3`, and
+  `max('3', '20')` is 20.
 - A loop of `http_request` steps for the pages of an API list: write `pages: true`, and test
   `get('id').complete` before you use the list as the whole list.
 - A line of `before:` with `{key: value}` and no quotes around the line (`- set('t', jwt({sub:
