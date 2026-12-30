@@ -1,0 +1,6 @@
+name: skill-test-functions
+version: "1.0.0"
+type: workflow
+description: Skill fixture - an order form with checked contact details, totals, a signed token and a QR code
+license: Apache-2.0
+tags: [skill, test]

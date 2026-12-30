@@ -1,0 +1,28 @@
+actionId: answer
+validations:
+  required: [name, email, phone, lines]
+  properties:
+    email: {type: email}          # stricter from v3.46.0: ann@example and "Ann <ann@example.com>" are refused
+    iban: {type: iban}
+before:
+  - set('rows', fromCSV(get('lines')))
+  - set('phone', parsePhone(get('phone'), 'NL'))
+  - "set('token', jwt({sub: parseEmail(get('email')).address}, 'fixture-secret', {expires: '15m'}))"   # quotes: the line has { } with ": " inside
+apiResponse:
+  response:
+    name: "{{ titleCase(get('name')) }}"
+    slug: "{{ get('name') | squish | slug }}"
+    phone: "{{ phone.number }}"                       # a stored value by its name
+    iban: "{{ parseIban(get('iban')).formatted }}"
+    order: "{{ match(get('note'), '[A-Z]-\\d+') }}"
+    link: "{{ urlClean(first(extract(get('note'), 'link'))) }}"
+    total: "{{ formatMoney(sum(map(rows, .qty * .price)), 'EUR') }}"
+    small: "{{ 0.1 + 0.2 }}"
+    cities: "{{ countBy(rows, 'city') }}"
+    batches: "{{ chunk(pluck(rows, 'sku'), 2) }}"
+    top: "{{ maxBy(rows, 'qty').sku }}"
+    km: "{{ round(distance('52.52, 13.405', '48.8566, 2.3522')) }}"
+    id: "{{ uuid() }}"
+    token: "{{ jwtVerify(token, 'fixture-secret').valid }}"
+    code: "{{ qr({url: 'https://example.com/orders/' + match(get('note'), '[A-Z]-\\d+')}) contains '<svg' }}"
+    changed: "{{ diff({qty: 2}, {qty: 3}) }}"

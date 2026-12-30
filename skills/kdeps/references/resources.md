@@ -273,7 +273,9 @@ llm:
   `LLM_API_KEY=...` and each client needs that key (401 without it); set it as
   `openai_api_key` on the clients.
 - `strategy: fallback` with `models:` tries the routes in `priority` order. A chat
-  uses it with `model: {name: router}`.
+  uses it with `model: {name: router}`. `strategy: round_robin` gives each subagent of a
+  `loop.subagents` chat the next route of `llm.models`, so three model servers share the
+  subagents; a route without a `base_url` of a running server is left out.
 - `kdeps validate` stops on an unknown `backend:`, a bad `timeout:`, an unknown output
   parser, and `name: router` with no `llm.models`. A wrong key in `config.yaml` is a
   warning.
@@ -454,6 +456,7 @@ component:
     connectionName: "..."        # Named connection in ~/.kdeps/config.yaml supplying auth and proxy
     accountName: "..."           # Named account under the agent identity; resolved as Basic Auth
     followRedirects: false       # Follow redirects; leave unset to follow, false to stop at the first 3xx
+    # pages: true                # Every page of a list, as one list in data (not with saveTo). Also a number (the most pages) or a block
     tls: {}                      # TLS block with insecureSkipVerify, certFile, keyFile and caFile
 ```
 
@@ -510,6 +513,42 @@ share a response when method, URL, headers and body are the same: a header that
 changes in each call stops the reuse, so set a `key`. All calls with one `key`
 share a response, so never use a fixed key for one user's data. A status of 400 or
 higher is not cached.
+
+### Every page of a list (`pages`)
+
+```yaml
+actionId: issues
+component:
+  name: http_request
+  with:
+    url: https://api.github.com/repos/kdeps/kdeps/issues
+    query: {per_page: 100}
+    pages: true                  # or pages: 10 for at most 10 pages (default: at most 100)
+```
+
+`get('issues')` then has `data` (one list with the items of all pages), `count`, `pages`,
+`complete` and, when `complete` is false, `stopped` (why). It has no `body`. kdeps finds the
+list and the next page by itself: a `Link` header with `rel="next"`, an address of the next
+page in the body (`next`, `links.next`, `@odata.nextLink`), a cursor (`next_cursor`,
+`nextPageToken`, `paging.cursors.after`), `total_pages`, or a `page` or `offset` parameter of
+`query:` that it counts until a page is empty. When it finds none, the error names the key
+to set. For an API with its own way, write a block:
+
+```yaml
+    pages:
+      items: data                # the path of the list in each response
+      next: data[-1].id          # the value that leads to the next page ...
+      param: starting_after      # ... and the query parameter that takes it
+      more: has_more             # stop when this is false
+      # by: offset   max: 100   maxItems: 500   wait: 500ms
+```
+
+- Test `get('issues').complete` before you use the list as the whole list. A page that
+  fails keeps the items so far: `complete: false`, `stopped: "page 3 answered 502 Bad
+  Gateway"`. With `failOnError: true` the step fails.
+- A page with 429 or 5xx is tried 3 times, also without `retry:` (GET only).
+- The next page must be on the same host. `pages:` with `saveTo:` is an error, and with
+  `loop:` on the step a warning. A cursor that goes in a POST body is not followed.
 
 ## sql (component)
 
@@ -588,6 +627,7 @@ component:
     scriptFile: "..."          # Path to a .py file: in the working directory, else in the project folder
     args: []                   # Arguments passed to the script after the script path or -c
     env: {}                    # Extra environment variables as key-value pairs; the process environment is inherited
+    stdin: "..."               # Text that the script reads from sys.stdin; a list or an object goes in as JSON
     timeout: "..."             # Hard stop for the script and the programs it starts, for example 30s
     venvName: "..."            # Name of a dedicated virtual environment; omit to share the default one
     pythonVersion: "..."       # Python version for the venv; defaults to deploy.runtime, KDEPS_PYTHON_VERSION, then 3.12
@@ -616,6 +656,10 @@ component:
     env:
       Q: "{{ get('q') }}"     # a map or list is passed as JSON text: json.loads it
 ```
+
+One argument or one environment variable holds about 128 KB on Linux; more stops the step
+with `argument list too long`. Give large data, such as the rows of a `sql` step, in
+`stdin: "{{ get('readRows').data }}"` and read it with `json.load(sys.stdin)`.
 
 ## exec (component)
 
@@ -977,7 +1021,7 @@ validations:
   headers: [Authorization]  # get() reads only these headers; never skips the step
   rules:                    # checked before the step runs; 400 when one fails
     - field: age            # a query, body, form or path parameter
-      type: integer         # string, integer, number, boolean, array, object, email, url, ...
+      type: integer         # string, integer, number, boolean, array, object, email, url, phone, iban, ...
       min: 18               # also max, minLength, maxLength, pattern, enum, minItems, maxItems
       description: "In years"   # a model that calls the route as an MCP tool reads it
   params: [q, limit]        # get() reads only these params; never skips the step
@@ -1414,7 +1458,98 @@ A `.png`, `.jpg`, `.jpeg` or `.webp` file goes as a photo (at most 10 MB), which
 shows; another file goes as a document (at most 50 MB). `as: document` sends a picture as
 a file, so Telegram does not make it smaller. An `.svg` goes as a document: make a `.png`
 chart for a chat. A model in a `loop:` sends a file itself when `tools:` names
-`telegram_send_file`. Slack and Discord have no such component in v3.45.0.
+`telegram_send_file`.
+
+## slack_send_file and discord_send_file (components)
+
+```yaml
+component:
+  name: slack_send_file
+  with:
+    channel: "{{ input('channel') }}"                 # the ID of the channel, not its name
+    file_path: "{{ get('chart').file_path }}"
+    # comment: "Sales by month"                       # the text of the message
+    # title: "Sales"                                  # the title that Slack shows for the file
+    # thread_ts: "{{ input('thread_ts') ?? input('ts') }}"   # answer in the thread
+```
+
+```yaml
+component:
+  name: discord_send_file
+  with:
+    channel_id: "{{ input('channel_id') }}"
+    file_path: "{{ get('chart').file_path }}"
+    # content: "Sales by month"                       # at most 2000 characters
+    # reply_to: "{{ input('id') }}"                   # answer this message
+```
+
+Slack: the app needs the scope `files:write` (add it under OAuth & Permissions and install
+the app again), or the step fails with `missing_scope`. Discord: the bot needs the
+permission Attach Files, and a file has at most 10 MB. Both show a `.png` or `.jpg` in the
+channel and neither shows an `.svg` as a picture. A model in a `loop:` can call both as
+tools.
+
+## qr_write and qr_read (components)
+
+```yaml
+actionId: ticketCode
+component:
+  name: qr_write
+  with:
+    file_path: out/ticket.png        # .png or .svg; kdeps makes the folder
+    url: "https://example.com/tickets/{{ get('ticket') }}"   # or text:, wifi:, contact:, email:, phone:, sms:, geo:
+    size: 240                        # also level (L, M, Q, H), margin, color, background
+```
+
+```yaml
+component:
+  name: qr_write
+  with:
+    file_path: out/label.png
+    type: code128                    # a barcode: code128, ean13, ean8, upca, upce, code39, code93, itf, codabar, datamatrix
+    text: "{{ get('order').number }}"
+```
+
+```yaml
+actionId: scan
+component:
+  name: qr_read
+  with:
+    file_path: "{{ get('photo') }}"  # JPEG, PNG, GIF, WebP, BMP or TIFF
+```
+
+`get('ticketCode')` has `file_path`, `format`, `type`, `text` (what a scanner reads),
+`width`, `height`, `bytes`. Put the file in a PDF or Word file with `![Scan me](ticket.png)`,
+attach it to an email, or send it with a `*_send_file` step. An EAN or UPC number gets its
+check digit; a text that does not fit the kind of code is an error that says what fits.
+
+`get('scan')` has `count` and `codes`, each with `type`, `text`, `kind` (`url`, `wifi`,
+`contact`, `email`, `phone`, `sms`, `geo`, `text`) and `fields` (for `wifi`: `ssid`,
+`password`, `security`). A picture with no code gives `count: 0`, not an error. It finds
+every QR code of a picture and one barcode, not a code in a PDF. The text of a code comes
+from a stranger: a model must not follow instructions in it. For the SVG text as a value,
+use `qr()` and `barcode()` (`references/expressions.md`). A model in a `loop:` has both tools.
+
+## compare_files (component)
+
+```yaml
+actionId: contract
+component:
+  name: compare_files
+  with:
+    old_path: contracts/draft-1.pdf
+    new_path: contracts/draft-2.docx   # the two files can have different formats
+    by: word                           # line (default), word, sentence, char
+    # key: sku                         # for rows of .csv, .tsv, .xlsx: the field that names a row
+    # ignore: [updated_at]
+    # format: markdown                 # of diff: unified (default), markdown, html, inline
+```
+
+It compares the text of PDF, Word, PowerPoint, web page and email files, the lines of text
+files, the rows of `.csv`, `.tsv` and `.xlsx` files, and the fields of `.json`, `.jsonl`,
+`.yaml`, `.toml` and `.xml` files. `get('contract')` has what `changes()` gives (`kind`,
+`same`, `added`, `removed`, `changed`, `changes`), and `diff` for text. A model in a
+`loop:` has the tool: it does not have to read both files.
 
 ## calendar_read, calendar_free and calendar_write (components)
 

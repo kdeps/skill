@@ -1,0 +1,54 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.46.0"     # the functions for lists, texts, amounts, contact details, places and tokens need this release
+
+metadata:
+  name: skill-test-functions
+  version: "1.0.0"
+  description: Skill fixture - an order form with checked contact details, totals, a signed token and a QR code
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17646
+    routes:
+      - path: /order
+        methods: [POST]
+
+evals:
+  - name: an order gets totals, tidy contact details, a token and a code
+    request:
+      method: POST
+      path: /order
+      body:
+        name: "  ann  DE VRIES "
+        email: "Ann@Example.COM"
+        phone: "06 12345678"
+        iban: "nl91abna0417164300"
+        note: "Order A-10293, call me. See https://example.com/x?utm_source=mail&id=7"
+        lines: "sku,city,qty,price\nT-1,Oslo,2,19.90\nT-2,Bergen,1,0.10\nT-3,Oslo,3,0.20"
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.name, equals: Ann De Vries}
+          - {path: $.data.phone, equals: "+31612345678"}
+          - {path: $.data.iban, equals: NL91 ABNA 0417 1643 00}
+          - {path: $.data.order, equals: A-10293}
+          - {path: $.data.link, equals: "https://example.com/x?id=7"}
+          - {path: $.data.total, equals: "€40.50"}
+          - {path: $.data.small, equals: 0.3}
+          - {path: $.data.cities.Oslo, equals: 2}
+          - {path: $.data.slug, equals: ann-de-vries}
+          - {path: $.data.km, equals: 877}
+          - {path: $.data.id, matches: "^[0-9a-f-]{36}$"}
+          - {path: $.data.token, equals: true}
+          - {path: $.data.code, equals: true}
+          - {path: $.data.changed, equals: "~ qty: was 2, now 3"}
+  - name: an email address without a domain ending is refused
+    request:
+      method: POST
+      path: /order
+      body: {name: Ann, email: ann@example, phone: "+31 6 12345678", iban: NL91ABNA0417164300, lines: "sku,qty,price\nT-1,1,1"}
+    assert: {status: 400}

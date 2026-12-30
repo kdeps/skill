@@ -173,6 +173,42 @@ kdeps list components             # one shelf
 kdeps' own assets are published as `base-<type>-<name>` formulas (for example
 `base-tool-web_search`). Install them by id: `kdeps install tools/web_search`.
 
+### Paid packages
+
+A formula with a `pricing:` block is a paid package; `kdeps search` and `kdeps info` show
+the price.
+
+```bash
+kdeps buy invoice-agency          # prints the price and the page on kdeps.io where you pay
+kdeps login                       # asks for the license key that kdeps.io mailed; --key, or stdin
+kdeps install invoice-agency      # sends the key with the download
+kdeps license                     # what the key covers; kdeps logout removes it
+kdeps install finance-pack --group ledger   # one group of an asset pack
+```
+
+- The key is in `~/.kdeps/license.key`; in CI set `KDEPS_KEY`. kdeps sends it only to
+  kdeps.io, for a paid download. A buyer needs no account.
+- When a subscription ends, what is installed runs on; `install` and `upgrade` of that
+  package stop.
+
+To sell: `kdeps seller login` (GitHub device code; the GitHub name is the seller name),
+`kdeps seller payouts` (prints the Stripe page for bank details, one time), then
+
+```bash
+kdeps bundle package .
+kdeps publish invoice-agency-1.2.0.kagency --monthly 15     # or --one-time 49; at least 5 US dollars
+# an asset pack has no project file: name it
+kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
+```
+
+`kdeps publish` uploads the archive and prints the formula with the price, the seller and
+the checksum: add it as `formulas/<name>.yaml` in a pull request to `kdeps/registry`.
+kdeps.io keeps 15% of each payment. It refuses an archive over 50 MB or with a `.env` or a
+private key in it, and a published version does not change. `kdeps seller` shows sales and
+the balance; the token is in `~/.kdeps/seller.token` (`KDEPS_SELLER_TOKEN` in CI). Never
+run `kdeps buy`, `kdeps publish` or `kdeps seller` for the user without their yes: they
+spend or earn money.
+
 ### Offline mirror
 
 `kdeps mirror DIR` copies every registry index, package archive, kdeps asset and

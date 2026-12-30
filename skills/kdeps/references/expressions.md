@@ -189,15 +189,15 @@ fromCSV(input('fileContent'))                # a list of objects; the first row 
 toCSV(rows, ['city', 'total'])               # no columns: every field, in alphabetical order
 toCSV(rows, {bom: true, delimiter: ';'})     # for Excel
 toTable(rows, ['city', 'total'])             # Markdown; a third argument 'html' for an email
-sortBy(rows, .total, 'desc')  groupBy(rows, .city)  toPairs(object)
+sortBy(rows, 'total', 'desc')  groupBy(rows, 'city')  toPairs(object)   # a field name in quotes, or .total
 sortText(rows, {by: 'name', language: 'sv'}) # the order of a dictionary
 ```
 
 ```yaml
 after:                                       # one row per city; `- |` because of the `: ` in it
   - |
-    set('cities', map(toPairs(groupBy(get('orders').data, .city)),
-      {city: #[0], orders: len(#[1]), total: sum(#[1], .total)}))
+    set('cities', map(toPairs(groupBy(get('orders').data, 'city')),
+      {city: #[0], orders: len(#[1]), total: sum(#[1], 'total')}))
 ```
 
 ## Arrays and strings
@@ -206,11 +206,16 @@ after:                                       # one row per city; `- |` because o
 filter(get('users'), .status == 'active')   # . = current element
 map(get('users'), .name)
 map(get('users'), {name: .name, row: #index + 1})   # another shape
-find(get('users'), .id == 7)  count(...)  any(...)  all(...)  uniq(list)
-sum(get('prices'))  min(...)  max(...)
+find(get('users'), .id == 7)  any(...)  all(...)  none(...)  uniq(list)
+count(get('users'))  count(get('users'), .paid)   # the number of items, or of those that match
+where(get('users'), 'city', 'Oslo')         # the rows with that value; with a number: that number or more
+sum(get('prices'))  min(...)  max(...)  mean(...)  median(...)
+sum(get('orders'), 'total')                 # a field name in quotes, also 'customer.age'; or .price * .qty
 len(get('items'))                           # array or string length (characters)
 get('items')[0:5]  get('items')[-10:]       # slices; negative counts from the end
-first(get('items'))  last(get('items'))
+first(get('items'))  last(get('items'))  first(get('items'), 3)   # with a number: a list
+indexOf(list, value)                        # the place from 0, or -1
+1..5                                        # the list 1, 2, 3, 4, 5; range(1, 5) is the same
 
 lower(s)  upper(s)  trim(s)
 split(get('csv'), ',')  join(get('items'), ', ')
@@ -219,6 +224,209 @@ truncate(get('text'), 200)                  # first 200 characters, then ... whe
 mask(get('text'))                           # ann@example.com -> [EMAIL]; mask(s, 'email', 'phone') for some kinds
 get('text') | truncate(200)                 # the same: | passes the left value first
 ```
+
+## Lists and statistics
+
+The name of a field is a text in quotes and can have dots. A list that is not there
+counts as an empty list. A number in a text (a CSV column, a form field) counts as a
+number in `sum`, `mean`, `median`, `min`, `max` and the statistics; a text with no number
+stops the run and names it.
+
+```yaml
+range(5)  range(2, 6)  range(0, 100, 25)    # the end is included: range(1, 5) has the 5
+chunk(list, 10)  window(list, 2)  drop(list, 2)  nth(list, -1)
+zip(a, b)  transpose(rows)                  # fromPairs(zip(['tea', 'milk'], [3, 2])) is {tea: 3, milk: 2}
+pluck(rows, 'total')                        # the field of each record
+pick(record, 'a', 'b')  omit(record, 'a')   # also for a list of records
+keyBy(rows, 'id')  countBy(rows, 'city')    # countBy: {Bergen: 1, Oslo: 2}
+minBy(rows, 'total')  maxBy(rows, 'total')  # the record
+unique(list)  uniqBy(rows, 'city')  compact(list)   # compact: no null, '', [] or {}; 0 and false stay
+without(list, 1, 2)  difference(a, b)  intersection(a, b)  union(a, b)
+includes(list, value)  append(list, value)  prepend(list, value)
+product(list)  runningTotal(list)
+variance(list)  stddev(list)                # of a sample; stddev(list, 'population')
+percentile(list, 90)  mode(list)
+stats(list)                                 # {count, sum, min, max, mean, median, stddev}
+shuffle(list)  sample(list)  sample(list, 3)
+```
+
+There is no `partition`: write `filter` two times. `sum` of a list with a `null` in it is
+an error (`compact` it first); the statistics leave a `null` out.
+
+## Text forms
+
+```yaml
+slug('Crème Brûlée & Co.')                  # creme-brulee-co; slug(text, '_')
+fileName('Report: Q3/Q4 results?.pdf')      # Report Q3-Q4 results.pdf: a safe name for a file a caller names
+stripAccents(text)
+camelCase(s)  pascalCase(s)  snakeCase(s)  kebabCase(s)  constantCase(s)  sentenceCase(s)
+titleCase('  ann  DE VRIES ')               # Ann De Vries; capitalize(text); initials('Ann de Vries') is ADV
+squish('  a \n  b ')                        # a b
+cleanText(get('email'))                     # the same paragraphs, without invisible characters and extra empty lines
+isBlank(value)                              # missing, only spaces, an empty list or record; 0 and false are not
+words(text)  wordCount(text)  sentences(text)  lines(text)  readingTime(text)
+truncateWords(text, 4)                      # the first 4 words, then ...
+countOf(text, 'part')
+padLeft(42, 6, '0')  padRight('Total', 10, '.')  center('MENU', 12, '=')   # 000042
+wrap(text, 72)  indent(text, '> ')  dedent(text)
+get('title') | squish | slug                # a function with one argument needs no brackets after |
+```
+
+## Patterns: get values out of a text
+
+```yaml
+match(get('mail'), '[A-Z]-\d+')                         # the first match, or nil: 'A-10293'
+match(get('mail'), 'order (\w+)', {ignore_case: true})  # one ( ): that part; several: a list
+match(get('mail'), '(?P<series>[A-Z])-(?P<no>\d+)').no  # parts with a name: a record
+matchAll(get('mail'), '[A-Z]-\d+')                      # a list, empty when nothing matches
+regexReplace('Lee, Ann', '(\w+), (\w+)', '$2 $1')      # Ann Lee; replace() looks for the text as written
+regexSplit('a, b;c', '\s*[,;]\s*')                     # ['a', 'b', 'c']
+extract(get('mail'), 'email')                           # a list; kinds: email, link, phone, number, amount,
+first(extract(get('mail'), 'link')) ?? 'no link'        #   date, hashtag, mention, ip, iban, card
+sum(map(extract(get('invoice'), 'amount'), .value))     # amount: {text, value, currency}
+```
+
+A backslash in YAML: inside double quotes YAML reads `"\d"` itself and fails. Write the
+expression in single quotes outside and double inside, in a `|` block, or write `\\d`
+inside double quotes. A plain line with ` #` in a pattern is cut by YAML: use `- |`. The
+patterns are Go's: no look-ahead and no `\1`. `matches` gives only true or false.
+
+## Compare two versions
+
+```yaml
+diff(get('old'), get('new'))                            # as diff -u; an empty text when nothing changed
+diff(get('old'), get('new'), {format: 'markdown', by: 'word'})   # ~~old~~**new**; also html, inline
+diff({qty: 2}, {qty: 3})                                # records and lists: "~ qty: was 2, now 3"
+changes(get('old'), get('new')).same                    # also added, removed, changed, changes, similarity
+changes(fromCSV(get('a')), fromCSV(get('b')), {key: 'sku', ignore: ['updated_at']})   # rows in any order
+similarity('kitten', 'sitting')                         # 0.6154, from 0 to 1
+```
+
+Put `diff(...)` in a prompt in place of both texts: fewer tokens, and the model cannot
+miss a change. For two files, use `compare_files` (`references/resources.md`).
+
+## Ids, hashes, signatures and tokens
+
+```yaml
+uuid()  uuid(7)                             # uuid(7) sorts by time
+random()  random(1, 6)                      # 0 up to 1; a whole number, both ends included
+randomText(8)  randomText(6, 'digits')      # safe for a login code; also letters, lower, upper, hex, or your own signs
+hash(get('email'))                          # sha256 hex; hash(text, 'md5'), hash(text, 'sha256', 'base64')
+hmac(secret('SHOP_SECRET'), request.rawBody, 'sha256', 'base64')   # hmacSHA256(key, data) is the hex form
+secureEqual(request.headers['X-Hub-Signature-256'], 'sha256=' + hmac(env('APP_SECRET'), request.rawBody))
+jwt({sub: get('user')}, secret('JWT_SECRET'), {expires: '1h'})     # HS256; a private key text: RS256 or ES256
+jwtVerify(get('token'), secret('JWT_SECRET')).valid                # {valid, reason, claims, header}
+jwtVerify(get('token'), get('keys').body, {issuer: 'https://login.example.com/', audience: 'my-api'}).claims.sub
+jwtDecode(token)                            # no check: never use it to decide who the caller is
+toHex(s)  fromHex(s)  toBase64Url(s)  fromBase64Url(s)  urldecode(s)
+```
+
+Compare a signature or a token with `secureEqual`, not `==`. A new value in each run is
+tested in an eval with `matches`: `{path: $.data.id, matches: '^[0-9a-f-]{36}$'}`.
+
+## Web addresses
+
+```yaml
+urlParse(get('link')).host                  # never fails: {valid, reason, scheme, host, port, domain, subdomain,
+                                            #   origin, path, file, extension, query, fragment, url}
+isUrl('example.com')                        # false: a whole address has http:// or https://
+urlBuild('https://api.example.com/search', {query: {q: 'red shoes', page: 2}})   # ...?page=2&q=red%20shoes
+urlBuild('https://api.example.com/v1', {path: ['files', 'my file.pdf']})         # every part is encoded
+urlJoin('https://example.com/docs/a.html', '../up')     # https://example.com/up; a list gives a list
+urlClean('HTTPS://Example.com:443/a/../b?utm_source=mail&id=7#part')   # https://example.com/b?id=7
+queryString({q: 'red shoes'})  parseQuery('a=1&b=two+words').b
+urlencode('my file.pdf')                    # my+file.pdf: a query value; urlencode(text, 'path'): my%20file.pdf
+htmlFind(html, 'a', get('fetch').url)       # a third value, the address of the page, gives whole links;
+toMarkdown(html, 'main', pageAddress)       #   the same for toMarkdown
+request.url  request.baseUrl                # the address that the caller used
+```
+
+Never build an address with `+` and a value of a caller: a space or `&` breaks it. Use
+`urlBuild`, or `query:` of `http_request`.
+
+## Money, units and durations
+
+```yaml
+formatMoney(1234.5, 'EUR')                  # €1,234.50; formatMoney(1234.5, 'EUR', 'de'): 1.234,50 €
+formatPercent(0.256)                        # 25.6%
+formatBytes(1536000)                        # 1.5 MB; parseBytes('1.5 MB'): 1500000
+formatDuration(3725, 'clock')               # 1:02:05; 'long' (default), 'short', 'narrow'
+formatDuration(now() - date(get('started')), 2)   # 5 days, 4 hours
+timeAgo(get('created'))                     # 3 hours ago; timeAgo(date, 'es')
+dateDiff(now(), get('deadline'))            # days on the calendar; a unit: 'hours', 'weeks', 'months', 'years'
+convert(5, 'mi', 'km')                      # 8.04672: length, weight, temperature, volume, area, speed, time, data
+plural(3, 'file')                           # 3 files; plural(2, 'cactus', 'cacti'); ordinal(3) is 3rd
+plural(get('n'), {one: '# Datei', other: '# Dateien'}, 'de')
+parseNumber('€ 1.234,50')                   # 1234.5, or nil; parseNumber('1.234', 'de'): 1234
+formatNumber(1234567, 'compact')            # 1.2M
+sqrt(16)  2 ** 10  clamp(n, 0, 100)  sin(x) cos(x) radians(d) degrees(r) pi() log(n) log10(n) exp(n)
+duration('2 hours')                         # the words work too
+```
+
+A calculation has no float noise: `0.1 + 0.2` is `0.3`, and a fraction keeps 15 digits. An
+expression that divides by zero stops with an error: write
+`total > 0 ? part / total : 0`. `//` starts a comment: write `int(a / b)`. There are no
+exchange rates.
+
+## Contact details
+
+Each `parse...` gives a record with `valid` and `reason` and never fails.
+
+```yaml
+parseEmail(' Ann Lee <Ann@Example.COM> ').address   # Ann@example.com; also local, domain, name
+parseEmail('ann@gmial.com').suggestion              # ann@gmail.com
+isEmail('ann@example')                              # false: an address and nothing more
+parsePhone('(415) 555-2671', 'US').number           # +14155552671; also international, national, link, country, kind
+parsePhone('06 12345678', 'Netherlands').number     # a country by code or name, for a number with no country code
+isPhone('06 12345678')                              # false: no country code and no country
+parseIban('nl91abna0417164300').formatted           # NL91 ABNA 0417 1643 00; isIban(text)
+parseCard('4242 4242 4242 4242').masked             # **** **** **** 4242; also brand, last4; isCard(text)
+```
+
+In `validations.properties` the types `phone` (the number needs a country code) and
+`iban` check a field, and `type: email` refuses `ann@example`, `ann@localhost`,
+`Ann <ann@example.com>` and spaces around the address; the 400 answer says why. A check
+of `validations` runs before `before:` of its step. These functions check the shape, not
+that a mailbox or a number is in use.
+
+## Places
+
+A place is a text (`'52.52, 13.405'`, `'52°31′12″N 13°24′18″E'`, a map link), a list
+`[52.52, 13.405]`, or a record with `lat` and `lon` (`latitude`, `lng`, `longitude`; also
+under `location` or `coordinates`, and GeoJSON). The data is inside kdeps: no service is
+called.
+
+```yaml
+parseCoordinates('N 52 31.2 E 13 24.3').text        # 52.52, 13.405; never fails
+distance('52.52, 13.405', '48.8566, 2.3522')        # 877.465 km as the crow flies; a unit: 'm', 'mi', 'nmi', 'ft'
+compass(bearing(get('shop'), get('customer')))      # SW
+nearest(get('where'), get('shops'), 3)              # the closest records first, each with a distance
+nearest(get('where'), get('shops'), {within: 30, unit: 'mi', count: 5})
+bounds(place, 10)                                   # {minLat, maxLat, minLon, maxLon} for a database query
+mapLink('52.52, 13.405')                            # OpenStreetMap; mapLink('Brandenburg Gate, Berlin', 'google')
+country('Deutschland').code                         # DE; also code3, name, flag, currency, callingCode, timezone
+country('DE', 'fr').name                            # Allemagne; countries('nl') lists all
+parsePostcode('sw1a1aa', 'GB').postcode             # SW1A 1AA; isPostcode('1234', 'US') is false
+checkAddress({city: 'Berlin', country: 'DE'}).reason   # an address in DE needs a street and a postal code
+formatAddress({street: 'Damrak 1', city: 'Amsterdam', postcode: '1012lg', country: 'NL'})   # the lines of an envelope
+addressFields('NL')                                 # what a form asks: fields, required, labels, states
+```
+
+There is no `geocode()`: for the coordinates of an address, call a service with
+`http_request` (Nominatim, for one).
+
+## QR codes and barcodes
+
+```yaml
+qr('https://example.com')                           # the text of an SVG picture
+qr('https://example.com', {size: 200, level: 'H'})
+qr({wifi: {ssid: 'Cafe Guests', password: 'espresso'}, size: 240})   # also url, contact, email, phone, sms, geo
+barcode('590123412345', {type: 'ean13'})            # the check digit is added; default type code128
+```
+
+Answer with it as `chart()`: the whole response, with `Content-Type: image/svg+xml`. For a
+file (`.png` for a chat or a PDF) and to read a code in a photo, use `qr_write` and
+`qr_read` (`references/resources.md`).
 
 ## Operators
 
@@ -324,9 +532,14 @@ chat:
       Role: {{ get('role') ?? 'user' }}.
 ```
 
+A value that a step stored with `set('land', 'DE')` reads by its name in every
+expression: `land == 'DE'`, `{{ user.name }}`, `len(rows)`. A request field does not:
+write `get('q')`. The names `request`, `input`, `item`, `loop`, `error` and those of the
+functions keep their own meaning.
+
 `kdeps validate` and `kdeps run` refuse an expression that cannot run: one that
-does not parse, calls an unknown function, or reads a bare name (`q != ''` in
-place of `get('q') != ''`). A line of `before:` or `after:` with no effect is a
+does not parse, calls an unknown function (the error names the function to use), or
+reads a bare name that no step stores (`q != ''` in place of `get('q') != ''`). A line of `before:` or `after:` with no effect is a
 warning.
 
 Keep expressions simple -- complex logic belongs in a `python:` resource.
