@@ -449,7 +449,7 @@ component:
     files: {}                    # Multipart form file fields; each value is a file path, data entries become text fields
     failOnError: false           # Treat a non-2xx response as an error instead of returning it
     saveTo: "..."                # Absolute path to stream a 2xx response body into; returns savedTo and bytes
-    retry: {}                    # Retry block with maxAttempts, backoff, maxBackoff and retryOn status codes; 3 attempts by default
+    retry: {}                    # Retry block with maxAttempts (3), backoff, maxBackoff and retryOn status codes. No block: one attempt
     cache: {}                    # Cache block with ttl and key; presence enables response caching
     connectionName: "..."        # Named connection in ~/.kdeps/config.yaml supplying auth and proxy
     accountName: "..."           # Named account under the agent identity; resolved as Basic Auth
@@ -474,6 +474,29 @@ query:
   q: "{{ get('q') }}"          # "red shoes & hats" goes out as red+shoes+%26+hats
   tag: [new, sale]             # tag=new&tag=sale
 ```
+
+To retry and then answer with a fallback in place of a 500, put the retries in
+the request and the fallback in `onError`:
+
+```yaml
+actionId: fetch
+component:
+  name: http_request
+  with:
+    url: "{{ env('RATE_URL') }}"
+    timeout: 5s
+    failOnError: true            # a 4xx or 5xx fails the step, so onError runs
+    retry:
+      maxAttempts: 3
+      backoff: 1s
+      retryOn: [429, 503]        # a refused or timed-out request is retried too
+flow:
+  onError:
+    action: continue             # after the last attempt: go on, no 500
+    fallback: {failed: true}     # what get('fetch') gives then
+```
+
+Do not also set `onError: retry` on this step: the two multiply.
 
 Without `retry:`, a request is sent once, unless `resource_defaults.http.retry_max_attempts`
 in `~/.kdeps/config.yaml` sets a default (not for POST and PATCH). `retry:` waits `backoff`, then twice that each time, and obeys `Retry-After`;
