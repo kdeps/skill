@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.45.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.46.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.45.0**. Every key, command and example here is
+This skill targets kdeps **v3.46.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.45.0
+V=v3.46.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.45.0
+kdeps --version   # 3.46.0
 ```
 
 ## Install this skill
@@ -446,9 +446,9 @@ Shipped components called through `component:`:
 
 | Component | Inputs (`with:`) |
 |---|---|
-| `http_request` | `url`, `query`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls` |
+| `http_request` | `url`, `query`, `method`, `headers`, `data`, `timeout`, `retry`, `cache`, `tls`, `pages` (`true`: every page of a list; the output then has `data`, `count`, `pages`, `complete`, `stopped`) |
 | `sql` | `connectionName` (from `databases:` in `workflow.yaml`, or `~/.kdeps/config.yaml`), `query`, `params` (a list, or a map for `:name`), `format`; a `SELECT` returns `{rowsAffected, columns, data}`, and with `format: row` the first row or `null` |
-| `python` | `script` or `scriptFile`, `args`, `packages`, `timeout` |
+| `python` | `script` or `scriptFile`, `args`, `env`, `stdin` (large data, read from `sys.stdin`), `packages`, `timeout` |
 | `exec` | `command`, `args`, `env`, `workingDir`, `timeout`, `failOnError` |
 | `web_scraper` | `url` |
 | `web_search` / `exa_search` | `query`, `limit`, `format` (`json`: a list of `{title, description, url}`) |
@@ -472,6 +472,11 @@ Shipped components called through `component:`:
 | `image_write` | `file_path`, `source`, `width`, `height`, `cover`, `max_bytes`, `quality`, `crop`, `rotate`, `flip`, `grayscale`, `format`; the copy has no date and place |
 | `telegram_file` | `file_id`, `outputFile`; the output is the path of the saved file |
 | `telegram_send_file` | `chat_id`, `file_path`, `caption`, `reply_to`, `as` (`photo` or `document`) |
+| `slack_send_file` | `channel` (the ID), `file_path`, `comment`, `title`, `thread_ts`; the app needs the scope `files:write` |
+| `discord_send_file` | `channel_id`, `file_path`, `content`, `reply_to`; at most 10 MB |
+| `qr_write` | `file_path` (`.png` or `.svg`), `text` or `url`, `wifi`, `contact`, `email`, `phone`, `sms`, `geo`; `type` for a barcode (`code128`, `ean13`, ...), `size`, `level`; the output has `file_path`, `text`, `width`, `height` |
+| `qr_read` | `file_path` (a picture); the output has `count` and `codes` (`type`, `text`, `kind`, `fields`); no code gives `count: 0` |
+| `compare_files` | `old_path`, `new_path`, `by`, `key`, `ignore`, `format`; the output has `kind`, `same`, `added`, `removed`, `changed`, `changes`, and `diff` for text |
 | `calendar_read` | `calendar`, `from`, `to`, `query`, `limit`, `timezone`; the output has `events` |
 | `calendar_free` | `calendar`, `from`, `to`, `minutes`, `hours`, `weekdays`, `gap`, `step`, `limit`; the output has `slots` |
 | `calendar_write` | `calendar`, `title`, `start`, `end` or `minutes`, `attendees`, `repeat`, `reminder`, `id`, `occurrence`, `cancel`, `if_free`, `invite`; the output has `done` (`added`, `busy`, ...) and `event` |
@@ -1085,7 +1090,7 @@ kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; with
 kdeps knowledge move shop                # after you move or rename the folder of the project shop
 ```
 
-- `kdeps: ">=3.45.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+- `kdeps: ">=3.46.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
   with a clear message. A kdeps before v3.43.0 ignores the line.
 - A backup with no `--encrypt` holds the API keys as plain text.
 - Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
@@ -1127,9 +1132,9 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
   refuses to start without it.
-- Writing `gt`, `notIn`, `is string` or a bare name (`q != ''`) in an expression:
-  the workflow does not start. Write `>`, `not in`, `type(x) == 'string'` and
-  `get('q')`.
+- Writing `gt`, `notIn`, `is string` or the bare name of a request field (`q != ''`) in an
+  expression: the workflow does not start. Write `>`, `not in`, `type(x) == 'string'` and
+  `get('q')`. Only a value that a step stored with `set('name', ...)` reads by its name.
 - Expecting `??` to replace an empty text: it replaces only a missing value. Use
   `default(get('q'), 'x')` for both.
 - Reading in `check:` a value that `before:` of the same step sets: checks run
@@ -1159,8 +1164,22 @@ kdeps knowledge move shop                # after you move or rename the folder o
   browser sends none for a picture. Make that route `public: true`, only for a chart that
   everyone may see.
 - A PNG chart with Chinese, Japanese or Arabic text: the letters are missing. Use `.svg`.
-- Sending a file to Slack or Discord with a component: v3.45.0 has one for Telegram only
-  (`telegram_send_file`). Send a link.
+- Sending a file to a chat with `telegram_post`, `slack_post` or `discord_post`: they send
+  text. Use `telegram_send_file`, `slack_send_file` (scope `files:write`) or `discord_send_file`.
+- Writing Python for a QR code, a diff, a pattern, a hash, a token, a web address, a price, a
+  phone number, a distance or a statistic: `references/expressions.md` has a function for each.
+- Writing a workflow as for v3.45.0 where v3.46.0 differs: `where(rows, 'city', 'Oslo')` gives
+  only the rows of Oslo (it gave all rows), `type: email` refuses `ann@example` and
+  `Ann <ann@example.com>`, `3 / 0` stops the step with an error, `0.1 + 0.2` is `0.3`, and
+  `max('3', '20')` is 20.
+- A loop of `http_request` steps for the pages of an API list: write `pages: true`, and test
+  `get('id').complete` before you use the list as the whole list.
+- A line of `before:` with `{key: value}` and no quotes around the line (`- set('t', jwt({sub:
+  'x'}, k))`): YAML reads the `: `. Put the whole line in quotes, or under `- |`.
+- A pattern with `\d` in YAML double quotes: write it in single quotes (`'\d+'`), in a `|`
+  block, or as `\\d` inside double quotes.
+- Giving a `python` step the rows of a `sql` step in `args:` or `env:`: over about 128 KB the
+  step stops with `argument list too long`. Use `stdin:` and read `sys.stdin`.
 - Giving `subagents.tools: all` to a chat that reads text you do not control: each subagent
   can then change files and run commands. A copy of the repository is not a sandbox.
 - Reading a JSON lines file with `fromJSON`: it gives nothing. Use `fromJSONL`.
@@ -1251,8 +1270,8 @@ kdeps knowledge move shop                # after you move or rename the folder o
 | File | Contents |
 |---|---|
 | `references/resources.md` | Full schema per resource action, browser and computer use, Excel, Word, PDF and calendar components |
-| `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, templates (`{{ env.X }}`, `.j2`) |
+| `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, lists and statistics, text forms, patterns, compare, ids and tokens, web addresses, money and units, contact details, places, QR codes, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
 | `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, allowed hosts, company network (proxy, certificate), tokens and cost, stops and restarts |
-| `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io |
+| `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io, paid packages (`kdeps buy`, `login`, `publish`, `seller`) |

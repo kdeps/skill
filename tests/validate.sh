@@ -255,6 +255,7 @@ validate_path "workflow/personal-data" "$FIXTURES/workflows/personal-data"
 validate_path "workflow/documents" "$FIXTURES/workflows/documents"
 validate_path "workflow/files" "$FIXTURES/workflows/files"
 validate_path "workflow/pages" "$FIXTURES/workflows/pages"
+validate_path "workflow/functions" "$FIXTURES/workflows/functions"
 validate_path "workflow/watch" "$FIXTURES/workflows/watch"
 validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
@@ -355,7 +356,7 @@ if $RUN_TESTS; then
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
 
-  for name in listen-bot file-answer web-app own-connector env-templates store-data personal-data component-caller/components/uppercase; do
+  for name in listen-bot file-answer web-app own-connector env-templates store-data personal-data functions component-caller/components/uppercase; do
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
