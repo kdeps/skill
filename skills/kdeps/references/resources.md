@@ -457,6 +457,15 @@ component:
     tls: {}                      # TLS block with insecureSkipVerify, certFile, keyFile and caFile
 ```
 
+A later step reads the result with `get('fetch')` (the `actionId` of the step):
+
+```yaml
+get('fetch').statusCode      # 200
+get('fetch').data            # the JSON body, parsed: get('fetch').data.price
+get('fetch').body            # the body as text
+get('fetch').headers
+```
+
 Put request data in `query:`, not in `url:`:
 
 ```yaml

@@ -180,8 +180,11 @@ Rules of thumb:
 - `requires:` lists **direct** dependencies only; kdeps resolves transitive
   ones.
 - `metadata.targetActionId` names the resource whose output becomes the
-  response. It is required in `workflow.yaml`. Point it at the `apiResponse`
-  resource.
+  response. It is required in `workflow.yaml`. For an API, point it at the
+  `apiResponse` resource. A job with no caller (a schedule, a listener) can
+  point it at its last step, for example the step that sends the email.
+- A step that is skipped (`validations.skip`, or a method or route that does
+  not match) gives `null` to `get('step')`. The run goes on.
 - Chat models run on the **file backend (llamafile)** by default:
   `model: llama3.2:1b` is a registry alias, auto-downloaded to
   `~/.kdeps/models` (~1.1 GB once) and self-served locally - no LLM server
@@ -238,6 +241,9 @@ Rules of thumb:
 
 ## Creating an agent (workflow)
 
+The `tests/fixtures/...` folders that this file names are complete projects in
+the skill repository (https://github.com/kdeps/skill), not in the installed skill.
+
 Scaffold it with `kdeps new` when kdeps is installed, then edit the files:
 
 ```bash
@@ -246,6 +252,11 @@ kdeps new my-agent --template api-service   # from a template
 kdeps new my-agency --template agency       # an agency
 kdeps new my-tool --template component      # a component; under components/ inside a workflow
 ```
+
+`kdeps new` with no template makes a chat API with a web page: `public/index.html`,
+a `webServer:` block, `resources/llm.yaml` and a README that describes
+`/api/v1/chat`. For a project with no page, delete `public/` and the
+`webServer:` block, and write the README again.
 
 Every new project gets an `AGENTS.md` for coding agents: it says to use this
 skill, or else follow the rules it lists. Keep it; an `AGENTS.md` the
@@ -1107,7 +1118,8 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Pasting `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`
   (a quote breaks it and a caller can inject code; pass it in `env:` and read
   the environment variable).
-- Forgetting `targetActionId` or pointing it at a non-`apiResponse` resource.
+- Forgetting `targetActionId`, or pointing it at a step that is not the
+  `apiResponse` resource in a workflow with an API.
 - Giving a component a `deploy:` or `settings:` block (not allowed).
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
