@@ -41,6 +41,9 @@ Uploads (`multipart/form-data`): kdeps keeps every file, also two files with the
 same field name. `request.files()` lists the paths: the fields `file`, `file[]`,
 `files`, `files[]` first, then the others by name. Run a step once per file with
 `items: ["{{ request.files() }}"]`; `{{ item }}` is the path.
+`request.file('file')` is the text of the upload in the form field `file`, or
+`nil` with no upload: check `request.file('file') != nil` and read a CSV upload
+with `fromCSV(request.file('file'))`.
 
 Callable sub-workflow (no HTTP server — driven by parent `component:` calls):
 
@@ -454,6 +457,7 @@ when the steps need one field, the line fills it; for more fields, type JSON
 | `input('q')` | Strictly request inputs (params, headers, body, component `with:`) |
 | `file('*.pdf')` | Uploaded or local file content by glob |
 | `request.files()` | Paths of all uploaded files |
+| `request.file('name')` | Text of the upload in the form field `name`, or `nil` |
 | `info('path')` | Request metadata: method, path, sessionId, filecount |
 
 Component resources must use `input('name')`, not `inputs.name`.

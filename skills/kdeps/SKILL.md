@@ -944,7 +944,10 @@ kdeps test                       # in-process, no port bound: exit 0 = all pass,
 `kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run.
 A case can give any step a fixed output with `mock:` (actionId -> value): a
 chat step calls no model, and any other step (component, HTTP, script) does not
-run. A case that meets an `approval:` answers it with `approve: true|false`;
+run. A mocked chat reply is still checked against `harness.output.schema`, so
+a case can test a reply that breaks the schema. A mock names a step of the
+workflow under test: the entry agent of an agency mocks its `agent:` steps, not
+the chat steps inside the other agents. A case that meets an `approval:` answers it with `approve: true|false`;
 `assert.approvals` lists the approval names asked (`[]`: none):
 
 ```yaml
@@ -1208,7 +1211,9 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Reading a tool's arguments in a step after the chat: they last for one tool
   call. Read the tool's result, `get('toolActionId')`.
 - Leaving a served method or route out of the target step's `validations`: the
-  caller gets a 405 or 404 (`kdeps validate` warns). Put the filter on a branch.
+  caller gets a 405 or 404 (`kdeps validate` warns). Put the filter on a branch:
+  the target step requires every branch and takes the one that ran, for example
+  `get('added') ?? get('listed')` (a branch that did not run gives `null`).
 - Reading a component input with `get('x')`: it finds nothing. Use `input('x')`.
 - Turning on `loop.memory` in a public chat: all callers share one memory. Use
   `loop.session` there.
