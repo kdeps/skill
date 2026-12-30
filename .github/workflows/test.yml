@@ -43,4 +43,8 @@ jobs:
         run: pipx install uv==0.11.20
 
       - name: Runtime smoke tests
+        # kdeps asks the GitHub API for the newest release when it writes a
+        # Dockerfile. With no token the shared runner address hits the rate limit.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./tests/validate.sh --run
