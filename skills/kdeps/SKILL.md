@@ -73,7 +73,7 @@ chat:
     components: [web_scraper, web_search]
 ```
 
-Built-in agent tools (always available unless an env var is listed):
+Built-in tools of the agent loop (always available unless an env var is listed):
 
 | Tool | Requires env var | What it does |
 |---|---|---|
