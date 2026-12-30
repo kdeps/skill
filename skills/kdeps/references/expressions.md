@@ -49,9 +49,9 @@ deploy:
 ```yaml
 get('q')                        # read data, auto-detect source (param, resource output, ...)
 get('Authorization', 'header')  # type hints: param, header, session, saved, memory,
-get('user_id', 'session')       #   item, env, file, filepath, filetype
+get('user_id', 'session')       #   item, file, filepath, filetype
 get('last', 'saved', 0)         # what an earlier run saved, or 0; get('last') alone does not find it
-get('API_KEY', 'env')
+env('API_KEY')                  # an environment variable; get('API_KEY', 'env') gives the text "env"
 get('limit', 10)                # second positional arg can also be a default, of any type
 get('limit', 'param', 10)       # the source, then the default
 
@@ -275,7 +275,7 @@ item.prev()      # nil on first iteration
 item.next()      # nil on last iteration
 item.index()     # 0-based; also get('index')
 item.count()     # total items
-item.values()    # all items as an array
+get('all')       # all items as an array; item.values('stepId') for the items of another step
 ```
 
 Inside `loop:` resources: `loop.index()` (0-based), `loop.count()` (1-based),

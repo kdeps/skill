@@ -140,10 +140,6 @@ limits the steps of a workflow and the tools of a model; for one step or tool, u
 policy file. See "Limits on what an agent may do" in `references/workflow-settings.md`.
 To limit the hosts, set `deploy.allowedHosts`; to stop at a number of tokens, `deploy.limits.tokens`.
 
-`KDEPS_LEAN_MODE=true` strips external-surface tools (bash, web, search, rerank,
-http) for CI/automation, keeping file, code, sql, memory, and
-orchestration tools.
-
 For input sources, read `references/workflow-input.md`.
 For `apiServer` auth, TLS, rate limits, and session, read
 `references/workflow-settings.md`.

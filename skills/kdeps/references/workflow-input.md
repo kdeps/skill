@@ -358,7 +358,9 @@ deploy:
     listen:
       - listener: telegram_updates     # or slack_events, discord_gateway, whatsapp_webhook, browser_cdp
         key: '{{get .event "message" "chat" "id"}}'   # one chat in order, others in parallel
+```
 
+```yaml
 # resources/answer.yaml
 actionId: answer
 validations:
@@ -371,7 +373,9 @@ chat:
   loop:
     tools: none                      # no tools: only keep the conversation
     session: "telegram-{{ input('message').chat.id }}"
+```
 
+```yaml
 # resources/reply.yaml
 actionId: reply
 flow: {requires: [answer]}
