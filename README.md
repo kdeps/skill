@@ -62,8 +62,16 @@ The rest of this page is for people who change the skill.
 
 ```
 skills/kdeps/               # the agent skill (agentskills.io layout)
-  SKILL.md                  # entry point: decision guide + scaffolds
+  SKILL.md                  # entry point (keep it short): the steps to a first agent, the rules
+                            # that break most projects, and which file to read for each task
   references/
+    agent.md                # one workflow in full: run, validate, add, component inputs, chat, input
+    component.md            # component.yaml and how a workflow calls it
+    agency.md               # agency.yaml and the agent: step
+    tools.md                # built-in tools of the agent loop
+    rules.md                # the rules of every manifest: models, credentials, packages
+    verify.md               # validate, verify, every form of an eval, work in a team
+    mistakes.md             # every known mistake, with the correction
     resources.md            # chat, agent, component inputs, apiResponse
     expressions.md          # expression functions and operators
     workflow-input.md       # deploy.input sources, listeners, run control, MCP and A2A serving
