@@ -60,6 +60,8 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    cd my-agent               # then read AGENTS.md there: the rules of this project
    ```
 
+   For a project that is not a chat with a page, delete `public/`, the `webServer:` block and `resources/llm.yaml`, take `llm` out of the `requires:` of `resources/response.yaml`, and write the README again.
+
 2. **Look a thing up before you write it.** None of these needs a project.
 
    ```bash
@@ -95,7 +97,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
          print(sum(i.get("price", 0) for i in json.load(sys.stdin)))
    ```
 
-4. **Read a step with `output('ID')`**, inside `{{ }}`. Read a request field with `get('q')`.
+4. **Read a step with `output('ID')`**, inside `{{ }}`. Read a request field with `get('q', 'param')`: the query and the JSON body only. The files of `kdeps new` and the hints of `kdeps add` write `get('ID')` for a step: change it to `output('ID')`.
 
    ```yaml
    # resources/response.yaml
@@ -108,13 +110,15 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
        answer: "{{ output('llm').message.content }}"   # the text of a chat step
    ```
 
+   The caller gets `{"success": true, "data": {"answer": "..."}}`: the `response:` is under `data`.
+
 5. **Validate after each change**, and fix the warnings too.
 
    ```bash
    kdeps validate --format json     # file, line, column and the correction of each mistake
    ```
 
-6. **Write an eval for each behavior**, with `mock:` for each model step, and run them. `kdeps test` needs no model, no port and no token.
+6. **Write an eval for each behavior**, and run them. `kdeps test` needs no model, no port and no token. In each case that expects an answer, give each chat step a `mock:`, a `fail:` (the step fails with this error) or `assert.steps.ID.ran: false`, or kdeps starts the real model. A `skip:` alone does not tell it.
 
    ```yaml
    # workflow.yaml
@@ -137,7 +141,8 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 7. **Run it one time and call it.** `kdeps run --dev` prints a `curl` command to try.
 
    ```bash
-   kdeps run --dev                  # loads a file again when you save it
+   kdeps run --dev                  # loads a file again when you save it, and makes an API token
+                                    # without --dev: export KDEPS_API_AUTH_TOKEN=... first
    kdeps model llama3.2             # optional: a real local model (1.1 GB) in place of PyBot
    ```
 
@@ -154,7 +159,9 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - A value needs `{{ }}`: `answer: "{{ output('llm').message.content }}"`. With quotes around it.
 - Never paste `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`. Pass it in `env:` or `stdin:`.
 - No credentials in `workflow.yaml`. Use `.env` next to it, `~/.kdeps/config.yaml`, or `secret('NAME')`.
-- `kdeps test` starts a real model for a chat step that a case does not mock.
+- The `targetActionId` step answers every route. When steps have `methods:` or `routes:`, list each served method and route in the `validations` of the target step, and take the branch that ran: `output('added') ?? output('listed')`.
+- A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`.
+- A plain `get('field')` also reads a header. For a field that `rules:` or `check:` checked, write `get('field', 'param')`.
 
 The full lists: `references/rules.md` and `references/mistakes.md`.
 
@@ -173,7 +180,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | The API server: auth, tokens, TLS, rate limits, `databases:`, permissions, limits | `references/workflow-settings.md` |
 | A reusable step with typed inputs | `references/component.md` |
 | Two or more agents that call each other | `references/agency.md` |
-| Every form of an eval, `kdeps verify`, work in a team | `references/verify.md` |
+| Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; `kdeps verify`; work in a team | `references/verify.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
 | A project that validates but does the wrong thing | `references/mistakes.md` |
