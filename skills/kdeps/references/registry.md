@@ -116,7 +116,7 @@ kdeps verify .
 | A `.env` or `.env.staging` that git does not ignore | ERROR | Add `.env`, `.env.*` and `!.env.example` to `.gitignore` (`kdeps new` does) |
 | A SQLite file that a release would publish | WARN | Add `data/*.db` to `.gitignore` |
 | No name or version, or another one in `kdeps.pkg.yaml` | ERROR | Change `metadata:` in the project file |
-| Hardcoded `chat.model` | WARN | Omit `model:` so the consumer's `~/.kdeps/config.yaml` provider is used |
+| A fixed `chat.model` that is not `pybot` or an expression | WARN | Every user then needs that model. `name: pybot` (what `kdeps new` writes) gives no warning: the user picks a model with `kdeps model NAME` |
 
 Credentials, DSNs, and API keys belong in `~/.kdeps/config.yaml` or environment
 variables — never in `workflow.yaml`, `component.yaml`, or `agency.yaml`.
@@ -127,6 +127,11 @@ variables — never in `workflow.yaml`, `component.yaml`, or `agency.yaml`.
 kdeps build --to package .   # workflow -> .kdeps, component -> .komponent, agency -> .kagency
 kdeps install ./my-agent-1.0.0.kdeps   # install from local archive
 ```
+
+To share one file with no registry: send `dist/NAME-VERSION.kdeps` (`kdeps build --to package .
+--output dist/`). The other person needs kdeps only and types `kdeps run NAME-VERSION.kdeps
+--dev` in the folder with the file, or `kdeps install ./NAME-VERSION.kdeps` and then
+`kdeps run NAME --dev`. For a newer file: `kdeps upgrade ./NAME-NEWVERSION.kdeps`.
 
 For components, ship a `README.md` (inputs and output) and, when the
 component reads `env()` variables, a `.env` template listing them.
@@ -169,6 +174,16 @@ kdeps uninstall my-agent          # stops when the agent has data; --delete-data
 kdeps list                        # installed packages with version and source; --assets for kdeps' own
 kdeps list components             # one shelf
 ```
+
+To release an update: raise `metadata.version`, run `kdeps validate`, `kdeps test` and
+`kdeps verify`, commit, push a new tag (`git tag v1.1.0 && git push --tags`; never move an old
+tag: the checksum of its formula would no longer match), run `kdeps publish
+<owner>/<repo>@v1.1.0` and put the output in place of the whole `formulas/<name>.yaml` in the
+same registry. The people who installed it then type `kdeps upgrade --check` and
+`kdeps upgrade <name>`. A kdeps up to v3.47.0 looks for the update of a package from
+`<owner>/<repo>/<name>` only when `<owner>/<repo>` is under `registries:` in
+`~/.kdeps/config.yaml`. `kdeps publish` with the address of an archive prints no `github:`
+line: add `github: <owner>/<repo>`.
 
 kdeps' own assets are published as `base-<type>-<name>` formulas (for example
 `base-tool-web_search`). Install them by id: `kdeps install tools/web_search`.

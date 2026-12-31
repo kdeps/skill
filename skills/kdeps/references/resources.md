@@ -490,7 +490,7 @@ component:
     timeout: 5s
     failOnError: true            # a 4xx or 5xx fails the step, so onError runs
     retry:
-      maxAttempts: 3
+      maxAttempts: 3             # in total, the first request included
       backoff: 1s
       retryOn: [429, 503]        # a refused or timed-out request is retried too
 flow:

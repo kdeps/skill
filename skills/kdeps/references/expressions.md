@@ -50,6 +50,8 @@ deploy:
 get('q')                        # read data, auto-detect source (param, resource output, ...)
 get('Authorization', 'header')  # type hints: param, header, session, saved, memory,
 get('user_id', 'session')       #   item, file, filepath, filetype
+get('priority', 'param')        # the query and the JSON body only: what required: and rules:
+                                # check. A plain get('priority') also reads a header of that name
 get('last', 'saved', 0)         # what an earlier run saved, or 0; get('last') alone does not find it
 env('API_KEY')                  # an environment variable; get('API_KEY', 'env') gives the text "env"
 env('LIMIT', '100')             # with a default: kdeps validate does not ask for the variable
@@ -75,10 +77,13 @@ get('code', 'memory')           # only what set() stored in this run: nil when n
                                 # Use it when a step with skip:, methods: or routes: stores the
                                 # value. get('code') then reads ?code=... from the request.
 input()                         # the whole body, or the whole event of a listener
-input('q')                      # strictly request inputs: param, header, body;
+input('q')                      # strictly request inputs: param, header, body (a header too:
+                                # for query and body only, get('q', 'param'));
                                 # input.q is the same, input.user.name goes deeper;
                                 # inside component resources, reads interface inputs
 
+file('faq.txt')                 # the text of a file of the project, by its path from the folder
+                                # of workflow.yaml (in an agency: the folder of that agent)
 file('*.jpg')                   # uploaded/local file content by glob
 file('*.pdf', 'first')          # selectors: first, last, count, all, mime:<type>
 componentDir()                  # full path of the component's folder; an error outside a component
@@ -356,6 +361,8 @@ diff(get('old'), get('new'))                            # as diff -u; an empty t
 diff(get('old'), get('new'), {format: 'markdown', by: 'word'})   # ~~old~~**new**; also html, inline
 diff({qty: 2}, {qty: 3})                                # records and lists: "~ qty: was 2, now 3"
 changes(get('old'), get('new')).same                    # also added, removed, changed, changes, similarity
+# .added, .removed and .changed are counts. .changes is the list: each entry has change
+# ('added', 'removed' or 'changed'), key, field, old, new and path. Try one: kdeps eval "..."
 changes(fromCSV(get('a')), fromCSV(get('b')), {key: 'sku', ignore: ['updated_at']})   # rows in any order
 similarity('kitten', 'sitting')                         # 0.6154, from 0 to 1
 ```
