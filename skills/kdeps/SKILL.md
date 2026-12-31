@@ -921,7 +921,7 @@ Always validate, verify registry readiness, then run:
 ```bash
 kdeps validate .                 # exit 1 = validation error; run from package root
 kdeps verify .                   # exit 1 = a key in any text file, or a .env that git would publish;
-                                 # WARN = review model names
+                                 # WARN = review model names (also: the only model is pybot)
 export KDEPS_API_AUTH_TOKEN=dev-token   # required whenever apiServer is set
 kdeps run                        # no path = the workflow in the current folder
 ```
@@ -1258,6 +1258,17 @@ kdeps knowledge move shop                # after you move or rename the folder o
   from the request is read. Write `get('code', 'memory')`.
 - Writing `output('llm')` with no `{{ }}` in a response: the caller gets that text itself.
   Write `"{{ output('llm') }}"`; `kdeps validate` warns.
+- Reading a file that is not in the project with `file('faq.txt')`: the step stops with
+  `file not found` when it runs, while an eval that mocks the step still passes. A path
+  starts at the folder of `workflow.yaml` (in an agency, at the folder of that agent).
+  Create the file in the same change as the step. Releases after 3.46.0 warn in
+  `kdeps validate` (`file('faq.txt') reads a file that is not in the project`); there is
+  no warning for a pattern (`file('*.pdf')`), a path from an expression, or a path that
+  another step names.
+- Publishing a package whose only model is `pybot`: who installs it gets the fixed
+  answers of PyBot until they run `kdeps model NAME`. Run `kdeps model NAME` before
+  `kdeps publish`, or say in the README that the package ships with PyBot. Releases after
+  3.46.0 warn in `kdeps verify`; the warning does not stop a publish.
 - Counting on the order of two GET requests: steps that only read overlap. Name the
   first in `flow.requires` of the second when the order matters.
 - Using `flow.parallel` for a list that adds up a total with `set()`: an item does not
