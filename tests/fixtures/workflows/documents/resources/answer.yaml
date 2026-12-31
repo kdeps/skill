@@ -4,6 +4,6 @@ flow:
 apiResponse:
   statusCode: "{{ output('book')?.done == 'busy' ? 409 : 200 }}"
   response:
-    large: "{{ get('large') != nil ? len(get('large')) : 0 }}"
+    large: "{{ get('large', 'memory') != nil ? len(get('large', 'memory')) : 0 }}"
     pages: "{{ output('pdf')?.pages }}"
     done: "{{ output('book')?.done }}"

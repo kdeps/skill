@@ -10,4 +10,4 @@ validations:
 apiResponse:
   success: "{{ output('add')?.duplicate != true }}"
   statusCode: "{{ output('add') == nil ? 200 : (output('add').duplicate == true ? 409 : 201) }}"
-  response: "{{ get('cities') != nil ? toCSV(get('cities'), ['city', 'orders', 'total']) : (output('add') ?? output('order')) }}"
+  response: "{{ get('cities', 'memory') != nil ? toCSV(get('cities', 'memory'), ['city', 'orders', 'total']) : (output('add') ?? output('order')) }}"
