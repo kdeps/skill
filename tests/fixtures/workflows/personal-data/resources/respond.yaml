@@ -8,7 +8,7 @@ validations:
 apiResponse:
   success: true
   response:
-    answer: get('answer')?.message.content
+    answer: "{{ output('answer')?.message.content }}"
     question: "{{ mask(get('q') ?? '') }}"
     signature: "{{ env('SIGNATURE') }}"
     deleted: get('deleted')

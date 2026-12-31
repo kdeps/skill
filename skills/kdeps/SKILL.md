@@ -184,7 +184,9 @@ Rules of thumb:
   `apiResponse` resource. A job with no caller (a schedule, a listener) can
   point it at its last step, for example the step that sends the email.
 - A step that is skipped (`validations.skip`, or a method or route that does
-  not match) gives `null` to `get('step')`. The run goes on.
+  not match) has no output, and the run goes on. Read such a step with
+  `output('step')`, which gives `null`. `get('step')` then reads a query
+  value, body field or header named `step`, so a caller can set the result.
 - Chat models run on the **file backend (llamafile)** by default:
   `model: llama3.2:1b` is a registry alias, auto-downloaded to
   `~/.kdeps/models` (~1.1 GB once) and self-served locally - no LLM server
@@ -230,7 +232,8 @@ Rules of thumb:
   `resources:`, `evals:`. A chat groups its keys under `model:`, `context:`,
   `harness:`, `tools:`, `rag:`, `guardrails:`.
 - Expression syntax: `{{ get('key') }}` reads request params or a resource's
-  output by actionId; `output('actionId')` reads structured output;
+  output by actionId; `output('actionId')` reads the output of a step and nothing
+  else (use it for a step with `skip:`, `methods:` or `routes:`);
   `set('k', v)` stores a value for this request only (`set('k', v, 'session')`
   keeps it for the same caller, `set('k', v, 'saved')` for every next run); `input('name')` reads a component input;
   `env('VAR')` reads an environment variable. For all functions, operators,
@@ -1241,6 +1244,11 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Reading a request param with `get()` when an earlier `set()` or a session
   key has the same name — memory/session win over the body. Use a distinct
   key or `input('name')` for strictly-request data.
+- Reading a step that can be skipped (`skip:`, or `methods:`/`routes:` that leave out
+  some requests) with `get('step')`: when the step did not run, `get` gives the request
+  field named `step`, so a caller sets the result. Write `output('step')` (`null` when
+  the step did not run; `output('step')?.field ?? default` for a field). Releases after
+  3.46.0 warn in `kdeps validate`.
 - Writing `output('llm')` with no `{{ }}` in a response: the caller gets that text itself.
   Write `"{{ output('llm') }}"`; `kdeps validate` warns.
 - Counting on the order of two GET requests: steps that only read overlap. Name the
