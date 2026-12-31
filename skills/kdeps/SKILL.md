@@ -146,6 +146,8 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    kdeps model llama3.2             # optional: a real local model (1.1 GB) in place of PyBot
    ```
 
+   In Windows PowerShell 5.1, `curl` is another command and `-d '{"q":"x"}'` loses its quotes: give the user the `curl.exe` command that `kdeps run --dev` prints (the body goes in on a pipe, with `--data-binary '@-'`).
+
    When a request fails, `kdeps run --dev --instrument=NAME` writes what each step received and returned to `~/.kdeps/instrument/NAME/events.ndjson`.
 
 ## The rules that break most projects
@@ -171,7 +173,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 
 | The task | Read |
 |---|---|
-| Anything more about one workflow: `kdeps run` forms, the inputs of each component, chat history, streaming, a web page | `references/agent.md` |
+| Anything more about one workflow: `kdeps run` forms, which local model fits which job, the inputs of each component, chat history, streaming, a web page | `references/agent.md` |
 | A model step, the agent loop (`loop:`), structured output, RAG, error handling (`onError`), each resource key | `references/resources.md` |
 | The tools that a model can call, and how to limit them | `references/tools.md` |
 | An expression: functions, dates, lists, tables, `'session'` and `'saved'` values | `references/expressions.md` |

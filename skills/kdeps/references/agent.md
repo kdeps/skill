@@ -304,6 +304,19 @@ changes every agent.
 For a local model, it warns when free disk or RAM is too small.
 `kdeps model llama3.2 --plan` shows the change and that check, and writes nothing.
 
+Which local model for which job (measured on 4 CPU cores with no graphics card):
+
+| The model must | Use | Why |
+|---|---|---|
+| Answer in a chat, or summarize a short text | `llama3.2` (1.1 GB) | Answers in seconds |
+| Sort a text into classes, fill fixed JSON fields, or write a digest of several items | `ministral3` (3.2 GB) | `llama3.2` got about half of the classes wrong and invented items |
+| Call tools in an agent loop (`loop:`) | `qwen3.5:4b` (3.9 GB) | Smaller models describe a tool call in text or answer from their own knowledge. The first answer takes minutes |
+
+To answer questions from the documents of the user, start with RAG (an `embedding` step
+that indexes, then a chat step that gets the parts that match): one model call, seconds for
+an answer, and `llama3.2` is sufficient. Use agent loop tools (`read_file`, `search_local`)
+only for a small folder, or when the model must also change files.
+
 ### LLM tools in a chat resource
 
 ```yaml
