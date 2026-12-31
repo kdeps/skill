@@ -1249,6 +1249,13 @@ kdeps knowledge move shop                # after you move or rename the folder o
   field named `step`, so a caller sets the result. Write `output('step')` (`null` when
   the step did not run; `output('step')?.field ?? default` for a field). Releases after
   3.46.0 warn in `kdeps validate`.
+- The same hole in other words: `get('step', {})` (the default comes only after the
+  request), the name alone (`step?.field` reads what `get('step')` reads), and
+  `get('find')` in `after:` of the step `find` itself (no output when a `format: row`
+  query finds no row). Write `output('step')` in each case.
+- Reading a value that only a skippable step stores (`set('code', 404)` in a step with
+  `skip:` or of another route) with `get('code')`: when no step stored it, `?code=...`
+  from the request is read. Write `get('code', 'memory')`.
 - Writing `output('llm')` with no `{{ }}` in a response: the caller gets that text itself.
   Write `"{{ output('llm') }}"`; `kdeps validate` warns.
 - Counting on the order of two GET requests: steps that only read overlap. Name the

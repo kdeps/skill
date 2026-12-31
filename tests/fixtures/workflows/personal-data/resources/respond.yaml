@@ -11,5 +11,5 @@ apiResponse:
     answer: "{{ output('answer')?.message.content }}"
     question: "{{ mask(get('q') ?? '') }}"
     signature: "{{ env('SIGNATURE') }}"
-    deleted: get('deleted')
+    deleted: get('deleted', 'memory')
     tokens: usage().totalTokens

@@ -68,6 +68,11 @@ output('llmResource')           # output of a step, by actionId, and nothing els
                                 # step did not run. Use it for a step with skip:, methods: or
                                 # routes:. get('llmResource') then reads a request field with
                                 # that name, so a caller can set the result.
+                                # Also in after: of the step itself, and in place of
+                                # get('llmResource', {}) or the name llmResource alone.
+get('code', 'memory')           # only what set() stored in this run: nil when no step stored it.
+                                # Use it when a step with skip:, methods: or routes: stores the
+                                # value. get('code') then reads ?code=... from the request.
 input()                         # the whole body, or the whole event of a listener
 input('q')                      # strictly request inputs: param, header, body;
                                 # input.q is the same, input.user.name goes deeper;
