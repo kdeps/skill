@@ -363,7 +363,7 @@ kdeps run . --event '{"message": {"chat": {"id": 42}, "text": "Hello"}}'
 kdeps run . --event @event.json --listener orders   # --listener: when there is more than one
 ```
 
-To send nothing, write an eval with `event:` and `mock:` (see SKILL.md).
+To send nothing, write an eval with `event:` and `mock:` (see `references/verify.md`).
 
 A `file` listener saves the line of a failed run in a `.failed` file and prints
 its path. kdeps does not run it again by itself: correct the cause, move the
