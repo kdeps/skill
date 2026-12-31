@@ -28,6 +28,10 @@ curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s
 kdeps --version   # 3.47.0
 ```
 
+A kdeps that prints `2.0.0-dev (commit: ...)` is a build from source: it is newer than every
+release. This skill still applies; where the two differ, go by `kdeps explain KEY` and
+`kdeps validate`.
+
 ## Install this skill
 
 ```bash
@@ -1010,7 +1014,25 @@ evals:
     assert:
       status: 200
       approvals: [send-email]
+  - name: a caller with a priority gets no model call
+    request: {method: POST, path: /api/v1/tickets, body: {subject: "Hi", priority: high}}
+    assert:
+      status: 200
+      steps:
+        classify: {ran: false}               # also: with: {...} of a component, prompt: "text"
+      body:
+        jsonPath:                            # a path with [0] needs quotes in the {...} form
+          - {path: $.data.priority, equals: high}      # also contains:, matches: '^[0-9]+$'
+          - {path: '$.data.items[0].sku', equals: A1}
 ```
+
+`kdeps test` starts no model only when each case that expects an answer (not `/health`, not
+a status of 400 or higher) gives every chat step a `mock:`, a `fail:` or
+`assert.steps.ID.ran: false`. A `skip:` line alone does not tell it: a case with none of the
+three starts the model first (PyBot is a download). `steps.ID.prompt` compares the
+`prompt:` only, not the `scenario:` messages. An `apiResponse` with `success: false` in an
+`input:` case is an answer, not an error: check it with `body`. The `rateLimit` of the
+project counts the cases: a `burst` under the number of cases gives `429`.
 
 `fail:` makes a step fail (actionId -> error text), to test its `onError`. `then:`
 sends more requests as the same client, with its cookies:
@@ -1304,7 +1326,17 @@ kdeps knowledge move shop                # after you move or rename the folder o
   `skip:` or of another route) with `get('code')`: when no step stored it, `?code=...`
   from the request is read. Write `get('code', 'memory')`.
 - Writing `output('llm')` with no `{{ }}` in a response: the caller gets that text itself.
-  Write `"{{ output('llm') }}"`; `kdeps validate` warns.
+  Write `"{{ output('llm') }}"`; `kdeps validate` warns. Only a bare `get(...)` is read as an
+  expression there, so `answer: get('llm').message.content` works for a step that always runs.
+- Reading a request field that `rules:` checked with a plain `get('priority')` in `skip:` or a
+  later step: the rules check the query and the body, but `get()` also gives a header named
+  `priority`, which no rule saw. Write `get('priority', 'param')` (query and body only).
+- A line of `before:` or `skip:` with `? ... : ...` and no quotes around the line: YAML reads
+  the `: `. Put the whole line in double quotes.
+- Reading `maxRetries: 3` as 3 retries: it is 3 attempts in total, so 2 retries. "Try again 3
+  times" is `maxRetries: 4`. The `retry.maxAttempts` of `http_request` counts the same way.
+- Using `error.message` of a failed `agent:` step as the text for the caller: it starts with
+  `agent NAME: [CODE]`. Read `error.details.response.message` (the `response:` of the agent).
 - Counting on the order of two GET requests: steps that only read overlap. Name the
   first in `flow.requires` of the second when the order matters.
 - Using `flow.parallel` for a list that adds up a total with `set()`: an item does not

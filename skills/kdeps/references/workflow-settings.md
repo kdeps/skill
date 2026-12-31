@@ -25,7 +25,8 @@ deploy:
                               # maxAge (a duration such as 1h)
     rateLimit:
       requestsPerMinute: 60
-      burst: 10               # per client (its token name, else its IP), for the whole
+      burst: 10               # the most at once (no burst: the value of requestsPerMinute);
+                              # per client (its token name, else its IP), for the whole
                               # server, never per route; wrong tokens count
     maxBodyBytes: 1048576     # 1 MB; 413 when exceeded
     trustedProxies:           # honor X-Forwarded-For only from these CIDRs; list EVERY proxy:
