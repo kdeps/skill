@@ -1,0 +1,11 @@
+actionId: fill
+flow:
+  requires: [site]
+component:
+  name: embedding
+  with:
+    operation: replace                   # new texts in, old texts out
+    collection: site
+    dbPath: site.db
+    documents: "{{ get('site').documents }}"
+    keep: "{{ get('site').tryAgain }}"   # pages that were busy keep their texts

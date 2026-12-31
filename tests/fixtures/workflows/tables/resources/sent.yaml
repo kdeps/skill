@@ -1,0 +1,7 @@
+actionId: sent
+flow:
+  requires: [send]
+component:
+  name: file_server_list
+  with:
+    path: letters/*.md

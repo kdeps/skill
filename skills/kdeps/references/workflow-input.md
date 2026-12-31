@@ -247,6 +247,10 @@ deploy:
           cron: "0 9 * * 1"            # or every: 15m; input('time') is the tick
           timezone: Europe/Amsterdam   # default: deploy.runtime.timezone, else the computer's
           event: {task: scan}
+      - id: morning
+        schedule: {at: "8:30", days: weekdays}   # no cron; also days: [mon, thu] or at: 2027-01-05 09:00 (once)
+      - id: reminders
+        later: {}                      # runs the jobs that later_add made; tries: 3
       - id: notifications
         poll:
           tool: github_get             # any kdeps API tool, installed on first use; a text reply is {"text": "..."}
@@ -286,6 +290,22 @@ kdeps run workflow.yaml --plan               # each listener: the next tick, the
 kdeps run workflow.yaml --tick weekly-scan   # one run now: it sends messages and writes files
 kdeps run workflow.yaml --tick scans         # a folder: the oldest file; a poll: the first item it finds
 ```
+
+### Reminders and follow-ups (`later`)
+
+A job that `later_add` made (see `resources.md`) starts the whole workflow at its time, with
+`input('text')`, the values of its `event`, `input('job')` and `input('from')` (the input of
+the run that made it). A job that was missed runs when kdeps starts again; `ttl: 1h` on the
+listener drops one that is too late. A failed job runs again after 1 and 5 minutes.
+
+```bash
+kdeps later                      # the jobs of the project in this folder
+kdeps later cancel review-12     # or: later run review-12, now
+kdeps run --tick reminders       # try the next job; it stays in the list
+```
+
+In `kdeps test`, jobs stay in memory. An eval of the later run is `event: {job: {id: r1}, text:
+Call Anna, from: {...}}`; with more than one listener, add `listener: reminders`.
 
 ### Watch for changes (`poll.watch`)
 
@@ -407,11 +427,14 @@ messages of bots start no run. A wrong token is named in the log.
 
 ### Run control (webhook runs)
 
-A webhook that answers `202` names the run: `{"run": "<id>"}`.
+A webhook that answers `202` names the run: `{"run": "<id>"}`. A route with
+`background: true` does the same (see `workflow-settings.md`).
 
 | Request | Effect |
 |---|---|
 | `GET /_kdeps/runs/<id>` | State: `queued`, `running`, `waiting`, `done`, `failed`, `cancelled`, `expired` |
+| same with `?wait=30s` | Answers when the run ends, at the latest after that time (55 s at most) |
+| `GET /_kdeps/runs/<id>/result` | The answer itself: status, headers and body, such as a file |
 | same, `Accept: text/event-stream` | One `step` event per step, then the final `state` |
 | `POST /_kdeps/runs/<id>/approve` or `/reject` | Decide a step with `approval:` (see resources.md) |
 | `POST /_kdeps/runs/<id>/cancel` | Stop a run that is not finished |

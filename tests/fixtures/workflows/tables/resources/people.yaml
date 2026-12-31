@@ -1,0 +1,5 @@
+actionId: people
+component:
+  name: sheet_read               # Excel, OpenDocument and CSV; the first row has the names
+  with:
+    file_path: data/customers.csv

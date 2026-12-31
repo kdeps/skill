@@ -1,0 +1,9 @@
+actionId: send
+flow:
+  requires: [letter]
+component:
+  name: file_server_put          # SFTP, FTP, WebDAV or S3: FILE_SERVER_URL says which
+  with:
+    files: ["out/*.md"]
+    to: letters/
+    overwrite: true

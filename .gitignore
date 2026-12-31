@@ -2,7 +2,7 @@
 tests/fixtures/**/components/**/.env
 tests/fixtures/**/components/**/README.md
 
-# Bundle artifacts from local kdeps bundle package runs
+# Bundle artifacts from local kdeps build --to package runs
 *.kdeps
 *.kagency
 *.komponent
