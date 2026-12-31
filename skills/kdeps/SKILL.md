@@ -14,19 +14,23 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.46.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.47.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.46.0**. Every key, command and example here is
+This skill targets kdeps **v3.47.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.46.0
+V=v3.47.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.46.0
+kdeps --version   # 3.47.0
 ```
+
+A kdeps that prints `2.0.0-dev (commit: ...)` is a build from source: it is newer than every
+release. This skill still applies; where the two differ, go by `kdeps explain KEY` and
+`kdeps validate`.
 
 ## Install this skill
 
@@ -89,8 +93,12 @@ Built-in tools of the agent loop (always available unless an env var is listed):
 | `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
 | `sql_query` / `sql_list_tables` / `sql_describe_table` | - | Query and introspect a SQLite DB (`KDEPS_SQL_DB_PATH`) |
-| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML, Markdown or CSV file, of the files in a zip or tar archive, of a saved email (`.eml`, `.msg`, `.mbox`) with its attachments, or of a whole folder; a document for each record of a data file (`records`) or each heading of a Markdown or HTML file (`sections`); a web page comes back as Markdown; optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
-| `sheet_read` / `sheet_write` | - | The rows of a sheet of an Excel or `.ods` file / make an `.xlsx` file, or change one: rows, `append`, `key`, single `cells` |
+| `load_document` | - | The text of a PDF (tables as Markdown, form values), Word, Excel, PowerPoint, OpenDocument, HTML, Markdown or CSV file, of the files in a zip or tar archive, of a saved email (`.eml`, `.msg`, `.mbox`) with its attachments, or of a whole folder, or of a web address (the page as Markdown without menu and footer, a PDF, a CSV); a document for each record of a data file (`records`) or each heading of a Markdown or HTML file (`sections`); a web page comes back as Markdown; optional chunking for RAG. No other program needed (EPUB and RTF need pandoc) |
+| `site_read` / `site_pages` / `site_check` | - | The text of every page of a website / only the addresses (`titles: true` for the titles) / its broken links and pictures. In a chat, give `site_pages` with `load_document`: a whole site is too long |
+| `table_query` | - | One `SELECT` over CSV, TSV, Excel, `.ods`, JSON, JSON lines, YAML, TOML or XML files, joins included. The rows do not go through the model, so a total is exact |
+| `file_server_list` / `_get` / `_put` / `_move` / `_delete` | `FILE_SERVER_URL` | Files on an SFTP, FTP or WebDAV server or in an S3 bucket |
+| `later_add` / `later_list` / `later_cancel` | - ; a `later:` listener | A reminder or a follow-up: the workflow runs again at that time |
+| `sheet_read` / `sheet_write` | - | The rows of a CSV file, or of a sheet of an Excel or `.ods` file / make an `.xlsx` file, or change one: rows, `append`, `key`, single `cells` |
 | `word_write` | - | Make a `.docx` file from Markdown, with its PNG, JPEG and GIF pictures, or fill in the `{{name}}` places of a Word template |
 | `pdf_write` | - | Make a PDF from Markdown, with a logo, a header and page numbers |
 | `html_write` | - | Make a web page from Markdown: one `.html` file with a title, a style and its picture files inside |
@@ -190,18 +198,18 @@ Rules of thumb:
 - Chat models run on the **file backend (llamafile)** by default:
   `model: llama3.2:1b` is a registry alias, auto-downloaded to
   `~/.kdeps/models` (~1.1 GB once) and self-served locally - no LLM server
-  install. `kdeps llm models [TEXT]` shows the aliases (quant variants like
+  install. `kdeps model --list [TEXT]` shows the aliases (quant variants like
   `llama3.2:1b-q6`, `llama3.2:1b-q8`). The **gguf backend** serves GGUF files
   via `llama-server` (llama.cpp): `backend: gguf`; look up a name with
-  `kdeps llm models qwen --type gguf`.
+  `kdeps model --list qwen --type gguf`.
   Ollama is an explicit opt-in: `installOllama: true` plus
   `runtime.env: {KDEPS_DEFAULT_BACKEND: ollama}`.
   Cloud backends: `openai`, `anthropic`, `google`, `mistral`, `groq`, `together`,
   `perplexity`, `cohere`, `deepseek`, `xai` (Grok), `openrouter` (100+ models).
   All configured in `~/.kdeps/config.yaml` under `llm.backend` and the matching
-  `*_api_key` field. A server of your own (vLLM, LocalAI, `kdeps llm run`) is
+  `*_api_key` field. A server of your own (vLLM, LocalAI, `kdeps model-server run`) is
   `backend: openai` plus `base_url:`, with no key unless the server checks one.
-  `base_url` applies only to `llm.backend`; `kdeps llm client-config --save --url URL`
+  `base_url` applies only to `llm.backend`; `kdeps model-server client-config --save --url URL`
   writes both. See "Models and providers" in
   `references/resources.md`.
 - An agent that stores data gets `databases:` in `workflow.yaml`: kdeps makes the SQLite
@@ -211,7 +219,7 @@ Rules of thumb:
   search API keys live in `~/.kdeps/config.yaml`. Per-project values such as
   `ANTHROPIC_API_KEY` can go in `.env` next to `workflow.yaml`: `kdeps run`,
   `validate`, `test`, `env` and `model` read it (shell > `.env` >
-  `config.yaml`), and `kdeps bundle package` leaves it out. `secret('NAME')`
+  `config.yaml`), and `kdeps build --to package` leaves it out. `secret('NAME')`
   looks in `KDEPS_SECRET_<NAME>` (env), the project vault, the `secrets:` map
   in `~/.kdeps/config.yaml`, then `~/.kdeps/secrets.age`; `kdeps secret list`
   shows the order. Shipped images, pods and prepackaged binaries take
@@ -264,7 +272,7 @@ a `webServer:` block, `resources/llm.yaml` and a README that describes
 Every new project gets an `AGENTS.md` for coding agents: it says to use this
 skill, or else follow the rules it lists. Keep it; an `AGENTS.md` the
 template already has is not replaced. It also gets a `.gitignore` with `.env`,
-`data/*.db` and the files of `kdeps bundle`. The first line of each YAML file names
+`data/*.db` and the files of `kdeps build`. The first line of each YAML file names
 its schema for the editor (`# yaml-language-server: $schema=...`): keep it.
 
 Structure:
@@ -381,7 +389,7 @@ curl -X POST http://localhost:16395/api/v1/chat \
   -H "Content-Type: application/json" \
   -d '{"q": "hello"}'
 kdeps verify .                   # before publishing to kdeps.io
-kdeps bundle package .           # -> my-agent-1.0.0.kdeps, plus docker-compose.yml for the built image
+kdeps build --to package .       # -> my-agent-1.0.0.kdeps, plus docker-compose.yml for the built image
 ```
 
 Add a step with `kdeps add` (run it in the project folder). It writes
@@ -404,7 +412,17 @@ writes `agents/NAME/workflow.yaml`, lists it in `agency.yaml` and prints the
 
 `kdeps info components` lists every component with one line on what it does
 (`not installed` marks one that kdeps downloads on its first use), and
-`kdeps info components/NAME` shows the inputs of one.
+`kdeps info components/NAME` shows the inputs of one, and what it gives back.
+
+Look a thing up before you write it; none of these needs a project:
+
+```bash
+kdeps explain chat.loop.maxRounds        # what a key does, its values, the keys below it; --json for all
+kdeps explain retry attempts             # find a key or a component by words
+kdeps functions working days             # find a function by what it does; functions NAME for one
+kdeps eval "addWorkingDays('2026-12-30', 3, 'NL')"        # try an expression
+kdeps eval --set rows=@orders.json "pluck(rows, 'total')" # with a value: NAME=VALUE, NAME=@FILE
+```
 
 `kdeps add` does not know which new step reads another: when `total` reads
 `get('fetch')`, write `flow: {requires: [fetch]}` in `resources/total.yaml`, or the run
@@ -414,13 +432,22 @@ stops with `get("fetch") is empty`.
 `file:line:column: message`; it also takes one step file, a package, several
 projects or a folder above them, and `--format github` marks the lines of a pull request. A warning about
 a misspelled key in a step (`httpClient.body`), a call with no `{{ }}`, or a route
-that is not there is a mistake too: the step does something else than you wrote.
+that is not there is a mistake too: the step does something else than you wrote. The last
+line then is `Validation successful, with N warning(s)`: fix them, the exit code is 0.
+`kdeps run --dev` prints the same warnings after a save. A file with an error does not stop
+it: it serves the last version that loaded until you save a good one.
 
 A project of an older kdeps: `kdeps validate --fix --dry-run` lists the changes, and
 `kdeps validate --fix` makes them in the files (keys move, comments stay). Fix each line
 that says `change this by hand` yourself, then run `kdeps validate` and `kdeps test`. A file
-that is not committed to git gets a copy, `NAME.bak`. Old commands (`kdeps registry install`,
-`kdeps chat`) do not work; the error names the new one.
+that is not committed to git gets a copy, `NAME.bak`.
+
+Old command names do not run since v3.47.0, also in scripts, CI and Dockerfiles; the error
+names the new one. `bundle build` is `build`, `bundle package` and `export iso`/`k8s` are
+`build --to package`/`iso`/`k8s`, `exec` is `run`, `registry install` is `install`, `create`
+is `publish`, `update` is `upgrade`, `kdeps --upgrade` is `upgrade --self`, `llamafile` is
+`model`, `llm` is `model-server`, and `buy`, `login`, `license`, `logout`, `seller` are `store buy`, `activate`, `license`,
+`deactivate`, `seller`. `kdeps validate --fix` changes workflow files, not your scripts.
 
 A busy or rate-limited model (429, 5xx) is retried before the first byte:
 `model.retries` on the chat sets the count (default 3). When the retries run
@@ -457,8 +484,16 @@ Shipped components called through `component:`:
 | `web_search` / `exa_search` | `query`, `limit`, `format` (`json`: a list of `{title, description, url}`) |
 | `email_send` / `email_read` | `to`, `subject`, `text`, `html`, `attachments` / `unread`, `from`, `since`, `limit`, `mark_read`, `save_to` |
 | `search_local` | `path`, `query`, `glob`, `limit` |
-| `load_document` | `source`, `type`, `columns`, `records`, `sections`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` (`notRead` for an archive or an email) |
-| `sheet_read` | `file_path`, `sheet`, `columns`, `headerRow`, `offset`, `maxRows`; the output has `rows`, `columns`, `sheets`, `total` |
+| `load_document` | `source` (a file, a folder or a web address), `type`, `columns`, `records`, `sections`, `password`, `chunkSize`; the output is JSON text: `fromJSON(output('load')).documents` (`notRead` for an archive or an email) |
+| `site_read` | `url`, `include`, `exclude`, `limit`, `files`, `sections`; the output has `pages` (`url`, `title`, `text`), `notRead`, `tryAgain`, and `documents` with `sections: true` |
+| `site_pages` / `site_check` | `url`, `include`, `exclude`, `limit`; `titles` / `outside`; the output has `pages` / `broken` (`url`, `text`, `status`, `why`, `on`) and `notChecked` |
+| `table_query` | `files`, `query` (none: shows the tables and columns), `limit`; the output has `rows`, `columns`, `more`, `notes` |
+| `file_server_list` | `path` (a folder or `orders/*.csv`), `recursive`, `min_age`, `limit`, `server`; the output has `files` (`path`, `name`, `size`, `modified`) and `folders` |
+| `file_server_get` / `file_server_put` | `path`, `save_to`; the output has `paths`, `new`, `count` / `files`, `to`, `overwrite` |
+| `file_server_move` / `file_server_delete` | `path`, `to` / `path`, `min_age` |
+| `later_add` | `at` (`tomorrow 9:00`), `text`, `event`, `id`, `repeat`, `until`, `timezone`, `owner`; the output has `id`, `when` |
+| `later_list` / `later_cancel` | `owner`; the output has `jobs` / `id`; the output has `cancelled` |
+| `sheet_read` | `file_path` (also `.csv`), `sheet`, `columns`, `headerRow`, `offset`, `maxRows`; the output has `rows`, `columns`, `sheets`, `total` |
 | `sheet_write` | `file_path`, `rows` or `cells`, `sheet`, `columns`, `append`, `key`, `headerRow` |
 | `word_write` | `file_path`, `content` (Markdown, with pictures) or `template` and `values`; `notes` names a picture that is not in the file |
 | `html_write` | `file_path`, `content` (Markdown), `title`, `lang`, `embed`; the output has `file_path`, `title`, `bytes`, `pictures`, `notes` |
@@ -484,7 +519,7 @@ Shipped components called through `component:`:
 | `calendar_free` | `calendar`, `from`, `to`, `minutes`, `hours`, `weekdays`, `gap`, `step`, `limit`; the output has `slots` |
 | `calendar_write` | `calendar`, `title`, `start`, `end` or `minutes`, `attendees`, `repeat`, `reminder`, `id`, `occurrence`, `cancel`, `if_free`, `invite`; the output has `done` (`added`, `busy`, ...) and `event` |
 | `feed_read` | `url` (a feed, or a page that names one), `limit`, `headers`, `timeout`; the output has `items` |
-| `embedding` | `operation`, `text`, `source`, `collection`, `dbPath` |
+| `embedding` | `operation` (`index`, `search`, `upsert`, `replace`, `delete`, ...), `text` or `documents`, `keep`, `source`, `collection`, `dbPath`, `limit` |
 | `file` | `operation` (read, write, ...), `path`, `content`, `encoding` (`utf-8-sig` for a CSV that Excel opens) |
 | `git` | `operation` (status, commit, ...), `workingDir`, `message`, `branch`, `create`, `staged` |
 | `browser` | `url`, `actions` (click, fill, tab, download, screenshot, ...), `sessionId`, `engine`, `acceptDialogs`, `extract`; the output has the HTTP `status` |
@@ -656,6 +691,9 @@ See `tests/fixtures/workflows/file-input/`,
 `tests/fixtures/workflows/env-templates/` (`{{ env.X }}`, `{% for %}`, a component with its own files),
 `tests/fixtures/workflows/store-data/` (`databases:`, `format: row`, a 404, a 409, a CSV report),
 `tests/fixtures/workflows/documents/` (an Excel, a Word and a PDF file, and a booking in a calendar),
+`tests/fixtures/workflows/tables/` (`table_query`, a letter for each row, `file_server_put`, working days),
+`tests/fixtures/workflows/later/` (`later_add`, a `later:` listener, `schedule.at`),
+`tests/fixtures/workflows/website/` (`site_read` into a search index, a `background: true` route),
 `tests/fixtures/workflows/watch/` (`poll.watch`, a `folder:` listener, `'saved'`, evals with `saved:`),
 `tests/fixtures/workflows/own-connector/` (`tool.yaml`, `evals/`, `then:`, `fail:`), and
 `tests/fixtures/workflows/webhook-approval/` (webhook, `approval:`, retry backoff).
@@ -800,12 +838,12 @@ Package and publish:
 
 ```bash
 kdeps validate components/greeter           # this component alone: input names, types, targetActionId
-kdeps bundle package ./components/greeter   # -> greeter-1.0.0.komponent
+kdeps build --to package ./components/greeter  # -> greeter-1.0.0.komponent
 kdeps verify ./components/greeter          # LLM-agnostic check (no hardcoded secrets)
 kdeps install <package>                     # install a registry component
 ```
 
-To publish: tag a release, run `kdeps create OWNER/REPO@v1.0.0`, and
+To publish: tag a release, run `kdeps publish OWNER/REPO@v1.0.0`, and
 open a PR to `github.com/kdeps/registry` with the printed formula. Full steps in `references/registry.md`.
 
 ## Creating an agency
@@ -902,12 +940,12 @@ kdeps run my-agency/ --plan                # the server, models and packages of 
 kdeps test my-agency/                      # the evals of every agent
 kdeps run my-agency/agents/greeter         # one agent; it can still call the others
 kdeps verify my-agency/                      # LLM-agnostic check
-kdeps bundle package my-agency/            # -> my-agency-1.0.0.kagency
-kdeps bundle build my-agency/ --tag my-agency:latest    # Docker image
-kdeps export iso my-agency/                # bootable ISO
-kdeps export k8s my-agency/                # Kubernetes manifests
-kdeps bundle prepackage my-agency-1.0.0.kagency --output dist/   # single binary
-kdeps bundle prepackage my-agency-1.0.0.kagency --include-models  # binary + embedded
+kdeps build --to package my-agency/        # -> my-agency-1.0.0.kagency
+kdeps build my-agency/ --tag my-agency:latest           # Docker image
+kdeps build --to iso my-agency/            # bootable ISO
+kdeps build --to k8s my-agency/            # Kubernetes manifests
+kdeps build --to binary my-agency-1.0.0.kagency --output dist/   # single binary
+kdeps build --to binary my-agency-1.0.0.kagency --include-models  # binary + embedded
                                            # llamafiles: runs fully offline (~1.1 GB/model)
                                            # PyBot is not bundled: run kdeps model llama3.2 first
 ```
@@ -976,7 +1014,25 @@ evals:
     assert:
       status: 200
       approvals: [send-email]
+  - name: a caller with a priority gets no model call
+    request: {method: POST, path: /api/v1/tickets, body: {subject: "Hi", priority: high}}
+    assert:
+      status: 200
+      steps:
+        classify: {ran: false}               # also: with: {...} of a component, prompt: "text"
+      body:
+        jsonPath:                            # a path with [0] needs quotes in the {...} form
+          - {path: $.data.priority, equals: high}      # also contains:, matches: '^[0-9]+$'
+          - {path: '$.data.items[0].sku', equals: A1}
 ```
+
+`kdeps test` starts no model only when each case that expects an answer (not `/health`, not
+a status of 400 or higher) gives every chat step a `mock:`, a `fail:` or
+`assert.steps.ID.ran: false`. A `skip:` line alone does not tell it: a case with none of the
+three starts the model first (PyBot is a download). `steps.ID.prompt` compares the
+`prompt:` only, not the `scenario:` messages. An `apiResponse` with `success: false` in an
+`input:` case is an answer, not an error: check it with `body`. The `rateLimit` of the
+project counts the cases: a `burst` under the number of cases gives `429`.
 
 `fail:` makes a step fail (actionId -> error text), to test its `onError`. `then:`
 sends more requests as the same client, with its cookies:
@@ -1061,7 +1117,7 @@ the real database, also in a test.
 Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 
 ```bash
-./tests/validate.sh          # validate, kdeps.pkg.yaml presence, verify, bundle
+./tests/validate.sh          # validate, kdeps.pkg.yaml presence, verify, package, install
 ./tests/validate.sh --run    # adds HTTP, file, component, and agency smokes
 ```
 
@@ -1070,7 +1126,7 @@ RAM, the default port, `python3` and PyBot, and the network. Each check that
 fails prints one fix command. When `kdeps run` cannot start a model, it tells
 you to run `kdeps doctor`. Behind the proxy of a company, set `network.proxy` and
 `network.ca_file`: see "Company network" in `references/workflow-settings.md`.
-`kdeps doctor .` also connects to each MCP server and A2A agent that a chat tool
+It prints only what needs attention; `--verbose` lists every check. `kdeps doctor .` also connects to each MCP server and A2A agent that a chat tool
 names, checks that each tool or skill the workflow calls is there, and names each
 variable that is not set. `--instrument=<name>`
 (or `--instrument=auto`) records a run in `~/.kdeps/instrument/` for a model
@@ -1084,6 +1140,7 @@ and the kind of failure.
 ```bash
 kdeps env --example > .env.example       # the name of every variable the project reads, no values: commit it
 kdeps run --env-file .env.staging        # in place of .env; also test, validate, env, doctor (KDEPS_ENV_FILE)
+kdeps later                              # the reminders and jobs that wait; later cancel ID, later run ID
 kdeps usage --since today --by step      # tokens and cost; also --by agent, model, client, day; --format json
 kdeps clean                              # what kdeps keeps on this computer; removes only what you name
 kdeps clean models --dry-run             # chats, sessions, values, listeners, browser, logs and usage do not come back
@@ -1093,7 +1150,7 @@ kdeps forget ann@example.com --dry-run   # what kdeps keeps with this text; with
 kdeps knowledge move shop                # after you move or rename the folder of the project shop
 ```
 
-- `kdeps: ">=3.46.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
+- `kdeps: ">=3.47.0"` at the top of `workflow.yaml` makes an older kdeps, from v3.43.0 on, stop
   with a clear message. A kdeps before v3.43.0 ignores the line.
 - A backup with no `--encrypt` holds the API keys as plain text.
 - Never run `kdeps clean` with a name, `kdeps forget` or `kdeps restore` without `--dry-run`
@@ -1158,8 +1215,10 @@ kdeps knowledge move shop                # after you move or rename the folder o
   page or a file: it has no scripts, but a browser loads its pictures. The page of a new
   project shows the Markdown of an answer safely by itself.
 - Calculating with a cell of `fromMarkdown(...).tables`: every value is a text (`float(.Sales)`).
-- Loading a web address with `load_document`: it reads files only. Use `web_scraper`, or
-  `http_request` with `toMarkdown(get('fetch').body, 'main')`.
+- Reading a page with `web_scraper` for an index or a summary: `load_document` with the
+  address gives its text under its headings, with no menu. For more pages: `site_read`.
+- Filling a search index again with `index` or `upsert`: the old text of a changed page stays.
+  Use `operation: replace` with `documents:`, and `keep:` for the pages that did not answer.
 - Expecting the text of `htmlText` or of a loaded `.html` file to be as in v3.44.0:
   `htmlText` has a line for each heading, paragraph and row now, `load_document` gives
   Markdown for an `.html` file, and the front matter of a `.md` file is in `metadata`.
@@ -1170,8 +1229,18 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Sending a file to a chat with `telegram_post`, `slack_post` or `discord_post`: they send
   text. Use `telegram_send_file`, `slack_send_file` (scope `files:write`) or `discord_send_file`.
 - Writing Python for a QR code, a diff, a pattern, a hash, a token, a web address, a price, a
-  phone number, a distance or a statistic: `references/expressions.md` has a function for each.
-- Writing a workflow as for v3.45.0 where v3.46.0 differs: `where(rows, 'city', 'Oslo')` gives
+  phone number, a distance, a statistic, working days, opening hours, or to join, total or
+  pivot two tables: `references/expressions.md` has a function for each.
+- Letting a model count days or add up rows: use `addWorkingDays` and `workingDays`, or give
+  it the tool `table_query`.
+- Holding a request open for a run of minutes: the browser or a proxy closes it. Put
+  `background: true` on the route (`references/workflow-settings.md`).
+- Building a reminder with a saved list and a schedule each minute: use `later_add`.
+- `get('limit') || 10` when 0 or false is a good answer: `||` and `or` give the other side for
+  0, false and an empty text. `??` and `default()` keep 0 and false.
+- Trying `email_send` on real people: `EMAIL_SAVE_TO=out/emails kdeps run` writes `.eml` files
+  and sends nothing.
+- Writing a workflow as for v3.45.0 where newer releases differ: `where(rows, 'city', 'Oslo')` gives
   only the rows of Oslo (it gave all rows), `type: email` refuses `ann@example` and
   `Ann <ann@example.com>`, `3 / 0` stops the step with an error, `0.1 + 0.2` is `0.3`, and
   `max('3', '20')` is 20.
@@ -1235,7 +1304,7 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Leaving a served method or route out of the target step's `validations`: the
   caller gets a 405 or 404 (`kdeps validate` warns). Put the filter on a branch:
   the target step requires every branch and takes the one that ran, for example
-  `get('added') ?? get('listed')` (a branch that did not run gives `null`).
+  `output('added') ?? output('listed')` (a branch that did not run gives `null`).
 - Reading a component input with `get('x')`: it finds nothing. Use `input('x')`.
 - Turning on `loop.memory` in a public chat: all callers share one memory. Use
   `loop.session` there.
@@ -1247,8 +1316,8 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Reading a step that can be skipped (`skip:`, or `methods:`/`routes:` that leave out
   some requests) with `get('step')`: when the step did not run, `get` gives the request
   field named `step`, so a caller sets the result. Write `output('step')` (`null` when
-  the step did not run; `output('step')?.field ?? default` for a field). Releases after
-  3.46.0 warn in `kdeps validate`.
+  the step did not run; `output('step')?.field ?? default` for a field). `kdeps validate`
+  warns.
 - The same hole in other words: `get('step', {})` (the default comes only after the
   request), the name alone (`step?.field` reads what `get('step')` reads), and
   `get('find')` in `after:` of the step `find` itself (no output when a `format: row`
@@ -1257,18 +1326,28 @@ kdeps knowledge move shop                # after you move or rename the folder o
   `skip:` or of another route) with `get('code')`: when no step stored it, `?code=...`
   from the request is read. Write `get('code', 'memory')`.
 - Writing `output('llm')` with no `{{ }}` in a response: the caller gets that text itself.
-  Write `"{{ output('llm') }}"`; `kdeps validate` warns.
+  Write `"{{ output('llm') }}"`; `kdeps validate` warns. Only a bare `get(...)` is read as an
+  expression there, so `answer: get('llm').message.content` works for a step that always runs.
+- Reading a request field that `rules:` checked with a plain `get('priority')` in `skip:` or a
+  later step: the rules check the query and the body, but `get()` also gives a header named
+  `priority`, which no rule saw. Write `get('priority', 'param')` (query and body only).
+- A line of `before:` or `skip:` with `? ... : ...` and no quotes around the line: YAML reads
+  the `: `. Put the whole line in double quotes.
+- Reading `maxRetries: 3` as 3 retries: it is 3 attempts in total, so 2 retries. "Try again 3
+  times" is `maxRetries: 4`. The `retry.maxAttempts` of `http_request` counts the same way.
+- Using `error.message` of a failed `agent:` step as the text for the caller: it starts with
+  `agent NAME: [CODE]`. Read `error.details.response.message` (the `response:` of the agent).
 - Reading a file that is not in the project with `file('faq.txt')`: the step stops with
   `file not found` when it runs, while an eval that mocks the step still passes. A path
   starts at the folder of `workflow.yaml` (in an agency, at the folder of that agent).
-  Create the file in the same change as the step. Releases after 3.46.0 warn in
+  Create the file in the same change as the step. Releases after 3.47.0 warn in
   `kdeps validate` (`file('faq.txt') reads a file that is not in the project`); there is
   no warning for a pattern (`file('*.pdf')`), a path from an expression, or a path that
   another step names.
 - Publishing a package whose only model is `pybot`: who installs it gets the fixed
   answers of PyBot until they run `kdeps model NAME`. Run `kdeps model NAME` before
   `kdeps publish`, or say in the README that the package ships with PyBot. Releases after
-  3.46.0 warn in `kdeps verify`; the warning does not stop a publish.
+  3.47.0 warn in `kdeps verify`; the warning does not stop a publish.
 - Counting on the order of two GET requests: steps that only read overlap. Name the
   first in `flow.requires` of the second when the order matters.
 - Using `flow.parallel` for a list that adds up a total with `set()`: an item does not
@@ -1278,7 +1357,7 @@ kdeps knowledge move shop                # after you move or rename the folder o
 - Turning off a certificate check (`insecureSkipVerify`, `curl -k`) because a company proxy
   opens HTTPS connections: set `network.ca_file`.
 - Reading `docker/image has no ...Dockerfile.tmpl` as a fault of the project: it is kdeps
-  v3.43.0 or v3.43.1. Upgrade (`kdeps --upgrade`), or run `kdeps install docker/image` first.
+  v3.43.0 or v3.43.1. Upgrade (`kdeps upgrade --self`), or run `kdeps install docker/image` first.
 - Taking `allowedHosts` for a sandbox: `python`, `exec` and `bash_exec` make their own
   connections. Use a firewall for them.
 - Expecting `guardrails.mask` to find names: it knows forms (email, phone, IBAN). Give names in `words:`.
@@ -1295,9 +1374,9 @@ kdeps knowledge move shop                # after you move or rename the folder o
 
 | File | Contents |
 |---|---|
-| `references/resources.md` | Full schema per resource action, browser and computer use, Excel, Word, PDF and calendar components |
-| `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, lists and statistics, text forms, patterns, compare, ids and tokens, web addresses, money and units, contact details, places, QR codes, templates (`{{ env.X }}`, `.j2`) |
-| `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |
+| `references/resources.md` | Full schema per resource action, browser and computer use, websites, files on a server, `table_query`, `later_add`, Excel, Word, PDF and calendar components |
+| `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, lists and statistics, deadlines and working days, joins and pivots, `fill()`, text forms, patterns, compare, ids and tokens, web addresses, money and units, contact details, places, QR codes, templates (`{{ env.X }}`, `.j2`) |
+| `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`, `schedule.at`, `later:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
-| `references/workflow-settings.md` | `apiServer`, auth, TLS, `agentSettings`, `databases:`, limits and permissions, allowed hosts, company network (proxy, certificate), tokens and cost, stops and restarts |
-| `references/registry.md` | `kdeps.pkg.yaml`, verify, bundle, publish to kdeps.io, paid packages (`kdeps buy`, `login`, `publish`, `seller`) |
+| `references/workflow-settings.md` | `apiServer`, auth, TLS, background routes, `agentSettings`, `databases:`, limits and permissions, allowed hosts, company network (proxy, certificate), tokens and cost, stops and restarts |
+| `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |

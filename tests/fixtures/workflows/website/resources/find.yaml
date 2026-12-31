@@ -1,0 +1,10 @@
+actionId: find
+flow:
+  requires: [fill]
+component:
+  name: embedding
+  with:
+    operation: search
+    collection: site
+    dbPath: site.db
+    text: How long can I return a bike?

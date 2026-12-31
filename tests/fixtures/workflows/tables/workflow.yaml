@@ -1,0 +1,38 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.47.0"     # joinTables, addWorkingDays, fill, table_query and file_server_* need this release
+
+metadata:
+  name: skill-test-tables
+  version: "1.0.0"
+  description: Skill fixture - two tables put together, a letter for each row, and files sent to a server
+  targetActionId: report
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17647
+    routes:
+      - path: /report
+        methods: [POST]
+
+evals:                # run it in a copy of this folder: letters go to out/, and FILE_SERVER_URL=./test-server
+  - name: orders with their customers, totals, a deadline, letters and an upload
+    request: {method: POST, path: /report}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: "$.data.rows[0].name", equals: Ann}
+          - {path: "$.data.unknown[0]", equals: A4}
+          - {path: "$.data.revenue[0].amount", equals: 10.5}
+          - {path: "$.data.months[0].Jan", equals: 10.5}
+          - {path: $.data.double, equals: 1}
+          - {path: "$.data.best.name", equals: Ann}
+          - {path: "$.data.best.total", equals: 12.5}
+          - {path: $.data.due, equals: "2027-01-05"}
+          - {path: $.data.waited, equals: 2.5}
+          - {path: $.data.open, equals: false}
+          - {path: $.data.language, equals: en}
+          - {path: $.data.letters, equals: 2}
+          - {path: "$.data.onServer[0].name", equals: 1-ann.md}

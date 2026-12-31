@@ -45,7 +45,7 @@ status of 400 or more fails the step (`error.statusCode` in `flow.onError`). Whe
 calls `github_delete`, `airtable_delete`, `stripe_post` or `email_send`, a person approves
 each call.
 
-`kdeps bundle package` and `kdeps export k8s` pass each token, model key and
+`kdeps build --to package` and `kdeps build --to k8s` pass each token, model key and
 `env('NAME')` that the steps read to the container.
 
 ## Email

@@ -1,0 +1,18 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.47.0"     # site_read, embedding replace and background routes need this release
+
+metadata:
+  name: skill-test-website
+  version: "1.0.0"
+  description: Skill fixture - a website read into a search index by a route that works in the background
+  targetActionId: answer
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17648
+    routes:
+      - path: /update
+        methods: [POST]
+        background: true                 # answers 202 with the address of the run
