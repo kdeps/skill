@@ -2,8 +2,8 @@ actionId: answer
 flow:
   requires: [pdf, book]
 apiResponse:
-  statusCode: "{{ get('book')?.done == 'busy' ? 409 : 200 }}"
+  statusCode: "{{ output('book')?.done == 'busy' ? 409 : 200 }}"
   response:
     large: "{{ get('large') != nil ? len(get('large')) : 0 }}"
-    pages: "{{ get('pdf')?.pages }}"
-    done: "{{ get('book')?.done }}"
+    pages: "{{ output('pdf')?.pages }}"
+    done: "{{ output('book')?.done }}"

@@ -3,11 +3,11 @@ flow:
   requires: [add, order, orders]
 validations:
   check:
-    - get('add') != nil || get('order') != nil || get('orders') != nil
+    - output('add') != nil || output('order') != nil || output('orders') != nil
   error:
     code: 404
     message: No such order
 apiResponse:
-  success: "{{ get('add')?.duplicate != true }}"
-  statusCode: "{{ get('add') == nil ? 200 : (get('add').duplicate == true ? 409 : 201) }}"
-  response: "{{ get('cities') != nil ? toCSV(get('cities'), ['city', 'orders', 'total']) : (get('add') ?? get('order')) }}"
+  success: "{{ output('add')?.duplicate != true }}"
+  statusCode: "{{ output('add') == nil ? 200 : (output('add').duplicate == true ? 409 : 201) }}"
+  response: "{{ get('cities') != nil ? toCSV(get('cities'), ['city', 'orders', 'total']) : (output('add') ?? output('order')) }}"

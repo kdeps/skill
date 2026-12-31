@@ -1025,7 +1025,7 @@ validations:
       min: 18               # also max, minLength, maxLength, pattern, enum, minItems, maxItems
       description: "In years"   # a model that calls the route as an MCP tool reads it
   params: [q, limit]        # get() reads only these params; never skips the step
-  skip:                     # silent no-op when any is true
+  skip:                     # silent no-op when any is true; read this step with output('id')
     - get('mode') == 'fast'
   check:                    # reject the request when any is false or reads a missing value
     - get('q') != ''

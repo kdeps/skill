@@ -64,8 +64,10 @@ set('last', 20, 'saved')        # for every next run of the workflow, whoever st
                                 # Use it in a schedule, poll or folder listener: 'session' is new in each run.
                                 # Another storage name stops the run. For counters and many records: a database.
 
-output('llmResource')           # output of a completed resource, by actionId;
-                                # prefer over get() when auto-detection is ambiguous
+output('llmResource')           # output of a step, by actionId, and nothing else: nil when the
+                                # step did not run. Use it for a step with skip:, methods: or
+                                # routes:. get('llmResource') then reads a request field with
+                                # that name, so a caller can set the result.
 input()                         # the whole body, or the whole event of a listener
 input('q')                      # strictly request inputs: param, header, body;
                                 # input.q is the same, input.user.name goes deeper;
