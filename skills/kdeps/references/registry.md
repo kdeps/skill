@@ -10,7 +10,7 @@ The projects the skill scaffolds **are** registry packages.
 
 ## Package types
 
-| User creates | Manifest `kind` | Package `type` | Archive (`kdeps bundle package`) |
+| User creates | Manifest `kind` | Package `type` | Archive (`kdeps build --to package`) |
 |---|---|---|---|
 | Agent (workflow) | `Workflow` | `workflow` | `.kdeps` |
 | Standalone component | `Component` | `component` | `.komponent` |
@@ -124,7 +124,7 @@ variables — never in `workflow.yaml`, `component.yaml`, or `agency.yaml`.
 ## Local packaging
 
 ```bash
-kdeps bundle package .       # workflow -> .kdeps, component -> .komponent, agency -> .kagency
+kdeps build --to package .   # workflow -> .kdeps, component -> .komponent, agency -> .kagency
 kdeps install ./my-agent-1.0.0.kdeps   # install from local archive
 ```
 
@@ -145,7 +145,7 @@ kdeps verify .
 git tag v1.0.0 && git push --tags
 
 # 3. Print the formula (downloads the release, computes SHA256)
-kdeps create <owner>/<repo>@v1.0.0
+kdeps publish <owner>/<repo>@v1.0.0
 
 # 4. Open a PR to https://github.com/kdeps/registry
 #    Save output as formulas/<name>.yaml
@@ -162,8 +162,8 @@ kdeps install my-agent
 kdeps install my-agent@1.0.0
 kdeps install owner/repo          # the newest code of a public GitHub repository, or its address
 kdeps install owner/repo@v1.2.0   # a tag, branch or commit; owner/repo:folder for one package of many
-kdeps exec my-agent               # run it; its files are in ~/.kdeps/agents/my-agent
-kdeps update                      # lists newer versions; installs nothing
+kdeps run my-agent                # run it; its files are in ~/.kdeps/agents/my-agent
+kdeps upgrade --check             # lists newer versions; installs nothing
 kdeps upgrade my-agent            # keeps .env and added files; a file you changed stays as FILE.bak
 kdeps uninstall my-agent          # stops when the agent has data; --delete-data deletes it too
 kdeps list                        # installed packages with version and source; --assets for kdeps' own
@@ -179,23 +179,29 @@ A formula with a `pricing:` block is a paid package; `kdeps search` and `kdeps i
 the price.
 
 ```bash
-kdeps buy invoice-agency          # prints the price and the page on kdeps.io where you pay
-kdeps login                       # asks for the license key that kdeps.io mailed; --key, or stdin
+kdeps store buy invoice-agency    # prints the price and the page on kdeps.io where you pay
+kdeps store activate              # asks for the license key that kdeps.io mailed; --key, or stdin
 kdeps install invoice-agency      # sends the key with the download
-kdeps license                     # what the key covers; kdeps logout removes it
+kdeps store license               # what the key covers; kdeps store deactivate removes it
 kdeps install finance-pack --group ledger   # one group of an asset pack
 ```
 
 - The key is in `~/.kdeps/license.key`; in CI set `KDEPS_KEY`. kdeps sends it only to
   kdeps.io, for a paid download. A buyer needs no account.
+- A paid package runs in ask mode when no `KDEPS_PERMISSION_MODE` is set: each step that can
+  change something asks, and with no one to answer (a server, a schedule) kdeps refuses it.
+  `kdeps trust NAME` ends the questions for the installed version; only the user decides that.
+  `kdeps info NAME` lists what its files can do: a reading of the files, not a safety check.
+- Each copy names the buyer and the order in `KDEPS-LICENSE.txt`. It is for the buyer and
+  their organization: never publish, share or resell it.
 - When a subscription ends, what is installed runs on; `install` and `upgrade` of that
   package stop.
 
-To sell: `kdeps seller login` (GitHub device code; the GitHub name is the seller name),
-`kdeps seller payouts` (prints the Stripe page for bank details, one time), then
+To sell: `kdeps store seller login` (GitHub device code; the GitHub name is the seller name),
+`kdeps store seller payouts` (prints the Stripe page for bank details, one time), then
 
 ```bash
-kdeps bundle package .
+kdeps build --to package .
 kdeps publish invoice-agency-1.2.0.kagency --monthly 15     # or --one-time 49; at least 5 US dollars
 # an asset pack has no project file: name it
 kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
@@ -204,9 +210,10 @@ kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type ass
 `kdeps publish` uploads the archive and prints the formula with the price, the seller and
 the checksum: add it as `formulas/<name>.yaml` in a pull request to `kdeps/registry`.
 kdeps.io keeps 15% of each payment. It refuses an archive over 50 MB or with a `.env` or a
-private key in it, and a published version does not change. `kdeps seller` shows sales and
-the balance; the token is in `~/.kdeps/seller.token` (`KDEPS_SELLER_TOKEN` in CI). Never
-run `kdeps buy`, `kdeps publish` or `kdeps seller` for the user without their yes: they
+private key in it, and a published version does not change. `kdeps store seller` shows sales,
+the balance and the "Verified seller" badge; `kdeps store seller trace PATH` says who bought a copy
+that you found; the token is in `~/.kdeps/seller.token` (`KDEPS_SELLER_TOKEN` in CI). Never
+run `kdeps store buy`, `kdeps publish` or `kdeps store seller` for the user without their yes: they
 spend or earn money.
 
 ### Offline mirror
@@ -217,7 +224,7 @@ PyBot (the model of a new project) into one folder. Point an air-gapped machine 
 ```bash
 kdeps mirror /mnt/kdeps-mirror                     # on a machine with the internet
 export KDEPS_REGISTRY_MIRROR=/mnt/kdeps-mirror     # or https://mirror.internal/kdeps
-kdeps update && kdeps install my-agent             # reads only from the mirror
+kdeps upgrade --check && kdeps install my-agent    # reads only from the mirror
 kdeps new my-agent                                 # runs with no internet
 ```
 
@@ -252,8 +259,8 @@ When scaffolding any distributable project, ensure:
 3. `.gitignore` has `.env`.
 4. No hardcoded secrets — `kdeps verify` passes with zero errors.
 5. `kdeps validate` passes on the package root, with no warnings.
-6. Optional: `kdeps bundle package` succeeds.
-7. Tell the user the publish steps (tag, `kdeps create`, PR) if they want a registry listing.
+6. Optional: `kdeps build --to package` succeeds.
+7. Tell the user the publish steps (tag, `kdeps publish`, PR) if they want a registry listing.
 
 ## Common mistakes
 

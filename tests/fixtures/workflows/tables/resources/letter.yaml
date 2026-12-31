@@ -1,0 +1,10 @@
+actionId: letter
+flow:
+  requires: [people]
+  items: ["{{ get('people').rows }}"]     # one run for each row
+component:
+  name: file
+  with:
+    operation: write
+    path: "out/{{ get('index') + 1 }}-{{ slug(item.name) }}.md"   # the index: two people can have one name
+    content: "{{ fill(file('templates/letter.md'), item) }}"

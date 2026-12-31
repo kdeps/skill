@@ -1,0 +1,8 @@
+actionId: answer
+flow:
+  requires: [find, links]
+apiResponse:
+  response:
+    texts: "{{ get('fill').count }}"
+    found: "{{ first(get('find').results) }}"
+    broken: "{{ pluck(get('links').broken, 'url') }}"

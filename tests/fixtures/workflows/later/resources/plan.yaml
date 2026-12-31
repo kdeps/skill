@@ -1,0 +1,9 @@
+actionId: plan
+validations:
+  skip: ["input('job') != nil"]          # not in the run of a job
+component:
+  name: later_add
+  with:
+    id: call-anna                        # the same id replaces the job
+    at: tomorrow 9:00                    # or: friday at 17:30, in 2 hours, 2027-01-05 09:00
+    text: Call Anna

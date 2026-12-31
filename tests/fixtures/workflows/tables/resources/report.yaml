@@ -1,0 +1,21 @@
+actionId: report
+flow:
+  requires: [people, best, letter, sent]
+before:
+  - set('customers', get('people').rows)
+  - set('orders', fromCSV(file('data/orders.csv')))
+  - "set('rows', joinTables(orders, customers, {customer_id: 'id'}))"   # quotes: the line has ": "
+apiResponse:
+  response:
+    rows: "{{ rows }}"
+    unknown: "{{ joinTables(orders, customers, {customer_id: 'id'}, {keep: 'unmatched'}) | pluck('order') }}"
+    revenue: "{{ totals(orders, 'product', 'amount') }}"              # an empty cell does not count
+    months: "{{ pivot(orders, 'product', 'month', 'amount') }}"
+    double: "{{ len(duplicates(customers, 'email', {ignore_case: true})) }}"
+    best: "{{ get('best').rows[0] }}"
+    due: "{{ formatDate(addWorkingDays('2026-12-30', 3, 'NL')) }}"    # 1 January is a holiday there
+    waited: "{{ workingHours('2026-12-30 16:00', '2026-12-31 10:30', 'Mon-Fri 09:00-17:00') }}"
+    open: "{{ isOpen('Mon-Fri 09:00-17:00', '2027-01-02 12:00') }}"
+    language: "{{ get('lang') || 'en' }}"
+    letters: "{{ len(get('letter')) }}"
+    onServer: "{{ get('sent').files }}"

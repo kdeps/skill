@@ -23,7 +23,7 @@ chat:
     name: llama3.2:1b        # llamafile alias (default file backend: auto-downloaded,
                               # self-served locally), a URL/path to a .llamafile,
                               # or "router" to delegate to config routing.
-                              # kdeps llm models shows all aliases (-q4/-q6/-q8 quants)
+                              # kdeps model --list shows all aliases (-q4/-q6/-q8 quants)
     temperature: 0.7          # 0.0 deterministic .. 2.0 very random
     maxTokens: 1000           # hard cap on generated tokens; 0 = model default
     topP: 0.9                 # nucleus sampling threshold
@@ -260,16 +260,16 @@ llm:
   base_url: http://192.168.1.50:8000/v1    # no key, unless the server asks for one
 ```
 
-- `kdeps llm client-config --save --url http://192.168.1.50:8000/v1` writes these lines
+- `kdeps model-server client-config --save --url http://192.168.1.50:8000/v1` writes these lines
   and keeps the rest of the file. A second `llm:` block, or any YAML error, stops every run.
 - `kdeps model NAME` sets the model of each chat step. NAME can be a file or a URL. When
   `config.yaml` points to Ollama or your own server, the name goes there; `--backend file`
   picks the local copy.
-- Local names: `kdeps llm models TEXT`. `qwen3` is a chat model; the safety classifier is
+- Local names: `kdeps model --list TEXT`. `qwen3` is a chat model; the safety classifier is
   `qwen3guard`.
-- `kdeps llm run --engine ollama --model llama3.2` starts such a server in Docker.
+- `kdeps model-server run --engine ollama --model llama3.2` starts such a server in Docker.
   `--model` of the llama.cpp and llamafile engines is a catalog name, a URL or a
-  file (`--model ./my-model.gguf`), also in `kdeps llm build`. Start it with
+  file (`--model ./my-model.gguf`), also in `kdeps model-server build`. Start it with
   `LLM_API_KEY=...` and each client needs that key (401 without it); set it as
   `openai_api_key` on the clients.
 - `strategy: fallback` with `models:` tries the routes in `priority` order. A chat
@@ -845,8 +845,10 @@ Run one embedding operation through the kdeps API.
 component:
   name: embedding
   with:
-    operation: "..."             # required: index, search, upsert, delete, vectorize, embed_query or rerank
+    operation: "..."             # required: index, search, upsert, replace, delete, vectorize, embed_query or rerank
     text: "..."                  # Text to index, search for, upsert or delete
+    documents: []                # More texts in one call: the documents of load_document or site_read
+    keep: []                     # replace: sources whose texts stay as they are
     source: "..."                # File or URL the text came from (index, upsert); search returns it
     collection: "..."            # Collection (namespace) inside the local embedding database
     dbPath: "..."                # Path to the SQLite embedding database; defaults come from the embedding defaults
@@ -862,7 +864,9 @@ component:
 
 `search` matches keywords, not meaning: a text matches when it holds any word
 of the query, and rare words count most. `results`, `scores` (0 to 1) and
-`sources` have the same order, best first.
+`sources` have the same order, best first. `replace` makes the collection hold only the
+`documents` of the call, and gives `count`, `added` and `removed`: use it to fill an index
+again, so the old text of a changed page does not stay.
 ## agent (inter-agent delegation)
 
 Runs another agent's full workflow and returns its `apiResponse.response`.
@@ -1115,7 +1119,7 @@ Load a document through the kdeps API.
 component:
   name: load_document
   with:
-    source: "..."              # required: Path to the document, or a folder (not a web address: use web_scraper)
+    source: "..."              # required: Path to the document, a folder, or a web address
     type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, markdown, csv, text, archive, email, directory,
                                # epub, rtf, pandoc. Leave it out to use the file extension
     columns: []                # CSV, Excel and records - optional column filter. Empty loads all columns
@@ -1146,6 +1150,10 @@ files itself, with no other program:
 | `.json`, `.xml`, `.yaml`, `.toml` | One with the text of the file; with `records`, one a record (`customer.name: Ann`, `lines[0].qty: 2`) |
 | `.epub`, `.rtf`, `type: pandoc` | Needs `pandoc` |
 
+A web address gives the page as Markdown without its menu, footer and cookie notice, or the
+documents of the PDF, CSV or Office file at that address. A page that a script writes in the
+browser needs `browser`.
+
 `type: directory` reads every file of a folder and its subfolders by its own type; it
 skips files that are not text. A PDF with no text on any page (a scan) fails the step:
 use `ocr_pdf`. An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails
@@ -1158,13 +1166,114 @@ RAR and xz are an error. The files of one archive can be 256 MiB together
 `kdeps run --file` gives the same text in `input('fileContent')` (a spreadsheet: the
 first sheet as CSV), and `search_local` finds text in these files.
 
+## site_read, site_pages and site_check (components)
+
+```yaml
+component:
+  name: site_read
+  with:
+    url: https://example.com/docs/     # required; a folder: only the pages in it
+    include: ["/docs/*"]               # also exclude; * is any text
+    limit: 100                         # `more` is true when the site has more
+    files: false                       # true: also the PDF, Office and CSV files that it links to
+    sections: true                     # documents, one a heading, in place of the text of each page
+```
+
+They start with the sitemap, else follow the links, stay on the site, and follow its
+`robots.txt`. `pages` has `url`, `title`, `text` and `modified`; `notRead` says why a page is
+missing and `on` which pages link to it; `tryAgain` has the ones that were busy.
+An index of a site:
+
+```yaml
+component:
+  name: embedding
+  with:
+    operation: replace
+    collection: site
+    documents: "{{ output('site').documents }}"
+    keep: "{{ output('site').tryAgain }}"
+```
+
+`site_pages` gives only addresses (`titles: true` opens each page for its title); in a `poll:`
+with `items: pages` and `watch: {id: url}` it starts a run for each new page. `site_check`
+gives `broken` (`url`, `text`, `status`, `why`, `on`) and `notChecked` (sites that refuse
+programs); `outside: false` leaves out links to other sites. A read of a large site takes
+minutes: use a `background: true` route. See `tests/fixtures/workflows/website/`.
+
+## table_query (component)
+
+```yaml
+component:
+  name: table_query
+  with:
+    files: [data/orders.csv, data/customers.xlsx]
+    query: |
+      SELECT c.name, SUM(to_number(o.amount)) AS total
+      FROM orders o JOIN customers c ON c.id = o.customer_id
+      GROUP BY c.name ORDER BY total DESC
+    limit: 100
+```
+
+`output('id').rows` is a list of records, `columns` their names in order, `more` is true when
+there are more. The SQL is that of SQLite, one `SELECT`, and the files do not change. A table
+has the name of its file and a column that of the first row, in small letters with `_`:
+`Order No.` is `order_no`. Without `query` it shows the tables, columns and three rows. An
+empty cell is `NULL`; `to_number()` reads `1,200.00`. With `tools: [table_query]` a model
+writes the query and the rows stay out of the prompt.
+
+## Files on a server (components)
+
+`file_server_list`, `file_server_get`, `file_server_put`, `file_server_move` and
+`file_server_delete` work with SFTP, FTP(S), WebDAV (Nextcloud) and S3. The address and the
+sign-in are in `.env` or the vault, never in a step:
+
+```bash
+FILE_SERVER_URL=sftp://files.example.com/out     # ftps://, https://.../remote.php/dav/files/ann,
+                                                 # s3://bucket, s3://bucket?endpoint=https://..., ./folder
+FILE_SERVER_USERNAME=ann
+FILE_SERVER_PASSWORD=...                         # or FILE_SERVER_KEY_FILE=~/.ssh/id_ed25519
+FILE_SERVER_HOST_KEY=SHA256:...                  # SFTP: the first error prints it; the owner confirms it
+FILE_SERVER_SUPPLIER_URL=...                     # a second server: `server: supplier` in with:
+```
+
+```yaml
+component:
+  name: file_server_get
+  with: {path: "orders/*.csv", save_to: inbox}   # output: paths, new (fetched in this run), count
+# file_server_put: {files: [out/report.pdf], to: "reports/"}      # overwrite: true to replace
+# file_server_move: {path: orders/monday.csv, to: done/}
+# file_server_delete: {path: "done/*", min_age: 30d}              # for good
+```
+
+A run for each new file: `poll: {tool: file_server_list, every: 5m, with: {path: "orders/*.csv",
+min_age: 1m}, items: files, watch: {id: path, value: modified}}`. Test with
+`FILE_SERVER_URL=./test-server`: nothing leaves the computer.
+
+## later_add, later_list and later_cancel (components)
+
+```yaml
+component:
+  name: later_add
+  with:
+    at: tomorrow 9:00             # required, with a time of the day; in 3 days, friday at 17:30
+    text: Call Anna               # input('text') of the later run
+    event: {order: 12}            # input('order')
+    id: review-12                 # optional: the same id replaces the job, later_cancel removes it
+    repeat: weekdays              # optional: hourly, daily, weekly, monthly, 2 hours, ...; until: a date
+```
+
+The workflow needs a listener `later: {}` (see `workflow-input.md`) and must be running at that
+time. The whole workflow runs again: skip the steps for new messages with
+`input('job') != nil`, and find the first input in `input('from')`. In a chat, give the model
+all three tools; it sees only the jobs of its own `loop.session`.
+
 ## sheet_read and sheet_write (components)
 
 ```yaml
 component:
   name: sheet_read
   with:
-    file_path: data/orders.xlsx        # required; .xlsx, .xlsm or .ods
+    file_path: data/orders.xlsx        # required; .xlsx, .xlsm, .ods or .csv
     sheet: Orders                      # default: the first sheet
     columns: [customer, total, date]   # default: all
     headerRow: 1                       # the row with the names of the columns

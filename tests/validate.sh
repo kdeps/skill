@@ -47,6 +47,10 @@ export SIGNATURE="${SIGNATURE:-skill-test}"
 # own-connector: the token that its tool.yaml names.
 export CRM_TOKEN="${CRM_TOKEN:-skill-test-token}"
 
+# tables sends its letters to a folder in place of a server; website reads these pages.
+export FILE_SERVER_URL="${FILE_SERVER_URL:-./test-server}"
+export SKILL_TEST_SITE="http://127.0.0.1:17649/"
+
 validate_path() {
   local label="$1"
   local path="$2"
@@ -102,21 +106,21 @@ check_pkg_manifest() {
   return 1
 }
 
-bundle_package_path() {
+build_package_path() {
   local label="$1"
   local path="$2"
   printf '%-40s ' "$label"
   if (
     cd "$path" &&
-    kdeps bundle package . >/dev/null 2>&1 &&
+    kdeps build --to package . >/dev/null 2>&1 &&
     rm -f ./*.kdeps ./*.kagency ./*.komponent docker-compose.yml 2>/dev/null
   ); then
-    echo "OK (bundle package)"
+    echo "OK (build --to package)"
     PASS=$((PASS + 1))
     return 0
   fi
-  echo "FAIL (bundle package)"
-  (cd "$path" && kdeps bundle package . 2>&1) | grep -E 'error:|Error' | head -3
+  echo "FAIL (build --to package)"
+  (cd "$path" && kdeps build --to package . 2>&1) | grep -E 'error:|Error' | head -3
   rm -f "$path"/*.kdeps "$path"/*.kagency "$path"/*.komponent "$path"/docker-compose.yml 2>/dev/null
   FAIL=$((FAIL + 1))
   return 1
@@ -131,7 +135,7 @@ install_roundtrip_path() {
   if (
     shopt -s nullglob &&
     cd "$path" &&
-    kdeps bundle package . >/dev/null 2>&1 &&
+    kdeps build --to package . >/dev/null 2>&1 &&
     archives=( ./*.kdeps ./*.kagency ./*.komponent ) &&
     [ "${#archives[@]}" -gt 0 ] &&
     archive="${archives[0]}" &&
@@ -201,6 +205,14 @@ run_server_smoke() {
   fi
 }
 
+# The route answers 202 with the address of the run, and the run reads the site.
+website_check() {
+  local url="$1" auth="Authorization: Bearer skill-test-token" run
+  run=$(curl -sf -X POST -H "$auth" "$url/update" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p') &&
+    [ -n "$run" ] &&
+    curl -sf -H "$auth" "$url$run?wait=30s" | grep '"state":"done"' | grep "within 45 days" | grep -q 'old.html'
+}
+
 web_app_check() {
   local url="$1" jar status
   jar=$(mktemp)
@@ -256,6 +268,9 @@ validate_path "workflow/documents" "$FIXTURES/workflows/documents"
 validate_path "workflow/files" "$FIXTURES/workflows/files"
 validate_path "workflow/pages" "$FIXTURES/workflows/pages"
 validate_path "workflow/functions" "$FIXTURES/workflows/functions"
+validate_path "workflow/tables" "$FIXTURES/workflows/tables"
+validate_path "workflow/later" "$FIXTURES/workflows/later"
+validate_path "workflow/website" "$FIXTURES/workflows/website"
 validate_path "workflow/watch" "$FIXTURES/workflows/watch"
 validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
@@ -326,13 +341,13 @@ fi
 rm -rf "$SCAFFOLD_TMP"
 
 echo
-echo "Bundle package (workflow, component, agency):"
-bundle_package_path "bundle/workflow-exec" "$FIXTURES/resources/exec"
-bundle_package_path "bundle/component-echo" "$FIXTURES/components/echo/components/echo"
-bundle_package_path "bundle/agency-simple" "$FIXTURES/agencies/simple"
+echo "Build --to package (workflow, component, agency):"
+build_package_path "package/workflow-exec" "$FIXTURES/resources/exec"
+build_package_path "package/component-echo" "$FIXTURES/components/echo/components/echo"
+build_package_path "package/agency-simple" "$FIXTURES/agencies/simple"
 
 echo
-echo "Install (bundle -> kdeps install):"
+echo "Install (build --to package -> kdeps install):"
 install_roundtrip_path "install/workflow-exec" "$FIXTURES/resources/exec"
 install_roundtrip_path "install/component-echo" "$FIXTURES/components/echo/components/echo"
 install_roundtrip_path "install/agency-simple" "$FIXTURES/agencies/simple"
@@ -356,7 +371,7 @@ if $RUN_TESTS; then
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
 
-  for name in listen-bot file-answer web-app own-connector env-templates store-data personal-data functions component-caller/components/uppercase; do
+  for name in later listen-bot file-answer web-app own-connector env-templates store-data personal-data functions component-caller/components/uppercase; do
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
@@ -384,6 +399,30 @@ if $RUN_TESTS; then
   run_smoke "pages (the chart is inside the Word file)" \
     "unzip -l \"$DOC_DIR/out/report.docx\" | grep -q 'word/media/'"
   rm -rf "$DOC_DIR"
+
+  # Two tables, a letter for each row, and an upload to a folder that stands for the server.
+  # The steps write to the folder where kdeps runs, so use a copy.
+  TABLES_DIR=$(mktemp -d)
+  cp -R "$FIXTURES/workflows/tables/." "$TABLES_DIR/"
+  run_smoke "tables (kdeps test evals)" \
+    "(cd \"$TABLES_DIR\" && kdeps test)"
+  run_smoke "tables (the letter is on the server)" \
+    "grep -q 'Dear Ann' \"$TABLES_DIR/test-server/letters/1-ann.md\""
+  rm -rf "$TABLES_DIR"
+
+  # A small site with one broken link.
+  SITE_DIR=$(mktemp -d)
+  cp -R "$FIXTURES/workflows/website/." "$SITE_DIR/"
+  python3 -m http.server 17649 --bind 127.0.0.1 --directory "$SITE_DIR/pages" >/dev/null 2>&1 &
+  site_pid=$!
+  cd "$SITE_DIR" || exit 1
+  run_server_smoke "website (background run, search index)" \
+    "$SITE_DIR" 17648 \
+    'website_check http://127.0.0.1:17648'
+  cd "$ROOT" || exit 1
+  kill "$site_pid" 2>/dev/null || true
+  wait "$site_pid" 2>/dev/null || true
+  rm -rf "$SITE_DIR"
 
   # A folder listener: --tick runs the oldest file now.
   WATCH_DIR=$(mktemp -d)
@@ -423,11 +462,11 @@ if $RUN_TESTS; then
 
   # Needs no Docker: it only prints the Dockerfile. The image trusts the certificate.
   # kdeps gets the Dockerfile templates itself (v3.43.0 and v3.43.1 did not).
-  printf '%-40s ' "bundle build --show-dockerfile (CA)"
+  printf '%-40s ' "build --show-dockerfile (CA)"
   CA_DIR=$(mktemp -d)
   if openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Skill Test CA" \
       -keyout "$CA_DIR/key.pem" -out "$CA_DIR/ca.pem" >/dev/null 2>&1 &&
-    DF=$(KDEPS_CA_FILE="$CA_DIR/ca.pem" kdeps bundle build "$FIXTURES/workflows/pybot-api" --show-dockerfile 2>"$CA_DIR/err.log") &&
+    DF=$(KDEPS_CA_FILE="$CA_DIR/ca.pem" kdeps build "$FIXTURES/workflows/pybot-api" --show-dockerfile 2>"$CA_DIR/err.log") &&
     grep -q 'company-ca.crt' <<<"$DF"; then
     echo "OK (dockerfile)"
     PASS=$((PASS + 1))

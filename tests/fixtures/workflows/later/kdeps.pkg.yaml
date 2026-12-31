@@ -1,0 +1,6 @@
+name: skill-test-later
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a reminder that a run makes for later, and a schedule without cron
+license: Apache-2.0
+tags: [skill, test]

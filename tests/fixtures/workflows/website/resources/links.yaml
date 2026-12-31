@@ -1,0 +1,5 @@
+actionId: links
+component:
+  name: site_check                       # broken links, with the pages that they are on
+  with:
+    url: "{{ env('SKILL_TEST_SITE') }}"

@@ -1,0 +1,5 @@
+order,customer_id,product,month,amount
+A1,1,Tea,Jan,10.5
+A2,1,Pen,Feb,2
+A3,3,Tea,Jan,
+A4,9,Cup,Feb,5

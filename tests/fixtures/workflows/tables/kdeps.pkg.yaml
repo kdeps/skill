@@ -1,0 +1,6 @@
+name: skill-test-tables
+version: "1.0.0"
+type: workflow
+description: Skill fixture - two tables put together, a letter for each row, and files sent to a server
+license: Apache-2.0
+tags: [skill, test]

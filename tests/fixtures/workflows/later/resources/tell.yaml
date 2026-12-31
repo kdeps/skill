@@ -1,0 +1,5 @@
+actionId: tell
+flow:
+  requires: [plan]
+apiResponse:
+  response: "{{ input('job') != nil ? 'Reminder: ' + input('text') : 'planned ' + output('plan').id }}"

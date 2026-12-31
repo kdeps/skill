@@ -1,0 +1,36 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.47.0"     # the later listener, later_add and schedule.at need this release
+
+metadata:
+  name: skill-test-later
+  version: "1.0.0"
+  description: Skill fixture - a reminder that a run makes for later, and a schedule without cron
+  targetActionId: tell
+
+deploy:
+  input:
+    listen:
+      - id: reminders
+        later: {}                        # runs the jobs that later_add made
+      - id: morning
+        schedule:
+          at: "9:00"                     # in place of cron
+          days: weekdays
+          event: {task: digest}
+
+evals:                                   # kdeps test keeps the jobs in memory
+  - name: a run makes a reminder
+    listener: morning
+    event: {task: digest}
+    assert:
+      steps:
+        plan: {ran: true}
+      body: {contains: planned}
+  - name: a reminder is told, and makes no new one
+    listener: reminders
+    event: {job: {id: r1}, text: Call Anna, from: {task: digest}}
+    assert:
+      steps:
+        plan: {ran: false}
+      body: {contains: "Reminder: Call Anna"}

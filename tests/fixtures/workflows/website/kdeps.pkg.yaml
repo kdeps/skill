@@ -1,0 +1,6 @@
+name: skill-test-website
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a website read into a search index by a route that works in the background
+license: Apache-2.0
+tags: [skill, test]

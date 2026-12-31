@@ -1,0 +1,6 @@
+actionId: site
+component:
+  name: site_read
+  with:
+    url: "{{ env('SKILL_TEST_SITE') }}"
+    sections: true                       # documents: a part for each heading

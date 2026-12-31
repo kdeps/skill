@@ -8,12 +8,12 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 
 ## Quick start
 
-**1. Install kdeps.** The skill targets kdeps **v3.46.0**: every key, command and example in it is checked against that release.
+**1. Install kdeps.** The skill targets kdeps **v3.47.0**: every key, command and example in it is checked against that release.
 
 ```bash
-V=v3.46.0
+V=v3.47.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.46.0
+kdeps --version   # 3.47.0
 ```
 
 **2. Add the skill to your coding agent.**
@@ -52,7 +52,7 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 - Workflow input (`api`, `file`, listeners for webhooks, schedules and chat services), run control (approve, cancel, replay), `webServer`, and session
 - Connectors with vault secrets, MCP client and server (`kdeps [path]`)
 - Components, agencies, expressions, validation, and error handling
-- Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`, `kdeps bundle`, `kdeps verify`, `kdeps create`)
+- Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`, `kdeps build`, `kdeps verify`, `kdeps publish`)
 
 More about writing kdeps projects with a coding agent: [AI-assisted authoring](https://kdeps.com/reference/ai-assisted-authoring) on kdeps.com.
 
@@ -84,7 +84,7 @@ tests/                      # CI only — not installed with the skill
 The tests check that each example in the skill is valid for the pinned kdeps version. They need `kdeps` on your PATH:
 
 ```bash
-./tests/validate.sh          # pinned version, validate, manifests, registry, bundle, install
+./tests/validate.sh          # pinned version, validate, manifests, registry, build --to package, install
 ./tests/validate.sh --run    # adds runtime smokes and evals
 ./tests/npx-skills-install.sh
 ```
@@ -108,6 +108,9 @@ CI runs all three on every push to `main`.
 | `workflows/documents` | `sheet_write`, `sheet_read`, `word_write`, `pdf_write`, and `calendar_write` with `if_free` |
 | `workflows/pages` | `fromMarkdown`, `toHTML`, `toMarkdown`, `chart()`, `chart_write`, `html_write`, a picture in `word_write` |
 | `workflows/files` | `fromXML`, `toYAML`, `data_write`, `data_read`, `image_write`, `image_read`, `pdf_pages`, `archive_write`, `archive_read` |
+| `workflows/tables` | `table_query`, `joinTables`, `fill()` for a letter each row, `file_server_put` to a folder, `addWorkingDays` |
+| `workflows/later` | `later_add`, a `later:` listener, `schedule.at` without cron, evals of both |
+| `workflows/website` | `site_read` into a search index (`operation: replace`), `site_check`, a `background: true` route |
 | `workflows/watch` | `poll.watch`, a `folder:` listener, `'saved'` values, evals with `saved:` and `listener:` |
 | `workflows/error-answers` | `statusCode`, `success: false`, `failOnError`, retry with `fallback:`, SQL named params |
 | `workflows/control-flow` | `items:` iteration + `before:` expressions |

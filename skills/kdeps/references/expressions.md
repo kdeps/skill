@@ -38,9 +38,9 @@ deploy:
 - `workflow.yaml.j2`, `resources/NAME.yaml.j2` and `component.yaml.j2` work like the names
   without `.j2`; when both are there, the one without `.j2` is used, with a warning.
 - Any other `NAME.j2` becomes the file `NAME` when kdeps runs (`public/index.html.j2`), again
-  after a change. `kdeps bundle` packs only the template. Keep the made files and
+  after a change. `kdeps build` packs only the template. Keep the made files and
   `.kdeps-rendered` out of git.
-- A template runs again in a container. `docker-compose.yml` and `kdeps export k8s` list its
+- A template runs again in a container. `docker-compose.yml` and `kdeps build --to k8s` list its
   variables: one with no default is required, one with a default is optional.
 - Never put a key in a template: use `secret('NAME')` or `env('NAME')`.
 
@@ -62,6 +62,7 @@ set('user', data, 'session')    # store in session (persists across requests of
 set('last', 20, 'saved')        # for every next run of the workflow, whoever starts it, also after
                                 # a restart (~/.kdeps/saved/NAME.json); set('last', nil, 'saved') removes it.
                                 # Use it in a schedule, poll or folder listener: 'session' is new in each run.
+                                # A value that cannot be stored (0/0, a function) stops the run too.
                                 # Another storage name stops the run. For counters and many records: a database.
 
 output('llmResource')           # output of a step, by actionId, and nothing else: nil when the
@@ -89,6 +90,8 @@ get('_output')                  # result of the inline step just before, in the 
 
 session()                       # the entire session data object
 renewSession()                  # a new session ID, same values: call it at login
+fill(file('templates/letter.md'), person)   # {{Name}} in the text gets person.Name; a name with no
+                                # value stops the run and lists the names that there are
 clearSession()                  # delete every session value: log out
 forgetChat(info('sessionId'))   # delete the conversation with this loop.session id; true when there was one
 memory_save('color', 'red')     # a fact that lasts across runs, shared by all callers
@@ -184,9 +187,34 @@ formatNumber(2500000.5, 2)                              # 2,500,000.50 (a text: 
 formatNumber(2500000.5, 2, 'de')                        # 2.500.000,50
 ```
 
+In words, in English: `date('tomorrow 9:00')`, `date('next friday')`, `date('friday at 5pm')`,
+`date('in half an hour')`, `date('3 days ago')`. A day without a time is at 00:00.
+
 Format parts: `YYYY MM DD HH mm ss`, `MMMM`/`MMM` and `dddd`/`ddd` (names), `hh A`, `Z`;
 other words go in `[brackets]`. The time zone is `deploy.runtime.timezone`, else that of
 the computer. `now()` also has the methods of a Go time: `now().Year()`, `now().Unix()`.
+
+## Deadlines, working days and opening hours
+
+```yaml
+dateAdd(now(), 3)  dateAdd('2026-01-31', 1, 'month')    # days; 2026-02-28: a short month gives its last day
+dateAdd(now(), '2 hours')                               # an amount below zero is earlier
+startOf(now(), 'month')  endOf(now(), 'quarter')        # hour, day, week (Monday), month, quarter, year
+weekday(now())  weekNumber(now())  quarter(now())       # 1 is Monday, 7 is Sunday; the ISO week
+addWorkingDays('2026-12-30', 3)                         # 2027-01-04
+addWorkingDays('2026-12-30', 3, 'NL')                   # 2027-01-05: not on a holiday of the Netherlands
+workingDays(now(), get('due'), ['NL', '2026-12-24'])    # a country and a day of your own
+isWorkingDay(now(), 'DE-BY')                            # a region after a dash: US-CA, GB-SCT
+publicHolidays('NL', 2027)  holidayName('2027-04-27', 'NL')   # [{date, name}, ...]; King's Day
+isOpen('Mon-Fri 09:00-17:30, Sat 10:00-14:00', now(), 'Europe/Amsterdam', 'NL')   # time, zone, holidays
+nextOpen(hours)  closesAt(hours)                        # closesAt gives nothing when it is closed
+addWorkingHours(get('created'), 4, 'Mon-Fri 09:00-17:00')   # an answer within four working hours
+workingHours(get('created'), now(), 'Mon-Fri 09:00-17:00')
+```
+
+Holidays are known for 250 countries, 2020 to 2040, from an open source list: tell the user to
+check a date that matters. The country also sets the weekend; else give it as the next
+argument, `nil` for no holidays: `addWorkingDays(d, 3, nil, ['fri', 'sat'])`.
 
 ## Reports: CSV and tables
 
@@ -196,7 +224,7 @@ fromCSV(input('fileContent'))                # a list of objects; the first row 
 toCSV(rows, ['city', 'total'])               # no columns: every field, in alphabetical order
 toCSV(rows, {bom: true, delimiter: ';'})     # for Excel
 toTable(rows, ['city', 'total'])             # Markdown; a third argument 'html' for an email
-sortBy(rows, 'total', 'desc')  groupBy(rows, 'city')  toPairs(object)   # a field name in quotes, or .total
+sortBy(rows, 'total', 'desc')  sortBy(rows, ['city', 'total'])  groupBy(rows, 'city')  toPairs(object)   # a field name in quotes, or .total
 sortText(rows, {by: 'name', language: 'sv'}) # the order of a dictionary
 ```
 
@@ -257,8 +285,31 @@ stats(list)                                 # {count, sum, min, max, mean, media
 shuffle(list)  sample(list)  sample(list, 3)
 ```
 
-There is no `partition`: write `filter` two times. `sum` of a list with a `null` in it is
-an error (`compact` it first); the statistics leave a `null` out.
+There is no `partition`: write `filter` two times. `sum`, `mean`, `min`, `max` and the
+statistics leave out a `null` and an empty cell, and `sortBy` puts such a row last.
+
+## Combine tables
+
+A table is a list of records: from `fromCSV(file('data/orders.csv'))`, `sheet_read`, `sql`
+or an API. The number `7` and the text `'7'` are the same value in a join.
+
+```yaml
+joinTables(orders, customers, 'customer_id')          # every order, with the fields of its customer
+joinTables(orders, customers, {customer_id: 'id'})    # other name in the second table; a list for more fields
+joinTables(orders, customers, {customer_id: 'id'}, {keep: 'unmatched'})   # keep: left (default), matched,
+                                                      # unmatched, all; also fields, prefix, first, ignore_case
+keyBy(customers, 'id')[7]?.name                       # look up one; a number finds its key too
+duplicates(people, 'email', {ignore_case: true})      # groups of rows with the same value; {similar: 0.85}
+uniqBy(people, 'email', {ignore_case: true})          # the first of each; also ['name', 'city']
+totals(orders, 'product', 'amount')                   # [{product: 'Tea', count: 2, amount: 10.5}, ...]
+totals(orders, ['product', 'month'], {revenue: 'sum amount', best: 'max amount'})   # null: the whole table
+pivot(orders, 'product', 'month', 'amount')           # a row a product, a column a month; 5th: 'mean', ...
+rename(rows, {'Order No': 'order'})
+```
+
+A field name that no row has is an error that lists the fields. `1,200.00` is a text: read it
+with `parseNumber(.amount)` first. For files with many rows, or for a model, use the
+`table_query` component (SQL over the files).
 
 ## Text forms
 
@@ -471,7 +522,8 @@ Null and conditionals:
 ```yaml
 get('name') ?? 'Anonymous'              # when missing; an empty text stays empty
 input('message')?.text ?? ''            # ?. reads a field of an object that may be missing
-default(get('name'), 'Anonymous')       # when missing or an empty text
+default(get('name'), 'Anonymous')       # when missing or an empty text; 0 and false stay
+get('name') || 'Anonymous'              # also `or`: when missing, empty, 0 or false
 get('score') >= 70 ? 'pass' : 'fail'    # ternary; no value, '', 0 and false give the second part
 get('optional') != nil                  # nil check; null is the same
 ```

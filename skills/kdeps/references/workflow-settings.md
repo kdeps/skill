@@ -17,6 +17,7 @@ deploy:
         methods: [POST]       # GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD
         public: true          # optional: skip bearer auth for this route (browser
                               # frontends cannot hold a token); wrong tokens still 401
+        background: true      # optional: answer 202 at once and work after that
     cors:
       allowOrigins: ["*"]     # e.g. [https://myapp.com]; other keys:
                               # allowMethods, allowHeaders, exposeHeaders,
@@ -36,6 +37,27 @@ A route can have path parameters: `path: /api/users/:id` with `get('id')`, not
 `{id}`. Write the same path in `validations.routes`; `rules` and `required` see `id`
 as a query parameter. The more exact route answers: `/users/new` before `/users/:id`
 before `/users/*`, and that route decides if `public: true` applies.
+
+### Runs of minutes (`background: true`)
+
+A browser or a proxy closes a silent request after 30 to 60 seconds. A background route
+answers `202` with `{"run": "<id>", "status": "/_kdeps/runs/<id>"}` and the workflow goes on.
+The steps do not change.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "localhost:16395/_kdeps/runs/<id>?wait=30s"
+# {"id":"...","state":"done","result":{...}}: ask again until done, failed or cancelled
+```
+
+- `/result` gives the answer as the route would (a PDF, a picture), `POST .../cancel` stops
+  the run, and `Accept: text/event-stream` gives a `step` event for each step, then `state`.
+  Each stream has a `ping` event every 15 seconds: skip it.
+- The run and its result stay 24 hours, also after a restart. A named client sees only its
+  own runs; a run of a `public: true` route needs only its id.
+- 100 can run at the same time, or `maxConcurrent`; the next one gets 503. A `validations:`
+  error is in the state of the run, not in the 202.
+- `kdeps test`, MCP and A2A clients get the answer itself. To show the words of a model as it
+  writes them, stream the route and leave `background:` out.
 
 When `apiServer` is set, authentication is **required**. Never put the token in
 `workflow.yaml`:
@@ -296,7 +318,7 @@ deploy:
 
 - A stop (Ctrl+C, SIGTERM) takes no new requests. After `drain`, or at a second signal,
   kdeps ends the runs and their commands, and the callers get a `503`.
-- `docker-compose.yml` and `kdeps export k8s` have a stop time that fits `drain`. Plain
+- `docker-compose.yml` and `kdeps build --to k8s` have a stop time that fits `drain`. Plain
   `docker stop` waits 10 seconds only: use `docker stop -t 85 NAME`.
 - When the workflow process crashes, open requests get a `502` and the next request starts
   it again. With `scale.min: 1`, `kdeps run` exits: use a restart policy.
@@ -368,7 +390,7 @@ kdeps doctor     # Network: reached ... through the proxy, or the cause and the 
 - Chromium on Linux has its own list of certificates:
   `certutil -d sql:$HOME/.pki/nssdb -A -t C,, -n company -i example-root-ca.pem`.
 - On Windows, kdeps gives the certificate to Node only. For Python `requests`, install `pip-system-certs`.
-- `kdeps bundle build` and `kdeps llm build` use both settings. The image does not keep the proxy, but it
+- `kdeps build` and `kdeps model-server build` use both settings. The image does not keep the proxy, but it
   has and trusts the certificate: build an image for people outside the company without `network.ca_file`.
   A build cannot reach a proxy on `127.0.0.1`; with Docker Desktop, use `http://host.docker.internal:PORT`.
   Give a container its proxy at the start: `docker run -e HTTPS_PROXY=...`.
@@ -431,7 +453,7 @@ that matters.
 
 ## Update a running server
 
-`kdeps bundle package .`, then `PUT /_kdeps/package` with the `.kdeps` file and
+`kdeps build --to package .`, then `PUT /_kdeps/package` with the `.kdeps` file and
 `Authorization: Bearer $KDEPS_MANAGEMENT_TOKEN`. `PUT /_kdeps/workflow` takes one
 `workflow.yaml` that holds every step inline. A push that fails `kdeps validate`
 answers 422 and changes no file.
