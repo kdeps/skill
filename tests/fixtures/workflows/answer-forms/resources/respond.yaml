@@ -1,6 +1,6 @@
 actionId: respond
 name: Respond
-flow: {requires: [sort, translate, collect, extract, cite, write, query, themes]}
+flow: {requires: [sort, translate, collect, extract, cite, write, query, themes, score, match, correct, summary, tasks]}
 before:
   - "set('rows', [{label: 'bug', choice: 'bug'}, {label: 'bug', choice: 'other'}])"
   - set('talk', transcript(file('data/meeting.vtt')))
@@ -11,6 +11,7 @@ before:
       share: accuracy(rows, 'label', 'choice').share,
       broken: lost.broken,
       ok: checkText('The best jacket', {max: '20 words', avoid: ['best']}).ok,
+      closest: closest('blu pen', ['Red pen', 'Blue pen'], {least: 0.3}),
       files: filePaths('docs/*.md'),
       minutes: transcriptText(talk),
       srt: subtitles(talk, 'srt'),
@@ -21,4 +22,6 @@ apiResponse:
   success: true
   response: >-
     {{ sorted ?? translated ?? output('collect') ?? output('extract') ?? output('cite')
-    ?? output('write') ?? output('query') ?? output('themes') ?? functions }}
+    ?? output('write') ?? output('query') ?? output('themes')
+    ?? output('score') ?? output('match') ?? output('correct') ?? output('summary')
+    ?? output('tasks') ?? functions }}

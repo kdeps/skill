@@ -58,6 +58,7 @@ curl -H "Authorization: Bearer $TOKEN" "localhost:16395/_kdeps/runs/<id>?wait=30
 - `/result` gives the answer as the route would (a PDF, a picture), `POST .../cancel` stops
   the run, and `Accept: text/event-stream` gives a `step` event for each step, then `state`.
   Each stream has a `ping` event every 15 seconds: skip it.
+- For a step with `items:`, the state has `progress: {"step": "classify", "done": 120, "total": 400}`.
 - The run and its result stay 24 hours, also after a restart. A named client sees only its
   own runs; a run of a `public: true` route needs only its id.
 - 100 can run at the same time, or `maxConcurrent`; the next one gets 503. A `validations:`

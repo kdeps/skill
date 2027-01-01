@@ -1,0 +1,10 @@
+actionId: correct
+name: Correct a text
+validations: {routes: [/correct], required: [text]}
+chat:
+  model: {name: ministral3, timeout: 5m}
+  context:
+    prompt: "{{ get('text', 'param') }}"     # only the text, no instruction
+  harness:
+    output:
+      correct: {language: en-GB, keep: [Acme]}

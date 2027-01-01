@@ -1,0 +1,10 @@
+actionId: tasks
+name: The tasks of a meeting
+validations: {routes: [/minutes]}
+chat:
+  model: {name: ministral3, timeout: 5m}
+  context:
+    prompt: "{{ file('data/week.txt') }}"
+  harness:
+    output:
+      tasks: {date: 2027-01-04}

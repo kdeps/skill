@@ -34,7 +34,7 @@ Rules for all of them:
 - They need a language model: PyBot cannot do it. `ministral3` is a good start. `llama3.2` is
   3 times as fast and makes more mistakes. For long lists or files set `model.timeout: 5m`.
 
-`tests/fixtures/workflows/answer-forms/` has all eight, with evals that need no model.
+`tests/fixtures/workflows/answer-forms/` has all of them, with evals that need no model.
 
 ## Labels (`choices`)
 
@@ -264,6 +264,9 @@ chat:
 
 ## Score, match, correct, summarize, tasks
 
+Each step has one of these five. `prompt:` is the text itself for `correct`, `summary` and
+`tasks`. For `score` and `match` it says what the texts are, such as `answers of our support team`.
+
 ```yaml
 harness:
   output:                       # one of these
@@ -285,7 +288,26 @@ harness:
     tasks: {date: 2027-01-04, people: [Dana Cruz]}      # or true
 ```
 
-Each `due` of a task and each number of a point is checked against the text.
+- `score`: a criterion is a sentence, or `{about, levels: {no date: 0, within 3 months: 2}, weight: 2,
+  must: true}`. With no `levels` it has `no`, `partly`, `yes`. `items` has the best first, with `score`
+  from 0 to 100, `levels`, `quotes` and `check`. `from` can be one text. With `llama3.2`, set
+  `quotes: false`. When the texts are about people, leave the name and the age out with `field`,
+  and let a person decide.
+- `match`: kdeps shows the model the 10 entries (`shortlist`) that are written most alike. An item
+  with no match has `match: null` and up to 3 entries in `closest`; `left` has the entries that
+  nothing matches. Use `ministral3`. For names that differ by a typing error, `closest()` needs no
+  model (`references/expressions.md`).
+- `correct`: a change of a number, a name, or to another word does not go in the text: it is in
+  `check` with its reason. A file keeps its form, as with `translate`. Word files: three steps with
+  `office_texts`, where the middle one has `correct: true`.
+- `summary`: for a PDF, a `load_document` step and `from: "{{ output('load') }}"`, so each point has
+  its page. With `from`, the prompt can be what the reader wants to know. kdeps checks the numbers,
+  not the meaning: show `said` next to the point.
+- `tasks`: `date` is the day of the meeting, and kdeps works out `due` from it ("before Friday").
+  `who` is only a speaker or a name of `people`. It reads lines such as `Ann Lee: ...`, an email
+  thread, a WhatsApp export, and `transcriptText(output('transcribe'))`.
+- With `ministral3` on a computer with no graphics card, `score` takes about 15 seconds a text,
+  `summary` and `tasks` 1 to 4 minutes for a page or two. Use a `background: true` route.
 
 ## Test them with no model
 
@@ -303,6 +325,6 @@ in the text. To try that, run the step with a real model.
 | `themes` | the words that put a comment in a theme: `{Delivery: [late, parcel]}` |
 | `score` | a level for each text, or the words that give it: `rate: {need: {yes: [clinic, salon]}}` |
 | `match` | a part of a text and a part of its entry: `find: {IBM: International Business Machines}` |
-| `correct` | the corrected text |
+| `correct` | the corrected text. kdeps does not compare it, so `changes` and `check` are empty: to test them, give the record `{text, changes, check}` |
 | `summary` | the points: `short: {points: [The rent goes up by 4 percent.]}` |
 | `tasks` | the lists: `minutes: {tasks: [{what: Book rooms, who: Bo Smith, when: before Friday}]}` |

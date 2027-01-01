@@ -96,9 +96,11 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    kdeps add http_request fetch --with url=https://example.com   # a ready-made step (a component)
    kdeps add python total           # a script
    kdeps add chat summarize         # a model step; --before STEP when another step than the last reads it
+   kdeps add curl URL -H "Authorization: Bearer KEY"   # a step from a curl example; the key goes to .env
+   kdeps add openapi openapi.json   # the calls of a service; add one by its name (references/connectors.md)
    ```
 
-   To rename or remove a step: `kdeps rename OLD NEW`, `kdeps remove NAME`. `kdeps run --plan` lists the steps in order.
+   To rename or remove a step: `kdeps rename OLD NEW`, `kdeps remove NAME`. `kdeps map` shows each step, its file and who reads it.
 
    A step is one file with one action: `chat:`, `agent:` or `component:`.
 
@@ -167,7 +169,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 
    In Windows PowerShell 5.1, `curl` is another command and `-d '{"q":"x"}'` loses its quotes: give the user the `curl.exe` command that `kdeps run --dev` prints (the body goes in on a pipe, with `--data-binary '@-'`).
 
-   When a request fails, `kdeps run --dev --instrument=NAME` writes what each step received and returned to `~/.kdeps/instrument/NAME/events.ndjson`.
+   When a request fails, correct the step and run `kdeps replay`: it takes the last request of `kdeps run --dev` and starts at the step that failed or changed. `kdeps replay --show` lists what each step returned. To see also the inputs and what the model got, `kdeps run --dev --instrument=NAME`, then `kdeps instrument show NAME --steps`.
 
 ## The rules that break most projects
 
@@ -183,7 +185,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - The `targetActionId` step answers every route. When steps have `methods:` or `routes:`, list each served method and route in the `validations` of the target step, and take the branch that ran: `output('added') ?? output('listed')`.
 - A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`. The schema starts with `type: object` and `properties:`; with the fields straight below `schema:`, nothing is checked.
 - An `apiResponse:` step in the middle has its values in `data`: `output('totals').data.revenue`.
-- To sort, translate, collect details, read an invoice, answer from documents or tables, write to a length, or find themes, use the ready-made key of `harness.output`, not a schema and a long prompt: `references/answer-forms.md`.
+- To sort, translate, collect details, read an invoice, answer from documents or tables, write to a length, find themes, score or match lists, correct or summarize a text, or get tasks out of a meeting, use the ready-made key of `harness.output`, not a schema and a long prompt: `references/answer-forms.md`.
 - A plain `get('field')` also reads a header. For a field that `rules:` or `check:` checked, write `get('field', 'param')`.
 
 The full lists: `references/rules.md` and `references/mistakes.md`.
@@ -197,15 +199,15 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | Anything more about one workflow: `kdeps run` forms, which local model fits which job, the inputs of each component, chat history, streaming, a web page | `references/agent.md` |
 | Move a script, a LangChain program or an n8n flow to kdeps | `references/agent.md`, "A script or a flow that the user has" |
 | A model step, the agent loop (`loop:`), structured output, RAG, error handling (`onError`), each resource key | `references/resources.md` |
-| Sort messages, translate, collect a booking, read an invoice, answer with the source, ask questions about a table, write to rules, find themes | `references/answer-forms.md` |
+| Sort messages, translate, collect a booking, read an invoice, answer with the source, ask questions about a table, write to rules, find themes, score and rank, match two lists, correct, summarize, tasks of a meeting | `references/answer-forms.md` |
 | The tools that a model can call, and how to limit them | `references/tools.md` |
 | An expression: functions, dates, lists, tables, `'session'` and `'saved'` values | `references/expressions.md` |
 | How a run starts: file input, a schedule, a watch, a folder, a chat bot, a webhook, MCP and A2A serving | `references/workflow-input.md` |
-| Slack, Telegram, GitHub and other services, secrets, MCP and A2A clients | `references/connectors.md` |
+| Slack, Telegram, GitHub and other services, an API with curl examples or an OpenAPI file, secrets, MCP and A2A clients | `references/connectors.md` |
 | The API server: auth, tokens, TLS, rate limits, `databases:`, permissions, limits | `references/workflow-settings.md` |
 | A reusable step with typed inputs | `references/component.md` |
 | Two or more agents that call each other | `references/agency.md` |
-| Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; `kdeps verify`; work in a team | `references/verify.md` |
+| Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; a failed request again (`kdeps replay`), two models or prompts (`kdeps compare`), the steps of a project (`kdeps map`); `kdeps verify`; work in a team | `references/verify.md` |
 | Put an agent online for other people: a server, HTTPS, a token for each person | `references/online.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
@@ -260,17 +262,17 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | File | Contents |
 |---|---|
 | `references/resources.md` | Full schema per resource action, browser and computer use, websites, files on a server, `table_query`, `later_add`, Excel, Word, PDF and calendar components |
-| `references/answer-forms.md` | `harness.output`: `choices`, `translate`, `collect`, `extract`, `cite`, `write`, `query`, `themes`, and their mocks |
+| `references/answer-forms.md` | `harness.output`: `choices`, `translate`, `collect`, `extract`, `cite`, `write`, `query`, `themes`, `score`, `match`, `correct`, `summary`, `tasks`, and their mocks |
 | `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, lists and statistics, deadlines and working days, joins and pivots, `fill()`, text forms, patterns, compare, ids and tokens, web addresses, money and units, contact details, places, QR codes, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`, `schedule.at`, `later:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |
-| `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |
+| `references/connectors.md` | Connectors, `kdeps add curl` and `add openapi`, secrets vault, MCP client, A2A client, OAuth2 |
 | `references/workflow-settings.md` | `apiServer`, auth, TLS, background routes, `agentSettings`, `databases:`, limits and permissions, allowed hosts, company network (proxy, certificate), tokens and cost, stops and restarts |
 | `references/agent.md` | One workflow in full: `kdeps new`, `kdeps run`, `kdeps validate`, `kdeps add`, the inputs of each shipped component, chat tools, history, streaming, a web page, input sources |
 | `references/component.md` | `component.yaml`, its files and evals, how a workflow calls it |
 | `references/agency.md` | `agency.yaml`, the `agent:` step, run and test an agency |
 | `references/tools.md` | The built-in tools of the agent loop, the env var each needs, `KDEPS_PERMISSION_MODE` |
 | `references/rules.md` | The rules of every manifest: models and backends, credentials, packages, top-level groups |
-| `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, work in a team |
+| `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, `kdeps replay`, `compare` and `map`, work in a team |
 | `references/mistakes.md` | Every known mistake, with the correction |
 | `references/older-releases.md` | Keys and behavior of 3.49.0 that 3.48.0 does not have |
 | `references/online.md` | A Linux server with Caddy and systemd, tokens for people, the checks from outside, Docker |

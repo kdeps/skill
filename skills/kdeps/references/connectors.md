@@ -2,7 +2,8 @@
 
 A connector is a component for one web service. It calls a tool asset whose
 `http:` block fixes the host, the headers and the auth. A workflow step and
-the agent loop (`chat` with `loop:`) use the same tool.
+the agent loop (`chat` with `loop:`) use the same tool. For a service that has no connector,
+start from its curl example or its OpenAPI file: see `kdeps add curl` below.
 
 ## Call a connector
 
@@ -158,6 +159,26 @@ Without `tokenUrl`, `type: oauth2` sends `token:` as is. A tool asset uses an
 `http.oauth2:` block with the same fields (templates over `.env`); after a
 401 it gets a new token and retries once. Tokens live in the process only.
 
+## A service that has curl examples or an OpenAPI file
+
+Do not write the address, the headers and the body again. Run this in the project folder:
+
+```bash
+kdeps add curl https://api.crm.example/v1/contacts -H "Authorization: Bearer KEY" -d '{"name": "Ann"}'
+kdeps add curl URL -H ... --try            # also sends it now, and prints how to read each field
+kdeps add openapi openapi.json             # a file or a web address: lists the calls of the service
+kdeps add openapi openapi.json get_contact # components/crm_get_contact/tool.yaml, and a step that calls it
+kdeps add openapi openapi.json list_contacts --chat llm   # the model of the step llm can call it
+```
+
+- `add curl` writes an `http_request` step. The key goes to `.env` (`CRM_TOKEN`), and the step
+  reads it with `env('CRM_TOKEN')`. Change a fixed value to `"{{ get('name') }}"` afterwards.
+- Options: `--id NAME` and `--before STEP` for `add curl`, `--name`, `--server URL` for `add openapi`.
+  `--try` really sends the request, so ask the user before you use it with a `POST` or a `DELETE`.
+- `add openapi` leaves the inputs of the step empty: fill them in, or `kdeps validate` fails. It reads
+  OpenAPI 3 and Swagger 2, not a Postman collection, nor a file that refers to other files.
+- Give a chat only the calls that it needs, and an approval to a call that changes something.
+
 ## Your own connector
 
 One file in the project, `components/NAME/tool.yaml`. `kdeps add connector crm` writes it
@@ -185,4 +206,7 @@ http:
 - In the `http:` block, `error:` (a template) makes a 200 answer a failure, `pages:` reads
   the next pages of a list, `split:` sends a long text in parts, `require:` stops a call
   that cannot work, `save:` writes the answer to a file, and `oauth2:` gets the token.
+- Helpers for the templates: `{{query .args "limit" "page[size]=page_size"}}` makes the query string,
+  `{{json (pick .args "name" "email")}}` the body, both with only the arguments that the call has;
+  `{{text .args.id}}` writes a large number with all its digits.
 - `kdeps validate` checks the keys, the templates and the token.
