@@ -1,0 +1,13 @@
+actionId: collect
+name: Collect a booking
+validations: {routes: [/book], required: [message]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: "{{ get('message', 'param') }}"
+  harness:
+    output:
+      collect:
+        fields:
+          name: the name of the person who books
+          people: {description: how many people come, type: integer, min: 1, max: 12}

@@ -1,0 +1,16 @@
+actionId: extract
+name: Read an invoice
+validations: {routes: [/invoice]}
+chat:
+  model: {name: ministral3}
+  context:
+    files: [data/invoice.txt]
+  harness:
+    output:
+      extract:
+        fields:
+          number: the number of the invoice
+          subtotal: {type: number, description: the amount without tax}
+          vat: {type: number, description: the amount of the tax}
+          total: {type: number, description: the amount to pay}
+        totals: {total: subtotal + vat}

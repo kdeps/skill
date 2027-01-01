@@ -1,0 +1,6 @@
+actionId: load
+name: Read the documents
+validations: {routes: [/ask]}
+component:
+  name: load_document
+  with: {source: docs, sections: true}

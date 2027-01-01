@@ -1,0 +1,13 @@
+actionId: cite
+name: Answer with the source
+flow: {requires: [load]}
+validations: {routes: [/ask], required: [question]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: "{{ get('question', 'param') }}"
+  harness:
+    output:
+      cite:
+        from: "{{ output('load') }}"
+        notFound: I cannot find this in our documents.

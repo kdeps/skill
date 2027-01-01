@@ -1,0 +1,12 @@
+actionId: themes
+name: Find the themes
+validations: {routes: [/themes]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: What do our customers talk about?
+  harness:
+    output:
+      themes:
+        from: "{{ fromCSV(file('data/comments.csv')) }}"
+        field: comment

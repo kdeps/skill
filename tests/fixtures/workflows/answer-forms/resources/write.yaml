@@ -1,0 +1,14 @@
+actionId: write
+name: Write a product text
+validations: {routes: [/write]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: Write a product text for our web shop.
+  harness:
+    output:
+      write:
+        from: {name: Alder rain jacket, price: 89}
+        max: 160 characters
+        use: 89 euros
+        avoid: [best, "cheap*"]

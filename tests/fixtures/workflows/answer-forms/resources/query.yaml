@@ -1,0 +1,10 @@
+actionId: query
+name: Ask the orders
+validations: {routes: [/sales], required: [question]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: "{{ get('question', 'param') }}"
+  harness:
+    output:
+      query: data/orders.csv

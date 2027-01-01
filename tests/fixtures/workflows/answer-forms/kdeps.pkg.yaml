@@ -1,0 +1,6 @@
+name: skill-test-answer-forms
+version: "1.0.0"
+type: workflow
+description: Skill fixture - the eight checked forms of harness.output
+license: Apache-2.0
+tags: [skill, test]

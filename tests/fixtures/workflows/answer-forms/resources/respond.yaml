@@ -1,0 +1,24 @@
+actionId: respond
+name: Respond
+flow: {requires: [sort, translate, collect, extract, cite, write, query, themes]}
+before:
+  - "set('rows', [{label: 'bug', choice: 'bug'}, {label: 'bug', choice: 'other'}])"
+  - set('talk', transcript(file('data/meeting.vtt')))
+  - |
+    set('lost', checkTranslation('{"hi": "Hi {name}"}', '{"hi": "Hallo"}'))
+  - |
+    set('functions', {
+      share: accuracy(rows, 'label', 'choice').share,
+      broken: lost.broken,
+      ok: checkText('The best jacket', {max: '20 words', avoid: ['best']}).ok,
+      files: filePaths('docs/*.md'),
+      minutes: transcriptText(talk),
+      srt: subtitles(talk, 'srt'),
+    })
+  - "set('sorted', output('sort') != nil ? {label: output('sort').choice} : nil)"
+  - "set('translated', output('translate') != nil ? {text: output('translate').translation, language: output('translate').language} : nil)"
+apiResponse:
+  success: true
+  response: >-
+    {{ sorted ?? translated ?? output('collect') ?? output('extract') ?? output('cite')
+    ?? output('write') ?? output('query') ?? output('themes') ?? functions }}

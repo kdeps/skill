@@ -268,6 +268,7 @@ validate_path "workflow/documents" "$FIXTURES/workflows/documents"
 validate_path "workflow/files" "$FIXTURES/workflows/files"
 validate_path "workflow/pages" "$FIXTURES/workflows/pages"
 validate_path "workflow/functions" "$FIXTURES/workflows/functions"
+validate_path "workflow/answer-forms" "$FIXTURES/workflows/answer-forms"
 validate_path "workflow/tables" "$FIXTURES/workflows/tables"
 validate_path "workflow/later" "$FIXTURES/workflows/later"
 validate_path "workflow/website" "$FIXTURES/workflows/website"
@@ -375,6 +376,10 @@ if $RUN_TESTS; then
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
+
+  # filePaths() of 3.48.0 looks in the folder where kdeps runs.
+  run_smoke "answer-forms (kdeps test evals)" \
+    "(cd \"$FIXTURES/workflows/answer-forms\" && kdeps test)"
 
   # The steps write Excel, Word, PDF and calendar files to out/ of the folder where kdeps
   # runs, and make that folder. Then kdeps reads its own files.

@@ -192,6 +192,12 @@ Read this when `kdeps validate` passes but the project does something else than 
   answers of PyBot until they run `kdeps model NAME`. Run `kdeps model NAME` before
   `kdeps publish`, or say in the README that the package ships with PyBot. kdeps 3.48.0 and
   newer warn in `kdeps verify`; the warning does not stop a publish.
+- Upgrading kdeps without `kdeps upgrade` after it: a component stops with
+  `Additional property outputFields is not allowed`. Run `kdeps upgrade`, which gets the new parts.
+- Reading `output('fetch').title` of an `http_request`: the body of the answer is under `data`
+  (`output('fetch').data.title`). `kdeps validate` names the fields.
+- Asking a model in a prompt to count, add up, keep to a length, or quote: it gets that wrong
+  with no warning. Use `query`, `themes`, `write`, `extract` or `cite` (`references/answer-forms.md`).
 - Counting on the order of two GET requests: steps that only read overlap. Name the
   first in `flow.requires` of the second when the order matters.
 - Using `flow.parallel` for a list that adds up a total with `set()`: an item does not

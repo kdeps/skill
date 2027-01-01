@@ -87,6 +87,7 @@ file('faq.txt')                 # the text of a file of the project, by its path
                                 # of workflow.yaml (in an agency: the folder of that agent)
 file('*.jpg')                   # uploaded/local file content by glob
 file('*.pdf', 'first')          # selectors: first, last, count, all, mime:<type>
+filePaths('invoices/*.{pdf,docx}')  # the paths of the files in a folder, for flow.items; ** is any depth
 componentDir()                  # full path of the component's folder; an error outside a component
 
 info('ID')                      # request metadata: ID, IP, timestamp (RFC3339),
@@ -316,6 +317,17 @@ rename(rows, {'Order No': 'order'})
 A field name that no row has is an error that lists the fields. `1,200.00` is a text: read it
 with `parseNumber(.amount)` first. For files with many rows, or for a model, use the
 `table_query` component (SQL over the files).
+
+## Check a model's work, and transcripts
+
+```yaml
+accuracy(rows, 'label', 'choice')     # the right label against the answer: right, total, share, labels, mistakes, wrong
+checkTranslation(file('en.json'), file('nl.json'))   # ok, texts, missing, broken, same, extra; one .po file alone
+checkText(text, {max: '20 words', use: ['7 March'], avoid: ['best']})   # ok, check, characters, words
+transcript(file('meeting.vtt'))       # a list of {start, end, text, speaker} from .srt or .vtt, as responseFormat: segments
+transcriptText(segments)              # [0:01] Ann Lee: Good morning. ...; {times: false} leaves the times out
+subtitles(segments, 'srt', {shift: -2.5})   # a subtitle file: 'srt' or 'vtt'; also width, lines
+```
 
 ## Text forms
 

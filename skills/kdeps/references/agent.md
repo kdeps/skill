@@ -127,7 +127,8 @@ kdeps validate --format json     # every mistake with file, line, column and ste
 kdeps schema resource            # every key of a step, with its description (also workflow, component, agency, evals)
 kdeps run workflow.yaml          # prints a "Try it" curl command and the web page address; --dev reloads once per save
                                  # and a failed request answers with its cause
-kdeps run workflow.yaml --plan   # shows the port, listeners, models, disk, RAM and the hosts it connects to; starts nothing
+kdeps run workflow.yaml --plan   # shows the steps in the order they run, the port, listeners, models, disk, RAM and the hosts
+                                 # it connects to; starts nothing. Also lists the steps of a project with a mistake
 kdeps run workflow.yaml --tick daily  # run the schedule listener `daily` once, now (a real run)
 kdeps run . --event @event.json       # run a listener workflow once with this event (a real run)
 kdeps run workflow.yaml --port 8080   # serve on 8080, in place of the workflow.yaml port
@@ -149,36 +150,50 @@ Add a step with `kdeps add` (run it in the project folder). It writes
 step to the `requires:` of the `targetActionId` step:
 
 ```bash
-kdeps add http_request fetch     # required inputs are written empty: fill them in
+kdeps add http_request fetch --with url=https://example.com   # an input with its value, in quotes when needed
+kdeps add http_request rates --before summarize   # summarize reads it, not the last step
 kdeps add python transform
 kdeps add chat summarize         # its text is get('summarize').message.content
 kdeps add ../mycomp ask          # a component you wrote: copied into components/mycomp/
 kdeps add connector crm          # a web service of your own: components/crm/tool.yaml
+kdeps rename rates prices        # the step, its file, every requires:, get(), output(), mock: and assert.steps
+kdeps remove prices              # lists the lines that still read it: change them by hand
 kdeps validate
 ```
+
+`kdeps add http_request` writes `failOnError: true`: an answer such as 404 stops the run there.
+Without that line, the next step reads the error page as its data.
 
 `kdeps validate` fails until each required input that `kdeps add` wrote empty
 is set. In an agency folder (it has `agency.yaml`), `kdeps add agent NAME`
 writes `agents/NAME/workflow.yaml`, lists it in `agency.yaml` and prints the
 `agent:` resource that calls it; add steps to it with `--dir agents/NAME`.
 
-`kdeps info components` lists every component with one line on what it does
-(`not installed` marks one that kdeps downloads on its first use), and
-`kdeps info components/NAME` shows the inputs of one, and what it gives back.
+`kdeps info components` lists the names of all components (`--verbose`: each with one line on
+what it does), and `kdeps info components/NAME` shows the inputs of one, and what it gives back.
 
 Look a thing up before you write it; none of these needs a project:
 
 ```bash
 kdeps explain chat.loop.maxRounds        # what a key does, its values, the keys below it; --json for all
 kdeps explain retry attempts             # find a key or a component by words
+kdeps explain sheet_read                 # a component: its inputs, and the fields of its result
+kdeps explain fetch                      # in a project: a step by its name, and how to read it
 kdeps functions working days             # find a function by what it does; functions NAME for one
 kdeps eval "addWorkingDays('2026-12-30', 3, 'NL')"        # try an expression
 kdeps eval --set rows=@orders.json "pluck(rows, 'total')" # with a value: NAME=VALUE, NAME=@FILE
 ```
 
-`kdeps add` does not know which new step reads another: when `total` reads
-`get('fetch')`, write `flow: {requires: [fetch]}` in `resources/total.yaml`, or the run
+`kdeps add` puts a new step in front of the last step. When another new step `total` reads
+`get('fetch')`, add `fetch` with `--before total`, or write `flow: {requires: [fetch]}` in `resources/total.yaml`, or the run
 stops with `get("fetch") is empty`.
+
+`kdeps validate` knows the fields of most results: `output('fetch').boddy` is an error that
+names the fields, and so are `output('mail').subject` on a list (`output('mail')[0].subject`),
+a field on a result that is text, and a local model name that kdeps does not have.
+
+After `kdeps upgrade --self`, run `kdeps upgrade` too: it gets the new components. Without it,
+a project can stop with `Additional property outputFields is not allowed`.
 
 `kdeps validate` lists the mistakes of all files at once, each as
 `file:line:column: message`; it also takes one step file, a package, several
@@ -247,6 +262,7 @@ Shipped components called through `component:`:
 | `later_list` / `later_cancel` | `owner`; the output has `jobs` / `id`; the output has `cancelled` |
 | `sheet_read` | `file_path` (also `.csv`), `sheet`, `columns`, `headerRow`, `offset`, `maxRows`; the output has `rows`, `columns`, `sheets`, `total` |
 | `sheet_write` | `file_path`, `rows` or `cells`, `sheet`, `columns`, `append`, `key`, `headerRow` |
+| `office_texts` | `file_path`, and `texts` with `save_as`; the output has `texts`, or the new file |
 | `word_write` | `file_path`, `content` (Markdown, with pictures) or `template` and `values`; `notes` names a picture that is not in the file |
 | `html_write` | `file_path`, `content` (Markdown), `title`, `lang`, `embed`; the output has `file_path`, `title`, `bytes`, `pictures`, `notes` |
 | `chart_write` | `file_path` (`.png` or `.svg`), `type`, and `labels` with `series` or `values`, or `rows` with `x` and `y`; `title`, `stacked`, `horizontal`, `show_values`, `width`, `height`, `colors`, `min`, `max` |
@@ -278,7 +294,7 @@ Shipped components called through `component:`:
 | `browser_session` | `action` (open, list, close, replays), `sessionId`, `headless`, `viewport`, `record`, `idleTimeout` |
 | `computer_use` | `task` (required), `provider`, `model`, `groundModel`, `maxSteps`, `outputDir` |
 | `ocr_image` / `ocr_pdf` | `file`, `language`; `ocr_pdf` also `pages`, `password`, `dpi` |
-| `transcribe_audio` | `file`, `backend`, `language`, `responseFormat` |
+| `transcribe_audio` / `transcribe_audio_offline` | `file` (any sound or video), `backend` / `model`, `language`, `prompt`, `responseFormat` (`text`, `segments`, `srt`, `vtt`) |
 | `speak_text` / `speak_text_offline` | `text`, `voice`, `outputFile`; the output is the path of the sound file |
 | `generate_image` | `prompt`, `size`, `quality`, `format`, `outputFile`; the output is the path of the picture |
 
@@ -309,7 +325,7 @@ Which local model for which job (measured on 4 CPU cores with no graphics card):
 | The model must | Use | Why |
 |---|---|---|
 | Answer in a chat, or summarize a short text | `llama3.2` (1.1 GB) | Answers in seconds |
-| Sort a text into classes, fill fixed JSON fields, or write a digest of several items | `ministral3` (3.2 GB) | `llama3.2` got about half of the classes wrong and invented items |
+| Sort a text into classes, fill fixed fields, or write a digest of several items: use the keys of `references/answer-forms.md` | `ministral3` (3.2 GB) | `llama3.2` got about half of the classes wrong and invented items |
 | Call tools in an agent loop (`loop:`) | `qwen3.5:4b` (3.9 GB) | Smaller models describe a tool call in text or answer from their own knowledge. The first answer takes minutes |
 
 To answer questions from the documents of the user, start with RAG (an `embedding` step
