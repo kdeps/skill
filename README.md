@@ -8,12 +8,12 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 
 ## Quick start
 
-**1. Install kdeps.** The skill targets kdeps **v3.47.0**: every key, command and example in it is checked against that release.
+**1. Install kdeps.** The skill targets kdeps **v3.48.0**: every key, command and example in it is checked against that release.
 
 ```bash
-V=v3.47.0
+V=v3.48.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.47.0
+kdeps --version   # 3.48.0
 ```
 
 **2. Add the skill to your coding agent.**

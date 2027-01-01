@@ -30,8 +30,9 @@ Read this before you write a manifest by hand: the rules that hold for workflows
   point it at its last step, for example the step that sends the email.
 - A step that is skipped (`validations.skip`, or a method or route that does
   not match) has no output, and the run goes on. Read such a step with
-  `output('step')`, which gives `null`. `get('step')` then reads a query
-  value, body field or header named `step`, so a caller can set the result.
+  `output('step')`, which gives `null`. In kdeps 3.47.0 and older, `get('step')`
+  then reads a query value, body field or header named `step`, so a caller can
+  set the result; from 3.48.0 on it gives `null` too.
 - Chat models run on the **file backend (llamafile)** by default:
   `model: llama3.2:1b` is a registry alias, auto-downloaded to
   `~/.kdeps/models` (~1.1 GB once) and self-served locally - no LLM server

@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.47.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.48.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.47.0**. Every key, command and example here is
+This skill targets kdeps **v3.48.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.47.0
+V=v3.48.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.47.0
+kdeps --version   # 3.48.0
 ```
 
 A kdeps that prints `2.0.0-dev (commit: ...)` is a build from source: it is newer than every
@@ -156,7 +156,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - One step per file under `resources/`. kdeps reads only the first YAML document of a file.
 - `flow.requires` lists each step that this step reads. Without it the run stops with `get("fetch") is empty`.
 - `metadata.targetActionId` names the step whose output is the answer: the `apiResponse` step of an API.
-- Read a step with `output('step')`. `get('step')` also reads a request field with that name, so a caller can set the result of a step that did not run.
+- Read a step with `output('step')`. It is `null` when the step did not run, on every release. In kdeps 3.47.0 and older, `get('step')` then reads a request field with that name, so a caller can set the result; from 3.48.0 on, `get('step')` is `null` too.
 - A step that is skipped (`validations.skip`, or a method or route that does not match) has no output: `output('step')` is `null`. Read a field with `output('step')?.field ?? 'default'`.
 - A value needs `{{ }}`: `answer: "{{ output('llm').message.content }}"`. With quotes around it.
 - Never paste `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`. Pass it in `env:` or `stdin:`.

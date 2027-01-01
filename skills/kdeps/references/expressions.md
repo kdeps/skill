@@ -69,10 +69,11 @@ set('last', 20, 'saved')        # for every next run of the workflow, whoever st
 
 output('llmResource')           # output of a step, by actionId, and nothing else: nil when the
                                 # step did not run. Use it for a step with skip:, methods: or
-                                # routes:. get('llmResource') then reads a request field with
-                                # that name, so a caller can set the result.
-                                # Also in after: of the step itself, and in place of
-                                # get('llmResource', {}) or the name llmResource alone.
+                                # routes:. In kdeps 3.47.0 and older, get('llmResource'),
+                                # get('llmResource', {}) and the name llmResource alone then
+                                # read a request field with that name, so a caller can set the
+                                # result. From 3.48.0 on, they give nil for the name of a step
+                                # (a name under validations still reads the request).
 get('code', 'memory')           # only what set() stored in this run: nil when no step stored it.
                                 # Use it when a step with skip:, methods: or routes: stores the
                                 # value. get('code') then reads ?code=... from the request.
