@@ -146,8 +146,9 @@ in the author's repo.
 kdeps validate .
 kdeps verify .
 
-# 2. Tag a release: v and metadata.version
-git tag v1.0.0 && git push --tags
+# 2. Commit, and push the branch and a tag (v and metadata.version) to a PUBLIC GitHub repository.
+#    The user makes the repository: https://github.com/new?name=my-agent&visibility=public
+git tag v1.0.0 && git push -u origin HEAD v1.0.0
 
 # 3. Print the formula (downloads the release, computes SHA256)
 kdeps publish <owner>/<repo>@v1.0.0
@@ -155,6 +156,9 @@ kdeps publish <owner>/<repo>@v1.0.0
 # 4. Open a PR to https://github.com/kdeps/registry
 #    Save output as formulas/<name>.yaml
 ```
+
+A published version stays for good: ask the user before you push, and before you open the pull
+request. The same steps for a person: https://kdeps.io/publish
 
 A repository of your own with a `formulas/` folder is a registry too: save the formula
 there, and `kdeps install <owner>/<repo>/<name>` works with no setup.

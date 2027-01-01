@@ -13,6 +13,7 @@ They follow the rules at the top of `references/answer-forms.md`.
 | Give a list of texts points and put them in order | `score` | `{items: [{rank, score, levels, quotes, out, check}], total, check}` |
 | Find the same thing in two lists that use other words | `match` | `{items: [{match, alike, closest, check}], left, matched, total, check}` |
 | Correct spelling and grammar, and nothing else | `correct` | `{text, changes, check}` |
+| The main points of a report or a contract, each with its sentences | `summary` | `{points: [{text, said, place, source}], text, check}` |
 | Get the tasks and decisions out of a meeting or an email thread | `tasks` | `{tasks: [{what, who, due, when, said}], decisions, people, check}` |
 
 ```yaml
@@ -31,9 +32,13 @@ harness:
       toField: customer
       same: {amount: total}     # these fields must be equal
       once: true                # an entry goes to one text at most
+    summary: 5 points           # the prompt is the text; or {from: "{{ get('load') }}", points: 8}
     correct: {language: en-GB, keep: [Acme]}            # or true
     tasks: {date: 2027-01-04, people: [Dana Cruz]}      # or true
 ```
+
+`flow.resume: true` next to `flow.items`: a long list that stopped goes on from the item where it
+stopped. 3.48.0 refuses the key, and starts the list again.
 
 On 3.48.0, use `themes`, `extract` or a `schema` in place of them.
 
@@ -43,6 +48,11 @@ On 3.48.0, use `themes`, `extract` or a `schema` in place of them.
 |---|---|---|
 | `path: ~/Sorted/a.pdf` in a step or a tool | A folder with the name `~` | The home folder |
 | `harness.output.schema` with no `type: object` and `properties:` | No warning | `kdeps validate` warns |
+| `kdeps explain COMPONENT` | Knows only the components that were used before on this computer: use `kdeps info components/NAME` | Knows all |
+| `role: You are a cook` in a chat message | No warning; the model never gets it as its role | `kdeps validate` warns and shows the `scenario:` to write |
+| `cors.allowOrigins` with names, and a `POST` of a web page with another address | The steps run; the browser hides the answer | `403`, and nothing runs |
+| `hostIp: "127.0.0.1"` and a container of `kdeps build` | The printed `docker run` opens the port to every computer | To that computer only; set `hostIp: "0.0.0.0"` when others must reach the container directly |
+| An example token such as `dev-token` | No warning | `kdeps run` warns |
 | PyBot with no Python on the computer | Does not start | kdeps downloads a Python for it |
 | `vector_store` | Only Qdrant (with a collection that exists), Weaviate and Redis; always the default model of the backend; no `embedBackend: ollama` | Most databases, makes the collection, and uses `embedModel`, also with Ollama |
 | `filePaths('docs')` with `kdeps run ../my-agent` | Looks in the folder where kdeps runs | Also finds the files of the project |
