@@ -137,6 +137,11 @@ deploy:
       path: /mcp   # default; Streamable HTTP, behind the API auth token
 ```
 
+**kdeps 3.48.0 and older ask for no token on `/mcp` and `/a2a` when the workflow also has a
+web page on `/` of the same port**, as a project of `kdeps new` has: everyone who can reach the
+port can then run each `POST` route. Before such an agent is open to other computers, give
+`webServer` a `portNum` of its own, or remove `mcp:` and `a2a:`. Later releases ask for the token.
+
 A client that starts its servers itself (Claude Desktop, an IDE) runs
 `kdeps run /path/to/project --mcp`: JSON-RPC on stdin and stdout, no port and no token.
 The steps run in the project folder.
@@ -168,7 +173,7 @@ deploy:
         methods: [POST]
         description: Give a support ticket a priority   # the skill description
     a2a:
-      path: /a2a   # default; JSON-RPC, behind the API auth token
+      path: /a2a   # default; JSON-RPC, behind the API auth token (with a web page: see MCP above)
 ```
 
 Data parts are the body fields; text parts become `input('message')`. With
@@ -243,7 +248,8 @@ deploy:
         idempotency:
           key: "{{.event.id}}"         # a repeated key gets the first result, no new run
         webhook:
-          path: /hooks/github          # default addr :16396
+          path: /hooks/github          # default addr :16396, open to other computers, in 3.48.0
+                                       # also with KDEPS_BIND_HOST=127.0.0.1
           verify:                      # a POST without a matching HMAC gets 401
             secret: [GITHUB_WEBHOOK_SECRET, "secret:github_webhook_secret"]
             signature: '{{trimPrefix (index .headers "X-Hub-Signature-256") "sha256="}}'

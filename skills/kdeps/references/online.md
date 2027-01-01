@@ -10,9 +10,29 @@ with an `A` record for it. Show the commands and wait for a yes before you run o
 
 ## Before
 
-- `grep -n "public: true" workflow.yaml`: each route that it finds needs no token, so strangers
-  can use the agent and its model. Remove the line, or put a password on the whole site in Caddy.
-- The pages in `public/` are open to everyone. The API needs a token.
+The pages in `public/` are open to everyone. The API needs a token. These lines open more:
+
+```bash
+grep -rnE "public: true|serverType: app|webhook:|mcp:|a2a:|loop:|tools:" workflow.yaml resources/
+```
+
+| Line | Who can use it | Do this |
+|---|---|---|
+| `public: true`, `serverType: app` | Strangers, with no token | Remove it, or put a password on the whole site in Caddy |
+| `webhook:` | Everyone who knows the address | Add `verify:`. On 3.48.0 and older, also `addr: "127.0.0.1:16396"` |
+| `mcp:`, `a2a:` | On 3.48.0 and older, strangers, when the agent also has a web page | Remove it, or update kdeps |
+| `loop:`, `tools:` | The model acts for each person who writes to it | Name only the tools that it needs, not `loop: true`. Add `KDEPS_PERMISSION_MODE=read-only` to the env file below if no step writes |
+
+Set two limits below the `deploy:` that is there:
+
+```yaml
+deploy:
+  limits:
+    tokens: {day: 200000}            # the model stops here: a limit for the costs
+  apiServer:
+    trustedProxies: ["127.0.0.1"]    # Caddy; without it all visitors share one rate limit
+```
+
 - `.env` has the keys of the agent: `scp -r` copies it too. Never put it in git.
 
 ## On the server
@@ -30,7 +50,8 @@ EOF
 )
 ```
 
-`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet: only Caddy reaches it.
+`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet: only Caddy reaches it. The
+port of a `webhook:` stays open on 3.48.0 and older: set its `addr:`.
 
 ```ini
 # /etc/systemd/system/my-agent.service

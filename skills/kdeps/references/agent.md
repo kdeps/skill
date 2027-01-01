@@ -408,6 +408,20 @@ works. Requires kdeps from 2026-06-12 or later; details and the proxy
 `headers:` option in `references/workflow-settings.md`. See
 `tests/fixtures/workflows/api-web/`.
 
+### A script or a flow that the user has
+
+- **A Python or shell script** runs as one step, with no change: `exec` with `command:`, or `python`
+  with `scriptFile:` and `packages: [langchain-core]` (needs `uv`). Give it the request in `env:`,
+  never inside `command:`, and let it print JSON. Set a `timeout:`. Do this first. Then replace a
+  part only if the user wants it: a model call by a `chat` step, a cron job by `schedule:`, a Flask
+  route by `apiServer.routes`.
+- **An n8n, Dify or Langflow flow** cannot be imported: write it again, one step for each node. An
+  "if" is `validations.skip`, a loop is `flow.items`. The keys are not in an export: the user types
+  them again with `kdeps secret set NAME`.
+- kdeps does not go on with a run after a crash. Say so when the program has checkpoints.
+
+Each part of LangChain and n8n with its kdeps form, for the user: https://kdeps.com/workflow/move-to-kdeps
+
 ### Workflow input
 
 Declare how the workflow receives data via `deploy.input`. Valid sources:

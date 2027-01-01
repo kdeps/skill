@@ -87,6 +87,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
     online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
+    newer-releases.md       # what a kdeps after the pinned release adds or changes
   scripts/
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata
 tests/                      # CI only — not installed with the skill

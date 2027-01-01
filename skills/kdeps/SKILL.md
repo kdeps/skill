@@ -196,6 +196,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | The task | Read |
 |---|---|
 | Anything more about one workflow: `kdeps run` forms, which local model fits which job, the inputs of each component, chat history, streaming, a web page | `references/agent.md` |
+| Move a script, a LangChain program or an n8n flow to kdeps | `references/agent.md`, "A script or a flow that the user has" |
 | A model step, the agent loop (`loop:`), structured output, RAG, error handling (`onError`), each resource key | `references/resources.md` |
 | Sort messages, translate, collect a booking, read an invoice, answer with the source, ask questions about a table, write to rules, find themes | `references/answer-forms.md` |
 | The tools that a model can call, and how to limit them | `references/tools.md` |
