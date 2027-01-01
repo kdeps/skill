@@ -106,8 +106,11 @@ chat:
           phone: {type: phone, country: NL, optional: true}
 ```
 
-- Answer with `output('collect').question`. It is empty when `complete` is true.
-- `complete` is true one time. Save then: a step with
+- Answer with `output('collect').question`. It is empty when `complete` is true, and after the
+  message `cancel` or `stop`. `status` is `asking`, `complete` or `cancelled`: give an answer of
+  your own for the last two.
+- `complete` is true one time. In 3.48.0, two "yes" messages at the same moment can both be
+  complete: put a `UNIQUE` key on the table, and save with `ON CONFLICT DO NOTHING`. Save then: a step with
   `validations: {skip: ["!output('collect').complete"]}`. After that the values are forgotten.
 - kdeps keeps the values in the HTTP session: the client sends its cookie or `X-Session-Id`, and
   `session:` in `workflow.yaml` sets where. In a bot, name the conversation:
@@ -116,6 +119,10 @@ chat:
   `iban`. More keys: `enum`, `pattern`, `check` (an expression with `value` and `values`).
 - The questions of kdeps are in English. For another language, write `ask`, `message`,
   `confirm` and `change`.
+- `check` of a field runs only when the message gives that field. When a rule is about two fields,
+  such as a time that must not be past, write it on both: the other one is in `values`.
+- After `confirm`, a bare "no" can give the same question again in 3.48.0. Write in the text of
+  `confirm` that the person can say what to change, such as "no, with 5".
 - `other: true`: the message is about something else. A second chat step can answer it.
 - `have` is a record with what you know already. With `flow.items`, each message stands alone.
 
@@ -255,7 +262,9 @@ chat:
 
 ## Test them with no model
 
-The mock of the step is what the model would say, and kdeps checks it in the same way:
+The mock of the step is what the model would say, not the output of the step. kdeps applies the
+types and limits of the fields, but does not look if a mocked value of `extract` or `collect` is
+in the text. To try that, run the step with a real model.
 
 | Key | `mock:` |
 |---|---|

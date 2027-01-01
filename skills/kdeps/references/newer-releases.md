@@ -49,6 +49,11 @@ On 3.48.0, use `themes`, `extract` or a `schema` in place of them.
 | `OUTPUT INSERTED.id` on SQL Server | `rowsAffected` only | The rows in `data`, as with `RETURNING` |
 | `ftps://` with port 990 | Fails on many servers | Works |
 | `.env` that Windows PowerShell 5.1 wrote | Not read, or the first variable is lost | Read |
+| `before:` of a step that an eval mocks or fails | Does not run | Its expressions run |
+| Two "yes" messages at once with `collect` | Both can be complete | One is complete |
+| A bare "no" after `confirm` of `collect` | Can ask the same question again | Asks the text of `change` |
+| A model that says nothing in a chat with `loop:` | The output is a notice | The step fails, `onError` applies |
+| `apiResponse` with an empty `file:` and a `response:` | 404 | The response |
 | Publish | `kdeps publish OWNER/REPO@v1.0.0` | `kdeps publish` in the project folder is enough |
 | An approval token of the agent loop | 5 minutes from the request | 15 minutes from the approval |
 | Free the files of a local model | Wait 10 seconds after the last agent stops | `kdeps model --stop` |

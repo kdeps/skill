@@ -40,7 +40,12 @@ deploy:
 Uploads (`multipart/form-data`): kdeps keeps every file, also two files with the
 same field name. `request.files()` lists the paths: the fields `file`, `file[]`,
 `files`, `files[]` first, then the others by name. Run a step once per file with
-`items: ["{{ request.files() }}"]`; `{{ item }}` is the path.
+`items: ["{{ request.files() }}"]`; `{{ item }}` is the path. The output is then a list in the
+same order, also for one file, and with `onError: {action: continue, fallback: ...}` a failed file
+has the fallback in its place. `info('filenames')` lists the names that the user gave, in the same
+order; the path on disk has a random part before the name. Call it with
+`curl -F file=@a.pdf -F file=@b.pdf`. In an eval, `files: {a: one.txt, b: two.txt}`: one file for
+each field name.
 `request.file('file')` is the text of the upload in the form field `file`, or
 `nil` with no upload: check `request.file('file') != nil` and read a CSV upload
 with `fromCSV(request.file('file'))`.
@@ -288,6 +293,7 @@ Try a schedule, a poll or a folder listener now, without waiting:
 ```bash
 kdeps run workflow.yaml --plan               # each listener: the next tick, the tool and interval, the folder
 kdeps run workflow.yaml --tick weekly-scan   # one run now: it sends messages and writes files
+kdeps run . --event '{"week": "2026-12-14"}'  # one run with your own value: input('week'), null in a tick
 kdeps run workflow.yaml --tick scans         # a folder: the oldest file; a poll: the first item it finds
 ```
 

@@ -28,7 +28,7 @@ deploy:
       burst: 10               # the most at once (no burst: the value of requestsPerMinute);
                               # per client (its token name, else its IP), for the whole
                               # server, never per route; wrong tokens count
-    maxBodyBytes: 1048576     # 1 MB; 413 when exceeded
+    maxBodyBytes: 1048576     # 1 MB; 413 when exceeded; the default is 10 MB
     trustedProxies:           # honor X-Forwarded-For only from these CIDRs; list EVERY proxy:
                               # the client is the last entry not listed here
       - "10.0.0.0/8"

@@ -40,6 +40,18 @@ Read this when `kdeps validate` passes but the project does something else than 
   them below `type: object` and `properties:` (`references/resources.md`).
 - Reading `output('totals').revenue` of a middle step with `apiResponse:`: its values are in
   `.data`. The value is empty, with no error.
+- Setting a value in `before:` of a step that an eval mocks or fails: `before:` does not run there,
+  so the value is empty in `assert.steps.ID.with` and later. Set it in a step of its own.
+- Calling `date(get('day'))` in `check:` on a value of the caller: `2027-02-30` gives a 500. Use a
+  rule with `type: date` first.
+- Trusting `fromCSV` to find broken rows: a missing cell is `null`, and a cell too many is dropped,
+  so `1,250.50` without quotes is `1`. Check the rows of other people with a `python` step.
+- Sending the answer of a chat with `loop:` to a person with no look at it: a model that says
+  nothing gives the text "The model ended the turn without answering...", and `onError` does not
+  run in 3.48.0. Use a chat without `loop:` when it needs no tools and no memory.
+- A chat bot that answers everybody: limit it to your chats in `skip:` of each step:
+  `"string(input('message')?.chat?.id) not in map(split(env('ALLOWED_CHATS'), ','), trim(#))"`.
+- `date('in 2d')` is midnight of that day. For 48 hours from now, write `date('in 2880m')`.
 - Writing `path: ~/Sorted/a.pdf` in a step: kdeps 3.48.0 makes a folder with the name `~` where
   it runs. Use an address from `.env`, such as `"{{ env('SORTED_DIR') }}/a.pdf"`. Only the
   `folder:` listener takes `~/`.
