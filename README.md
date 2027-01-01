@@ -72,6 +72,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     rules.md                # the rules of every manifest: models, credentials, packages
     verify.md               # validate, verify, every form of an eval, work in a team
     mistakes.md             # every known mistake, with the correction
+    answer-forms.md         # sort, translate, collect, extract, cite, write, query, themes
     resources.md            # chat, agent, component inputs, apiResponse
     expressions.md          # expression functions and operators
     workflow-input.md       # deploy.input sources, listeners, run control, MCP and A2A serving
@@ -116,6 +117,7 @@ CI runs all three on every push to `main`.
 | `workflows/documents` | `sheet_write`, `sheet_read`, `word_write`, `pdf_write`, and `calendar_write` with `if_free` |
 | `workflows/pages` | `fromMarkdown`, `toHTML`, `toMarkdown`, `chart()`, `chart_write`, `html_write`, a picture in `word_write` |
 | `workflows/files` | `fromXML`, `toYAML`, `data_write`, `data_read`, `image_write`, `image_read`, `pdf_pages`, `archive_write`, `archive_read` |
+| `workflows/answer-forms` | `harness.output`: `choices`, `translate`, `collect`, `extract`, `cite`, `write`, `query`, `themes`; `accuracy`, `checkText`, `checkTranslation`, `filePaths`, `transcript` |
 | `workflows/tables` | `table_query`, `joinTables`, `fill()` for a letter each row, `file_server_put` to a folder, `addWorkingDays` |
 | `workflows/later` | `later_add`, a `later:` listener, `schedule.at` without cron, evals of both |
 | `workflows/website` | `site_read` into a search index (`operation: replace`), `site_check`, a `background: true` route |

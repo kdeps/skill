@@ -1,0 +1,4 @@
+Invoice A-17
+Subtotal 100.00
+VAT 21.00
+Total 131.00

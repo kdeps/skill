@@ -30,7 +30,8 @@ chat:
     frequencyPenalty: 0.0     # -2.0 .. 2.0
     presencePenalty: 0.0      # -2.0 .. 2.0
 
-    timeout: 60s              # hard stop; returns error, does not retry
+    timeout: 60s              # limit of each call. A local model file then fails at once with MODEL_TIMEOUT
+                              # (give it more time, or set retries:); other models are tried again
     cache: 1h                 # the same request gets the same answer for 1h, no model call
     subagent: gpt-6-luna      # the model of this chat's subagents (default: this chat's)
     streaming: true           # send the reply to a caller that accepts text/event-stream
@@ -88,6 +89,7 @@ chat:
 
     fewShot:
       # examples: [{role: user, prompt: ...}, {role: assistant, prompt: ...}, ...]
+      # from: "{{ fromCSV(file('examples.csv')) }}"   # records with prompt and answer
       selectK: 3              # how many examples to pick; without it, all go to the model
       embeddingModel: text-embedding-3-small  # embedding model for semantic few-shot selection
       embeddingBackend: openai                # backend for fewShotEmbeddingModel
@@ -102,6 +104,7 @@ chat:
     output:
       json: true        # the output is the JSON; an answer with no JSON fails the step
       # schema: {type: object, properties: {...}, required: [...]}   # checked; implies json
+      # choices, translate, collect, extract, cite, write, query, themes: references/answer-forms.md
       keys:         # keys to extract from the JSON response
         - answer
         - confidence
@@ -136,6 +139,10 @@ via `llm.response('id')`.
 kdeps takes the JSON out of a code fence or the text around it. The step fails
 when there is none, when it is cut off (raise `maxTokens`), or when it does not
 match the `schema`; `flow.onError` applies.
+
+To sort, translate, collect details, read an invoice, answer from documents or tables,
+write to a length, or find themes, do not write a schema and a long prompt: use the key of
+`harness.output` for it (`references/answer-forms.md`).
 
 Message order sent to the model:
 `[scenario system items, system prompt, other scenario items, messages history, prompt]`.
@@ -352,7 +359,8 @@ chat:
 ```
 
 - `session:` keeps one conversation, in `~/.kdeps/sessions`; without it nothing is saved.
-  `forgetChat(id)` deletes one. `memory: true` keeps facts for the project (the
+  `forgetChat(id)` deletes one. `compact: "{{ get('compact') }}"` lets a request make it
+  shorter: when it is true, no turn runs and the reply is the summary. `memory: true` keeps facts for the project (the
   folder where kdeps starts), shared by all callers: never for a public chat.
   `kdeps run --memory` turns it on for each loop that does not set `memory:`.
 - To let a loop ask for one denied call (`KDEPS_PERMISSION_MODE=read-only`), add
@@ -864,7 +872,8 @@ component:
 
 `search` matches keywords, not meaning: a text matches when it holds any word
 of the query, and rare words count most. `results`, `scores` (0 to 1) and
-`sources` have the same order, best first. `replace` makes the collection hold only the
+`sources` have the same order, best first, and so has `places` (the headings, page or row
+of each text). `replace` makes the collection hold only the
 `documents` of the call, and gives `count`, `added` and `removed`: use it to fill an index
 again, so the old text of a changed page does not stay.
 ## agent (inter-agent delegation)
@@ -1120,12 +1129,13 @@ component:
   name: load_document
   with:
     source: "..."              # required: Path to the document, a folder, or a web address
-    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, markdown, csv, text, archive, email, directory,
+    type: "..."                # pdf, docx, odt, xlsx, ods, pptx, odp, html, markdown, csv, text, subtitles, archive, email, directory,
                                # epub, rtf, pandoc. Leave it out to use the file extension
     columns: []                # CSV, Excel and records - optional column filter. Empty loads all columns
     records: "..."             # JSON, XML, YAML, TOML - where the records are: orders, Invoice.InvoiceLine,
                                # or . for a file whose top is the list. One document for each record
-    sections: false            # Markdown and HTML - true gives one document for each heading, with the text below it
+    sections: false            # Markdown and HTML, also in a folder - true gives one document for each heading,
+                               # with the text below it; subtitles - one for each minute
     password: "..."            # PDF only - decryption password for encrypted PDFs
     chunkSize: 0               # Split into chunks of this many characters (for RAG). 0 = no splitting
     chunkOverlap: 0            # Characters of overlap between consecutive chunks
@@ -1148,14 +1158,16 @@ files itself, with no other program:
 | `.eml`, `.msg`, `.mbox` | The email first (`from`, `to`, `subject`, `date`, `attachments`), then those of each attachment (`filename`); for a mailbox also `email` and `total_emails` |
 | `.jsonl`, `.ndjson` | One a line, as `name: value` lines (`row`) |
 | `.json`, `.xml`, `.yaml`, `.toml` | One with the text of the file; with `records`, one a record (`customer.name: Ann`, `lines[0].qty: 2`) |
+| `.srt`, `.vtt` | One with what was said and the names of the speakers, without the times (`speakers`, `start`, `end`, `time`); `type: text` gives the file as it is |
 | `.epub`, `.rtf`, `type: pandoc` | Needs `pandoc` |
 
 A web address gives the page as Markdown without its menu, footer and cookie notice, or the
 documents of the PDF, CSV or Office file at that address. A page that a script writes in the
 browser needs `browser`.
 
-`type: directory` reads every file of a folder and its subfolders by its own type; it
-skips files that are not text. A PDF with no text on any page (a scan) fails the step:
+For a folder (`source: docs`, no `type`), it reads every file in it and its subfolders by its
+own type. What it cannot read, such as a picture or a scan, is in `notRead`. A folder that
+does not exist fails the step. A PDF with no text on any page (a scan) fails the step:
 use `ocr_pdf`. An old Office file (`.xls`, `.doc`, `.ppt`) or one with a password fails
 with an error that says so: save it as `.xlsx`, `.docx` or `.pptx`.
 For an archive or an email, `notRead` lists the files that gave no document and why
@@ -1300,6 +1312,43 @@ The other sheets, styles and charts of the file stay. `2026-12-26` becomes a dat
 that starts with `=` stays text; a formula is `{formula: "SUM(B2:B9)"}`, and kdeps does
 not calculate it. `.ods` can be read, not written. Runs that write one file wait for
 each other.
+
+## office_texts (component)
+
+The texts of a `.docx`, `.pptx` or `.xlsx` file as a list, or a copy with other texts and the
+same look. To translate a contract:
+
+```yaml
+# resources/read.yaml
+actionId: read
+component:
+  name: office_texts
+  with: {file_path: contract.docx}
+---
+# resources/translate.yaml
+actionId: translate
+flow: {requires: [read]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: "{{ output('read').texts }}"
+  harness:
+    output:
+      translate: nl
+---
+# resources/save.yaml
+actionId: save
+flow: {requires: [translate]}
+component:
+  name: office_texts
+  with:
+    file_path: contract.docx
+    texts: "{{ fromJSON(output('translate').translation) }}"
+    save_as: contract.nl.docx
+```
+
+Numbered tags (`You pay <1>800 euros</1>`) mark a part with its own look: keep them. Numbers,
+dates, formulas, the column names of an Excel table, and texts in charts are not in the list.
 
 ## word_write and pdf_write (components)
 
@@ -1753,23 +1802,33 @@ component:
 
 ## transcribe_audio (component)
 
-Transcribe audio or video through a speech API.
+Transcribe audio or video through a speech API. `transcribe_audio_offline` does it on this
+computer with `whisper-cli`, which the user installs.
 
 ```yaml
 component:
   name: transcribe_audio
   with:
-    file: "..."                 # required: Absolute path to the audio/video file (mp3, mp4, mpeg, mpga, m4a, wav, webm)
+    file: "..."                 # required: path of any sound or video file
     backend: "openai"           # Provider: openai, groq, or local (a self-hosted OpenAI-compatible Whisper server)
     model: "..."                # Default: gpt-transcribe (openai; whisper-1 for srt, vtt, verbose_json), whisper-large-v3-turbo (groq)
     language: "..."             # ISO-639-1 code, e.g. en; empty = auto-detect
     baseURL: "..."              # Overrides the backend API base URL (the .../v1 part)
     prompt: "..."               # Spelling hints for names and terms
-    responseFormat: "text"      # text, json, verbose_json, srt or vtt
+    responseFormat: "text"      # text, segments, srt, vtt, json or verbose_json
     temperature: "..."          # Sampling temperature 0-1
 ```
 
-An unknown `backend:` fails. OpenAI stops `whisper-1` on 2027-02-26.
+`transcribe_audio_offline` takes `file`, `language` (`en`; `auto`), `model` (`tiny`, `base`,
+`small`, `medium`, `large-v3-turbo`), `modelPath`, `prompt` and `responseFormat` (`text`,
+`segments`, `srt`, `vtt`). A missing model is an error with the command that downloads it.
+
+`segments` is a list of `{start, end, text}` in seconds, with `speaker` when the service gives
+one. Put `{{ transcriptText(output('transcribe')) }}` in the prompt of a chat for the minutes
+of a meeting (`references/expressions.md`). A file that the service does not read, or that is
+over 25 MB, needs `ffmpeg` on the computer: kdeps changes and cuts it. An unknown `backend:`
+fails. OpenAI stops `whisper-1` on 2027-02-26: after that, get times and subtitles from
+`groq`, `local` or the offline component.
 
 ## speak_text and speak_text_offline (components)
 

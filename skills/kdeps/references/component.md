@@ -91,6 +91,8 @@ interface:
       type: string
       required: false
       default: "World"
+  # outputFields: [data]      # the fields of the result, the most used first: kdeps validate then finds a
+                              # wrong field. outputItemFields for a list, outputListFields for lists in the result
   # requireOneOf:             # optional: a call must set one input of each group
   #   - [message, messageFile]
 resources:

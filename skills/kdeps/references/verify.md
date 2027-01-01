@@ -43,7 +43,8 @@ chat step calls no model, and any other step (component, HTTP, script) does not
 run. A mocked chat reply is still checked against `harness.output.schema`, so
 a case can test a reply that breaks the schema. A mock names a step of the
 workflow under test: the entry agent of an agency mocks its `agent:` steps, not
-the chat steps inside the other agents. A case that meets an `approval:` answers it with `approve: true|false`;
+the chat steps inside the other agents. The mock of a chat with `harness.output.choices`, `extract`,
+`query` and so on is the label, the values or the query: see `references/answer-forms.md`. A case that meets an `approval:` answers it with `approve: true|false`;
 `assert.approvals` lists the approval names asked (`[]`: none):
 
 ```yaml

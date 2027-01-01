@@ -1,0 +1,4 @@
+id,amount,status
+1,10.5,paid
+2,20,paid
+3,99,open

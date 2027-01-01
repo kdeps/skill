@@ -23,7 +23,7 @@ Built-in tools of the agent loop (always available unless an env var is listed):
 | `calculator` | - | Evaluate a math expression (Starlark) |
 | `bash_exec` | - | Run a shell command; `background: true` makes it a job (a server, a long build), `timeout` stops it after that many seconds |
 | `bash_job_list` / `bash_job_wait` / `bash_job_stop` | - | List the jobs, wait for one (its output so far after `timeout`, default 300), stop one |
-| `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write, targeted string edit, list |
+| `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write (it makes missing folders), targeted string edit, list |
 | `search_local` | - | ripgrep search across local files (path + query, optional glob) |
 | `code_find_symbol` / `code_callers` / `code_callees` / `code_tests_for` / `code_impact_and_risk` / `code_query` and other `code_` tools | - | Graph of the code in the working directory: definitions, calls, tests |
 | `sql_read` | `databases:` in `workflow.yaml` or a `sql_connections` entry | Answer from any named database; runs only statements that read (`sql_ops` also writes) |
@@ -34,6 +34,7 @@ Built-in tools of the agent loop (always available unless an env var is listed):
 | `file_server_list` / `_get` / `_put` / `_move` / `_delete` | `FILE_SERVER_URL` | Files on an SFTP, FTP or WebDAV server or in an S3 bucket |
 | `later_add` / `later_list` / `later_cancel` | - ; a `later:` listener | A reminder or a follow-up: the workflow runs again at that time |
 | `sheet_read` / `sheet_write` | - | The rows of a CSV file, or of a sheet of an Excel or `.ods` file / make an `.xlsx` file, or change one: rows, `append`, `key`, single `cells` |
+| `office_texts` | - | The texts of a Word, PowerPoint or Excel file, or a copy with other texts and the same look |
 | `word_write` | - | Make a `.docx` file from Markdown, with its PNG, JPEG and GIF pictures, or fill in the `{{name}}` places of a Word template |
 | `pdf_write` | - | Make a PDF from Markdown, with a logo, a header and page numbers |
 | `html_write` | - | Make a web page from Markdown: one `.html` file with a title, a style and its picture files inside |
@@ -60,7 +61,7 @@ Built-in tools of the agent loop (always available unless an env var is listed):
 | `perplexity_search` | `PERPLEXITY_API_KEY` | Cited, up-to-date web answers via Perplexity |
 | `exa_search` | `EXA_API_KEY` | Neural web search via Exa (`METAPHOR_API_KEY` also accepted) |
 | `wolfram_alpha` | `WOLFRAM_APP_ID` | Wolfram Alpha computation and facts |
-| `transcribe_audio` | `OPENAI_API_KEY` / `GROQ_API_KEY` | Sound to text (or `local` backend, no key) |
+| `transcribe_audio` | `OPENAI_API_KEY` / `GROQ_API_KEY` | Sound or video to text, sentences with times, or subtitles (or `local` backend, no key) |
 | `speak_text` / `speak_text_offline` | `ELEVENLABS_API_KEY` / `GROQ_API_KEY`; offline: - | Text to a sound file; the offline tool runs `espeak-ng` |
 | `generate_image` | `OPENAI_API_KEY` | Make a picture from a text (or `local` backend, no key) |
 | `cohere_rerank` | `COHERE_API_KEY` | Semantic reranking (Cohere) |

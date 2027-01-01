@@ -65,7 +65,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 2. **Look a thing up before you write it.** None of these needs a project.
 
    ```bash
-   kdeps info components            # every ready-made step, one line each
+   kdeps info components            # the names of the ready-made steps; --verbose: what each does
    kdeps info components/sql        # the inputs of one, and what it gives back
    kdeps explain chat.loop          # what a key does, and the keys below it
    kdeps explain retry attempts     # find a key or a component by words
@@ -76,10 +76,12 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 3. **Add each step with `kdeps add`.** It writes `resources/ID.yaml` and puts the step in the `requires:` of the response step.
 
    ```bash
-   kdeps add http_request fetch     # a ready-made step (a component)
+   kdeps add http_request fetch --with url=https://example.com   # a ready-made step (a component)
    kdeps add python total           # a script
-   kdeps add chat summarize         # a model step
+   kdeps add chat summarize         # a model step; --before STEP when another step than the last reads it
    ```
+
+   To rename or remove a step: `kdeps rename OLD NEW`, `kdeps remove NAME`. `kdeps run --plan` lists the steps in order.
 
    A step is one file with one action: `chat:`, `agent:` or `component:`.
 
@@ -163,6 +165,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - No credentials in `workflow.yaml`. Use `.env` next to it, `~/.kdeps/config.yaml`, or `secret('NAME')`.
 - The `targetActionId` step answers every route. When steps have `methods:` or `routes:`, list each served method and route in the `validations` of the target step, and take the branch that ran: `output('added') ?? output('listed')`.
 - A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`.
+- To sort, translate, collect details, read an invoice, answer from documents or tables, write to a length, or find themes, use the ready-made key of `harness.output`, not a schema and a long prompt: `references/answer-forms.md`.
 - A plain `get('field')` also reads a header. For a field that `rules:` or `check:` checked, write `get('field', 'param')`.
 
 The full lists: `references/rules.md` and `references/mistakes.md`.
@@ -175,6 +178,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 |---|---|
 | Anything more about one workflow: `kdeps run` forms, which local model fits which job, the inputs of each component, chat history, streaming, a web page | `references/agent.md` |
 | A model step, the agent loop (`loop:`), structured output, RAG, error handling (`onError`), each resource key | `references/resources.md` |
+| Sort messages, translate, collect a booking, read an invoice, answer with the source, ask questions about a table, write to rules, find themes | `references/answer-forms.md` |
 | The tools that a model can call, and how to limit them | `references/tools.md` |
 | An expression: functions, dates, lists, tables, `'session'` and `'saved'` values | `references/expressions.md` |
 | How a run starts: file input, a schedule, a watch, a folder, a chat bot, a webhook, MCP and A2A serving | `references/workflow-input.md` |
@@ -235,6 +239,7 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | File | Contents |
 |---|---|
 | `references/resources.md` | Full schema per resource action, browser and computer use, websites, files on a server, `table_query`, `later_add`, Excel, Word, PDF and calendar components |
+| `references/answer-forms.md` | `harness.output`: `choices`, `translate`, `collect`, `extract`, `cite`, `write`, `query`, `themes`, and their mocks |
 | `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, lists and statistics, deadlines and working days, joins and pivots, `fill()`, text forms, patterns, compare, ids and tokens, web addresses, money and units, contact details, places, QR codes, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`, `schedule.at`, `later:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |
 | `references/connectors.md` | Connectors, secrets vault, MCP client, A2A client, OAuth2 |

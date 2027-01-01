@@ -1,0 +1,13 @@
+actionId: sort
+name: Sort a message
+validations: {routes: [/sort], required: [message]}
+chat:
+  model: {name: llama3.2}
+  context:
+    prompt: "{{ get('message', 'param') }}"     # only the message, no instruction
+  harness:
+    output:
+      choices:
+        billing: "money: a payment, an invoice, a refund"
+        bug: something in the app does not work
+        other: none of the labels above

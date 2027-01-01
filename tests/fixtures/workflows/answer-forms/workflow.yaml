@@ -1,0 +1,115 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.48.0"     # harness.output.choices, translate, collect, extract, cite, write, query and themes need this release
+
+metadata:
+  name: skill-test-answer-forms
+  version: "1.0.0"
+  description: Skill fixture - the eight forms of harness.output whose answer kdeps checks, and their functions
+  targetActionId: respond
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17651
+    routes:
+      - {path: /sort, methods: [POST]}
+      - {path: /translate, methods: [POST]}
+      - {path: /book, methods: [POST]}
+      - {path: /invoice, methods: [POST]}
+      - {path: /ask, methods: [POST]}
+      - {path: /write, methods: [POST]}
+      - {path: /sales, methods: [POST]}
+      - {path: /themes, methods: [POST]}
+      - {path: /functions, methods: [POST]}
+
+session: {type: memory, ttl: 1h}
+
+evals:                # each mock is what the model would say; kdeps checks it as it checks a model
+  - name: a message gets one of the labels
+    request: {method: POST, path: /sort, body: {message: The app crashes}}
+    mock: &none        # every chat step has a mock in each case, so kdeps test starts no model
+      sort: bug
+      translate: Hallo
+      collect: {people: 4}
+      extract: {number: A-17}
+      cite: ""
+      write: A jacket.
+      query: NONE
+      themes: {Delivery: late}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: $.data.label, equals: bug}]}
+  - name: a translation
+    request: {method: POST, path: /translate, body: {text: "Hello {name}"}}
+    mock: {<<: *none, translate: "Hallo {name}"}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: $.data.text, equals: "Hallo {name}"}, {path: $.data.language, equals: nl}]}
+  - name: a table for 20 is too large
+    request: {method: POST, path: /book, body: {message: a table for 20}}
+    mock: {<<: *none, collect: {people: 20}}
+    assert:
+      status: 200
+      body: {contains: It must be 12 or less}
+  - name: the booking asks for what is missing, and is complete one message later
+    request: {method: POST, path: /book, body: {message: a table for 4}}
+    mock: {<<: *none, collect: {people: 4}}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: $.data.complete, equals: false}, {path: $.data.missing, equals: [name]}]}
+    then:
+      - request: {method: POST, path: /book, body: {message: My name is Ann}}
+        mock: {<<: *none, collect: {name: Ann}}
+        assert:
+          status: 200
+          body: {jsonPath: [{path: $.data.complete, equals: true}, {path: $.data.values.people, equals: 4}]}
+  - name: a total that does not add up needs a person
+    request: {method: POST, path: /invoice}
+    mock: {<<: *none, extract: {number: A-17, subtotal: 100, vat: 21, total: 131}}
+    assert:
+      status: 200
+      body: {contains: "subtotal + vat is 121, not 131."}
+  - name: an answer has the sentence that it comes from
+    request: {method: POST, path: /ask, body: {question: "What may a hotel cost in Paris?"}}
+    mock: {<<: *none, cite: "In Paris the limit is 210 euros a night."}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: $.data.found, equals: true}, {path: "$.data.sources[0].source", contains: travel.md}]}
+  - name: a question that the documents do not answer gets our own text
+    request: {method: POST, path: /ask, body: {question: "Can I bring my dog to the hotel?"}}
+    mock: {<<: *none, cite: ""}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: $.data.found, equals: false}, {path: $.data.answer, equals: I cannot find this in our documents.}]}
+  - name: a text with a banned word is not ok
+    request: {method: POST, path: /write}
+    mock: {<<: *none, write: The best jacket for 89 euros.}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: $.data.ok, equals: false}, {path: "$.data.check[0].rule", equals: avoid}]}
+  - name: a question about a table gets the number of the query
+    request: {method: POST, path: /sales, body: {question: "How much is paid?"}}
+    mock: {<<: *none, query: "SELECT SUM(amount) AS total FROM orders WHERE status = 'paid'"}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: "$.data.rows[0].total", equals: 30.5}]}
+  - name: the themes have the right counts
+    request: {method: POST, path: /themes}
+    mock: {<<: *none, themes: {Delivery: [late, parcel], Prices: expensive}}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: "$.data.themes[0].name", equals: Delivery}, {path: "$.data.themes[0].count", equals: 2}, {path: $.data.empty, equals: 1}]}
+  - name: the functions that check and read without a model
+    request: {method: POST, path: /functions}
+    mock: *none
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.share, equals: 0.5}
+          - {path: "$.data.broken[0].reason", contains: "{name}"}
+          - {path: $.data.ok, equals: false}
+          - {path: "$.data.files[0]", contains: travel.md}
+          - {path: $.data.minutes, equals: "[0:01] Ann Lee: Good morning."}
+          - {path: $.data.srt, contains: "00:00:01,000 -->"}

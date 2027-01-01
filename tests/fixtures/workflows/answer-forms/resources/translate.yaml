@@ -1,0 +1,10 @@
+actionId: translate
+name: Translate a text
+validations: {routes: [/translate], required: [text]}
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: "{{ get('text', 'param') }}"
+  harness:
+    output:
+      translate: nl

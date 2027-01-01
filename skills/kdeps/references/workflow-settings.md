@@ -135,6 +135,8 @@ deploy:
           Authorization: "Bearer {{ env('UPSTREAM_TOKEN') }}"
 ```
 
+- A page cannot use the microphone, the camera or the location, until you name it:
+  `webServer: {permissions: [microphone]}` (`camera`, `microphone`, `geolocation`).
 - A static route does not serve hidden files (`.env`) and does not list folders.
 - An app route takes `path` off: `/app/users` reaches the app as `/users`. The app
   gets its public address in `X-Forwarded-Prefix`, `-Host`, `-Proto` and `-For`: use
