@@ -46,6 +46,11 @@ On 3.48.0, use `themes`, `extract` or a `schema` in place of them.
 
 | Subject | 3.48.0 | After 3.48.0 |
 |---|---|---|
+| `/mcp` and `/a2a` of an agent with a web page on the same port | No token asked | The API token |
+| `KDEPS_BIND_HOST=127.0.0.1` and a `webhook:` with no host in `addr` | The port of the webhook stays open to other computers | Closed too; `addr: "0.0.0.0:16396"` opens it |
+| `http_request` and a redirect to another host | Sends your own headers, such as `X-Api-Key`, to the new host | Does not send them |
+| A `secret()` value in a `url:` | Is in the log and in the error of the step | `[redacted]` |
+| Try again after a change | Send the request again | `kdeps replay` runs the last request of `kdeps run --dev` from the step that failed or changed; `--only STEP` one step, `--save NAME` writes an eval |
 | `path: ~/Sorted/a.pdf` in a step or a tool | A folder with the name `~` | The home folder |
 | `harness.output.schema` with no `type: object` and `properties:` | No warning | `kdeps validate` warns |
 | `kdeps explain COMPONENT` | Knows only the components that were used before on this computer: use `kdeps info components/NAME` | Knows all |
@@ -59,7 +64,7 @@ On 3.48.0, use `themes`, `extract` or a `schema` in place of them.
 | `OUTPUT INSERTED.id` on SQL Server | `rowsAffected` only | The rows in `data`, as with `RETURNING` |
 | `ftps://` with port 990 | Fails on many servers | Works |
 | `.env` that Windows PowerShell 5.1 wrote | Not read, or the first variable is lost | Read |
-| `before:` of a step that an eval mocks or fails | Does not run | Its expressions run |
+| `before:` of a step that an eval mocks or fails, `after:` of one that it mocks | Does not run | Its expressions run |
 | Two "yes" messages at once with `collect` | Both can be complete | One is complete |
 | A bare "no" after `confirm` of `collect` | Can ask the same question again | Asks the text of `change` |
 | A model that says nothing in a chat with `loop:` | The output is a notice | The step fails, `onError` applies |
