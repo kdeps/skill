@@ -68,7 +68,8 @@ deploy:
     routes:
       - path: /api/v1/chat
         methods: [POST]     # GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD
-        # public: true      # opt out of bearer auth (browser frontends cannot hold a token)
+        # public: true      # opt out of bearer auth (browser frontends cannot hold a token);
+        #                   # then name the page in cors.allowOrigins (workflow-settings.md)
   # Optional runtime environment (affects local run and Docker builds):
   # agentSettings:
   #   pythonVersion: "3.12"
@@ -448,17 +449,17 @@ deploy:
 ```
 
 ```yaml
-# Component-only sub-workflow (no HTTP server)
+# Helper agent of an agency (no HTTP server)
 deploy:
   input:
     sources: [api]
   runtime:
     pythonVersion: "3.12"
-# Invoked via component: from a parent workflow; inputs via with:
+# Another agent calls it with agent: {name: ..., params: {...}}
 ```
 
 See `tests/fixtures/workflows/file-input/`,
-`tests/fixtures/workflows/component-input/` (api-only sub-workflow),
+`tests/fixtures/workflows/component-input/` (helper agent, no server),
 `tests/fixtures/workflows/component-caller/` (parent + local component),
 `tests/fixtures/workflows/llm-repl/` (`kdeps run --interactive` / stdin REPL),
 `tests/fixtures/workflows/session/` (session storage),

@@ -347,7 +347,7 @@ resource-level `flow.loop` (`while:`), which repeats a whole resource.
 ```yaml
 chat:
   model:
-    name: llama3.2:1b
+    name: ministral3            # llama3.2 calls no tools
   context:
     prompt: "{{ get('q') }}"
   loop:

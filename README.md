@@ -106,7 +106,7 @@ CI runs all three on every push to `main`.
 | `components/echo` | Local component + HTTP caller |
 | `workflows/inline-resources` | Resources inline in `workflow.yaml` |
 | `workflows/file-input` | `input.sources: [file]` |
-| `workflows/component-input` | Api-only sub-workflow (no server) |
+| `workflows/component-input` | Helper agent of an agency (no server) |
 | `workflows/component-caller` | Parent workflow + `component:` call |
 | `workflows/llm-repl` | `repl:` stdin input (`kdeps run --interactive`) |
 | `workflows/webserver` | Static `webServer` |
