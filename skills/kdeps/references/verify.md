@@ -85,7 +85,8 @@ three starts the model first (PyBot is a download). `steps.ID.prompt` compares t
 `input:` case is an answer, not an error: check it with `body`. The `rateLimit` of the
 project counts the cases: a `burst` under the number of cases gives `429`.
 
-`fail:` makes a step fail (actionId -> error text), to test its `onError`. `then:`
+`fail:` makes a step fail (actionId -> error text), to test its `onError`. A step with `items`
+fails as a whole, and a mock is the same for each item, so a case cannot mix a good and a bad item. `then:`
 sends more requests as the same client, with its cookies:
 
 ```yaml

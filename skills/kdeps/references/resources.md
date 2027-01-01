@@ -1042,7 +1042,10 @@ apiResponse:
 ```
 
 Write `?.` before a field of a step that may not run: `output('list').data` fails on every other
-route with `cannot fetch data from <nil>`. To add a route: name it in `deploy.apiServer.routes`,
+route with `cannot fetch data from <nil>`. A route that gives a file has a step with
+`apiResponse: {file: out/list.xlsx}`, and the target takes it as the others:
+`output('download') ?? output('uploaded')?.data`. Do not put `file:` with an expression on the
+target step: when it is empty, each other route answers 404. To add a route: name it in `deploy.apiServer.routes`,
 give its steps `routes:`, and add its last step to `requires:` and to the line with `??`.
 
 ## Common cross-cutting fields
@@ -1101,7 +1104,8 @@ validations:
   headers: [Authorization]  # get() reads only these headers; never skips the step
   rules:                    # checked before the step runs; 400 when one fails
     - field: age            # a query, body, form or path parameter
-      type: integer         # string, integer, number, boolean, array, object, email, url, phone, iban, ...
+      type: integer         # string, integer, number, boolean, array, object, email, url, uuid, phone, iban,
+                            # date (also takes a time: add the check len(get('day')) == 10)
       min: 18               # also max, minLength, maxLength, pattern, enum, minItems, maxItems
       description: "In years"   # a model that calls the route as an MCP tool reads it
   params: [q, limit]        # get() reads only these params; never skips the step
@@ -1109,7 +1113,7 @@ validations:
     - get('mode') == 'fast'
   check:                    # reject the request when any is false or reads a missing value
     - get('q') != ''
-  error:
+  error:                    # for check: only; a failed rule answers 400 "Input validation failed"
     code: 400               # becomes the HTTP status; message becomes the body:
     message: "q is required"  # {"error":{"code":"PREFLIGHT_FAILED","message":"q is required"}}
                             # default status without error: is 400.
