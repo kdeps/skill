@@ -18,6 +18,7 @@ Built-in tools of the agent loop (always available unless an env var is listed):
 | Tool | Requires env var | What it does |
 |---|---|---|
 | `web_search` (DuckDuckGo) | - | Web search via DuckDuckGo; `limit`, and `format: json` for a list |
+| `ask_question` | - | Ask the person a question. In a served workflow the question is the answer of the request, and the next request goes on with the same `loop.session`. When nobody can reply, say so in the system prompt: `Never call the tool ask_question.` |
 | `wikipedia` | - | Wikipedia article lookup |
 | `web_scraper` | - | Fetch and clean readable text from a URL |
 | `http_request` | - | Call any HTTP API (GET/POST/PUT/DELETE/PATCH) |

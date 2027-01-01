@@ -1,0 +1,57 @@
+# What a kdeps after 3.48.0 adds or changes
+
+Read this when `kdeps --version` prints a nightly or a source build, or a release newer than
+3.48.0, and the task needs something that 3.48.0 does not have. Do not use these in a project for
+3.48.0: `kdeps validate` refuses the keys, and the changed behavior is silent.
+
+## New keys of `harness.output`
+
+They follow the rules at the top of `references/answer-forms.md`.
+
+| The task | Key | Output |
+|---|---|---|
+| Give a list of texts points and put them in order | `score` | `{items: [{rank, score, levels, quotes, out, check}], total, check}` |
+| Find the same thing in two lists that use other words | `match` | `{items: [{match, alike, closest, check}], left, matched, total, check}` |
+| Correct spelling and grammar, and nothing else | `correct` | `{text, changes, check}` |
+| Get the tasks and decisions out of a meeting or an email thread | `tasks` | `{tasks: [{what, who, due, when, said}], decisions, people, check}` |
+
+```yaml
+harness:
+  output:                       # one of these
+    score:
+      from: "{{ fromCSV(file('offers.csv')) }}"
+      field: offer              # the field that the model reads
+      criteria:
+        installed: The supplier installs the machine for free
+        price: {number: price, best: low, weight: 2}    # kdeps compares it, not the model
+    match:
+      from: "{{ fromCSV(file('payments.csv')) }}"
+      field: text
+      to: "{{ fromCSV(file('invoices.csv')) }}"
+      toField: customer
+      same: {amount: total}     # these fields must be equal
+      once: true                # an entry goes to one text at most
+    correct: {language: en-GB, keep: [Acme]}            # or true
+    tasks: {date: 2027-01-04, people: [Dana Cruz]}      # or true
+```
+
+On 3.48.0, use `themes`, `extract` or a `schema` in place of them.
+
+## What works differently
+
+| Subject | 3.48.0 | After 3.48.0 |
+|---|---|---|
+| `path: ~/Sorted/a.pdf` in a step or a tool | A folder with the name `~` | The home folder |
+| `harness.output.schema` with no `type: object` and `properties:` | No warning | `kdeps validate` warns |
+| PyBot with no Python on the computer | Does not start | kdeps downloads a Python for it |
+| `vector_store` | Only Qdrant (with a collection that exists), Weaviate and Redis; always the default model of the backend; no `embedBackend: ollama` | Most databases, makes the collection, and uses `embedModel`, also with Ollama |
+| `filePaths('docs')` with `kdeps run ../my-agent` | Looks in the folder where kdeps runs | Also finds the files of the project |
+| `OUTPUT INSERTED.id` on SQL Server | `rowsAffected` only | The rows in `data`, as with `RETURNING` |
+| `ftps://` with port 990 | Fails on many servers | Works |
+| `.env` that Windows PowerShell 5.1 wrote | Not read, or the first variable is lost | Read |
+| Publish | `kdeps publish OWNER/REPO@v1.0.0` | `kdeps publish` in the project folder is enough |
+| An approval token of the agent loop | 5 minutes from the request | 15 minutes from the approval |
+| Free the files of a local model | Wait 10 seconds after the last agent stops | `kdeps model --stop` |
+| Mistakes in an editor | `kdeps validate` | `kdeps lsp` |
+
+The full list: https://kdeps.com/reference/upgrade-notes
