@@ -6,6 +6,7 @@ Opt-in component tools inside a `chat:` resource:
 
 ```yaml
 chat:
+  model: {name: ministral3}     # llama3.2 and PyBot call no tools
   context:
     prompt: "Research {{ get('q') }}"
   tools:
@@ -20,7 +21,7 @@ Built-in tools of the agent loop (always available unless an env var is listed):
 | `wikipedia` | - | Wikipedia article lookup |
 | `web_scraper` | - | Fetch and clean readable text from a URL |
 | `http_request` | - | Call any HTTP API (GET/POST/PUT/DELETE/PATCH) |
-| `calculator` | - | Evaluate a math expression (Starlark) |
+| `calculator` | - | Evaluate a math expression; runs no other code. Use it in place of `eval()` in a script |
 | `bash_exec` | - | Run a shell command; `background: true` makes it a job (a server, a long build), `timeout` stops it after that many seconds |
 | `bash_job_list` / `bash_job_wait` / `bash_job_stop` | - | List the jobs, wait for one (its output so far after `timeout`, default 300), stop one |
 | `read_file` / `write_file` / `edit_file` / `list_files` | - | Local filesystem: read, write (it makes missing folders), targeted string edit, list |

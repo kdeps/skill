@@ -45,7 +45,7 @@ same field name. `request.files()` lists the paths: the fields `file`, `file[]`,
 `nil` with no upload: check `request.file('file') != nil` and read a CSV upload
 with `fromCSV(request.file('file'))`.
 
-Callable sub-workflow (no HTTP server — driven by parent `component:` calls):
+Helper workflow (no HTTP server; another agent of the same agency calls it with `agent:`):
 
 ```yaml
 deploy:
@@ -53,12 +53,12 @@ deploy:
     pythonVersion: "3.12"
   input:
     sources: [api]
-# no apiServer block — workflow only runs when invoked via component: from a parent
+# no apiServer block: the workflow runs when another agent calls it
 ```
 
-The workflow's `metadata.name` becomes the component name when installed or
-referenced. Inputs arrive through the caller's `with:` map and are read with
-`input('key')` inside the sub-workflow's resources.
+The caller writes `agent: {name: <metadata.name>, params: {...}}`, and the helper reads each
+value with `input('key')`. `component:` cannot call a workflow: it needs a folder with a
+`component.yaml`. See `references/agency.md` and `references/component.md`.
 
 ### File
 

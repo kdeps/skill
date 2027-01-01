@@ -75,7 +75,8 @@ agent:
 The caller reads the target's `apiResponse.response` via `output('delegate')`
 or `get('delegate')`. When the target answers `success: false`, the step fails
 with its message and `statusCode`; use `flow.onError` to go on. `name:` can be an
-expression, so a chat can select the agent: `name: "{{ get('classify') }}"`.
+expression, so a chat can select the agent. Give the chat `harness.output.choices` with the
+names of the agents, and read the label: `name: "{{ get('classify').choice }}"`.
 
 `kdeps validate my-agency/` checks each agent and the calls between them: a name
 that no agent has, or two agents with one name, is an error. `kdeps run` prepares

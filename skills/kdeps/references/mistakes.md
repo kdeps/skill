@@ -31,6 +31,11 @@ Read this when `kdeps validate` passes but the project does something else than 
 - Pasting `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`
   (a quote breaks it and a caller can inject code; pass it in `env:` and read
   the environment variable).
+- Calculating the argument of a tool with Python `eval()`, also with empty `__builtins__`: the
+  text of a model then runs as code. Use the `calculator` component.
+- A `public: true` route with no `cors.allowOrigins`, or with `"*"`, when the agent runs on
+  the computer of a person: each website they open can use it.
+- An alert or a webhook with `onError` and no `failOnError: true`: a 404 or 500 counts as sent.
 - Forgetting `targetActionId`, or pointing it at a step that is not the
   `apiResponse` resource in a workflow with an API.
 - Giving a component a `deploy:` or `settings:` block (not allowed).

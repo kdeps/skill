@@ -19,7 +19,7 @@ deploy:
                               # frontends cannot hold a token); wrong tokens still 401
         background: true      # optional: answer 202 at once and work after that
     cors:
-      allowOrigins: ["*"]     # e.g. [https://myapp.com]; other keys:
+      allowOrigins: [http://localhost:16395]   # the pages that can call the API; other keys:
                               # allowMethods, allowHeaders, exposeHeaders,
                               # allowCredentials (needs origins by name),
                               # maxAge (a duration such as 1h)
@@ -33,6 +33,12 @@ deploy:
                               # the client is the last entry not listed here
       - "10.0.0.0/8"
 ```
+
+With `public: true`, always name the page in `cors.allowOrigins`. Without a `cors:` block,
+each website that the user opens can send requests to the agent and read the answers, also
+on `127.0.0.1`. kdeps 3.48.0 and before still runs a `text/plain` `POST` of another website,
+so give a step that changes data this check:
+`default(get('Content-Type', 'header'), '') startsWith 'application/json'`.
 
 A route can have path parameters: `path: /api/users/:id` with `get('id')`, not
 `{id}`. Write the same path in `validations.routes`; `rules` and `required` see `id`

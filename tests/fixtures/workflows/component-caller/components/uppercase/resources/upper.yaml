@@ -1,9 +1,10 @@
 actionId: upper
 name: Uppercase
-exec:
-  command: |
-    python3 - <<'PYEOF'
-    import json
-    text = """{{ get('uppercase.text') }}"""
-    print(json.dumps({"result": text.upper()}))
-    PYEOF
+component:
+  name: python
+  with:
+    script: |
+      import json, os
+      print(json.dumps({"result": os.environ["TEXT"].upper()}))
+    env:
+      TEXT: "{{ get('uppercase.text') }}"
