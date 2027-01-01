@@ -377,9 +377,8 @@ if $RUN_TESTS; then
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
 
-  # filePaths() of 3.48.0 looks in the folder where kdeps runs.
   run_smoke "answer-forms (kdeps test evals)" \
-    "(cd \"$FIXTURES/workflows/answer-forms\" && kdeps test)"
+    "kdeps test \"$FIXTURES/workflows/answer-forms\""
 
   # The steps write Excel, Word, PDF and calendar files to out/ of the folder where kdeps
   # runs, and make that folder. Then kdeps reads its own files.

@@ -1,6 +1,6 @@
 # Answers that kdeps checks (`harness.output`)
 
-Read this when a chat step must sort, translate, collect details, read a document, answer from documents or tables, write a text to rules, or find themes in comments. Needs kdeps 3.48.0.
+Read this when a chat step must sort, translate, collect details, read a document, answer from documents or tables, write a text to rules, find themes in comments, score a list, match two lists, correct a text, summarize a document, or get the tasks out of a meeting. `score`, `match`, `correct`, `summary` and `tasks` need kdeps 3.49.0.
 
 A model cannot count, forgets details and makes up values. With one of these keys under
 `chat.harness.output`, the model does a small job, and kdeps checks it, asks again, counts
@@ -16,6 +16,11 @@ and adds up. Use them in place of a JSON schema with a long prompt.
 | Write a text with a length and words of your choice | `write` | `{text, ok, check, characters, words, tries}` |
 | Answer a question about CSV, Excel or a database | `query` | `{answer, found, query, columns, rows, count, more, tries, check}` |
 | Find what a list of comments is about, with counts | `themes` | `{themes, items, total, other, empty, check}` |
+| Give a list of texts points and put them in order | `score` | `{items: [{rank, score, levels, quotes, out, check}], total, check}` |
+| Find the same thing in two lists that use other words | `match` | `{items: [{match, alike, closest, check}], left, matched, total, check}` |
+| Correct spelling and grammar, and nothing else | `correct` | `{text, changes, check}` |
+| The main points of a report or a contract, each with its sentences | `summary` | `{points: [{text, said, place, source}], text, check}` |
+| Get the tasks and decisions out of a meeting or an email thread | `tasks` | `{tasks: [{what, who, due, when, said}], decisions, people, check}` |
 
 Rules for all of them:
 
@@ -109,8 +114,7 @@ chat:
 - Answer with `output('collect').question`. It is empty when `complete` is true, and after the
   message `cancel` or `stop`. `status` is `asking`, `complete` or `cancelled`: give an answer of
   your own for the last two.
-- `complete` is true one time. In 3.48.0, two "yes" messages at the same moment can both be
-  complete: put a `UNIQUE` key on the table, and save with `ON CONFLICT DO NOTHING`. Save then: a step with
+- `complete` is true one time. Save then: a step with
   `validations: {skip: ["!output('collect').complete"]}`. After that the values are forgotten.
 - kdeps keeps the values in the HTTP session: the client sends its cookie or `X-Session-Id`, and
   `session:` in `workflow.yaml` sets where. In a bot, name the conversation:
@@ -121,8 +125,8 @@ chat:
   `confirm` and `change`.
 - `check` of a field runs only when the message gives that field. When a rule is about two fields,
   such as a time that must not be past, write it on both: the other one is in `values`.
-- After `confirm`, a bare "no" can give the same question again in 3.48.0. Write in the text of
-  `confirm` that the person can say what to change, such as "no, with 5".
+- After `confirm`, "no, with 5" changes the value and asks again. A bare "no" gives the text of
+  `change`.
 - `other: true`: the message is about something else. A second chat step can answer it.
 - `have` is a record with what you know already. With `flow.items`, each message stands alone.
 
@@ -158,8 +162,6 @@ chat:
 - `dates: mdy` or `dmy` for documents that write `03/04/2027`.
 - All files of a folder: `flow.items: ["{{ filePaths('invoices/*.pdf') }}"]` with
   `files: ["{{ item }}"]`.
-  In 3.48.0, `filePaths()` looks in the folder where kdeps runs, not in the project: start
-  `kdeps run` and `kdeps test` in the project folder.
 
 ## An answer with its source (`cite`)
 
@@ -260,6 +262,31 @@ chat:
 - One short question for each comment: 1000 comments take 10 to 50 minutes with a local model.
   Try `sample: 100` first, and use a `background: true` route.
 
+## Score, match, correct, summarize, tasks
+
+```yaml
+harness:
+  output:                       # one of these
+    score:
+      from: "{{ fromCSV(file('offers.csv')) }}"
+      field: offer              # the field that the model reads
+      criteria:
+        installed: The supplier installs the machine for free
+        price: {number: price, best: low, weight: 2}    # kdeps compares it, not the model
+    match:
+      from: "{{ fromCSV(file('payments.csv')) }}"
+      field: text
+      to: "{{ fromCSV(file('invoices.csv')) }}"
+      toField: customer
+      same: {amount: total}     # these fields must be equal
+      once: true                # an entry goes to one text at most
+    summary: 5 points           # the prompt is the text; or {from: "{{ get('load') }}", points: 8}
+    correct: {language: en-GB, keep: [Acme]}            # or true
+    tasks: {date: 2027-01-04, people: [Dana Cruz]}      # or true
+```
+
+Each `due` of a task and each number of a point is checked against the text.
+
 ## Test them with no model
 
 The mock of the step is what the model would say, not the output of the step. kdeps applies the
@@ -274,3 +301,8 @@ in the text. To try that, run the step with a real model.
 | `cite` | the answer; `""` is a question with no answer |
 | `query` | the query: `"SELECT COUNT(*) AS n FROM orders"`; `NONE` has no answer |
 | `themes` | the words that put a comment in a theme: `{Delivery: [late, parcel]}` |
+| `score` | a level for each text, or the words that give it: `rate: {need: {yes: [clinic, salon]}}` |
+| `match` | a part of a text and a part of its entry: `find: {IBM: International Business Machines}` |
+| `correct` | the corrected text |
+| `summary` | the points: `short: {points: [The rent goes up by 4 percent.]}` |
+| `tasks` | the lists: `minutes: {tasks: [{what: Book rooms, who: Bo Smith, when: before Friday}]}` |

@@ -19,8 +19,8 @@ grep -rnE "public: true|serverType: app|webhook:|mcp:|a2a:|loop:|tools:" workflo
 | Line | Who can use it | Do this |
 |---|---|---|
 | `public: true`, `serverType: app` | Strangers, with no token | Remove it, or put a password on the whole site in Caddy |
-| `webhook:` | Everyone who knows the address | Add `verify:`. On 3.48.0 and older, also `addr: "127.0.0.1:16396"` |
-| `mcp:`, `a2a:` | On 3.48.0 and older, strangers, when the agent also has a web page | Remove it, or update kdeps |
+| `webhook:` | Everyone who knows the address | Add `verify:` |
+| `mcp:`, `a2a:` | Programs with a token. On 3.48.0 and older, strangers too, when the agent has a web page | Update kdeps |
 | `loop:`, `tools:` | The model acts for each person who writes to it | Name only the tools that it needs, not `loop: true`. Add `KDEPS_PERMISSION_MODE=read-only` to the env file below if no step writes |
 
 Set two limits below the `deploy:` that is there:
@@ -50,8 +50,8 @@ EOF
 )
 ```
 
-`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet: only Caddy reaches it. The
-port of a `webhook:` stays open on 3.48.0 and older: set its `addr:`.
+`KDEPS_BIND_HOST=127.0.0.1` closes the port of kdeps to the internet: only Caddy reaches it. It
+also closes the port of a `webhook:`. On 3.48.0 and older, set the `addr:` of the webhook.
 
 ```ini
 # /etc/systemd/system/my-agent.service

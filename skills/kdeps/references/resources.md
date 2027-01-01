@@ -196,8 +196,8 @@ chat:
 - A later step reads `output('quiz').questions[0].question`: the output is the parsed JSON, with
   no `.message.content`.
 - Keep `type: object` and `properties:` at the top. With the fields straight below `schema:`,
-  nothing is checked, and a small model gives the schema back as its answer. kdeps 3.48.0 does not
-  warn about it.
+  nothing is checked, and a small model gives the schema back as its answer. `kdeps validate`
+  warns about it.
 - Ask for the right option as text, not as its number: small models count badly.
 
 ### Long documents and long chats
@@ -1175,8 +1175,8 @@ Timeout defaults can be set globally via env vars: `KDEPS_CHAT_TIMEOUT`,
 
 Run one vector store operation through the kdeps API.
 
-In 3.48.0 this works with Qdrant (make the collection yourself), Weaviate and Redis. It ignores
-`embedModel` (each backend uses its default model) and cannot use `embedBackend: ollama`. For the
+It works with most vector databases, makes the collection that is not there, and uses
+`embedModel`, also with `embedBackend: ollama`. For the
 documents of one project use `load_document` with `rag`, or `embedding`, which need no server.
 
 ```yaml

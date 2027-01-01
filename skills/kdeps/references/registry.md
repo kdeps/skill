@@ -151,7 +151,7 @@ kdeps verify .
 git tag v1.0.0 && git push -u origin HEAD v1.0.0
 
 # 3. Print the formula (downloads the release, computes SHA256)
-kdeps publish <owner>/<repo>@v1.0.0
+kdeps publish      # in the project folder; names each step that is missing
 
 # 4. Open a PR to https://github.com/kdeps/registry
 #    Save output as formulas/<name>.yaml

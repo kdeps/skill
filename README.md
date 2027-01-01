@@ -8,7 +8,7 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 
 ## Quick start
 
-**1. Install kdeps.** The skill targets kdeps **v3.48.0**: every key, command and example in it is checked against that release.
+**1. Install kdeps.** The skill targets kdeps **v3.49.0**: every key, command and example in it is checked against that release.
 
 ```bash
 brew install kdeps/tap/kdeps                                                    # macOS or Linux with Homebrew
@@ -87,7 +87,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
     online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
-    newer-releases.md       # what a kdeps after the pinned release adds or changes
+    older-releases.md       # what kdeps 3.48.0 does not have, or does differently
   scripts/
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata
 tests/                      # CI only — not installed with the skill
