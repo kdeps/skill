@@ -14,6 +14,10 @@ In place of them, use `themes`, `extract` or a `schema`.
 | `http_request` and a redirect to another host | Sends your own headers, such as `X-Api-Key`, to the new host | Does not send them |
 | A `secret()` value in a `url:` | Is in the log and in the error of the step | `[redacted]` |
 | Try again after a change | Send the request again | `kdeps replay` runs the last request of `kdeps run --dev` from the step that failed or changed; `--only STEP` one step, `--save NAME` writes an eval |
+| `kdeps add curl`, `kdeps add openapi` | `kdeps add http_request`, `kdeps add connector` | A step or tools from the docs of an API |
+| `kdeps compare`, `kdeps test --model` | `kdeps model NAME`, then `kdeps test` | Two models or versions next to each other |
+| `kdeps map` | `kdeps run --plan` | Which step reads which, a diagram |
+| `closest()`; `query`, `pick` and `text` in a `tool.yaml` | Not there | There |
 | `path: ~/Sorted/a.pdf` in a step or a tool | A folder with the name `~` | The home folder |
 | `harness.output.schema` with no `type: object` and `properties:` | No warning | `kdeps validate` warns |
 | `kdeps explain COMPONENT` | Knows only the components that were used before on this computer: use `kdeps info components/NAME` | Knows all |

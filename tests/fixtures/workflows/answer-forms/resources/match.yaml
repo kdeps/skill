@@ -1,0 +1,16 @@
+actionId: match
+name: Match payments with invoices
+validations: {routes: [/payments]}
+chat:
+  model: {name: ministral3, timeout: 5m}
+  context:
+    prompt: bank payments, and the invoices that they can be for
+  harness:
+    output:
+      match:
+        from: "{{ fromCSV(file('data/payments.csv')) }}"
+        field: text
+        to: "{{ fromCSV(file('data/invoices.csv')) }}"
+        toField: customer
+        same: {amount: total}
+        once: true

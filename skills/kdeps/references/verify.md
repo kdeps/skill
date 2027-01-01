@@ -1,6 +1,6 @@
 # Verify, test and look after a project
 
-Read this before you say a project is done: `kdeps validate`, `kdeps verify`, every form of an eval (`mock:`, `event:`, `then:`, judges), and work in a team.
+Read this before you say a project is done: `kdeps validate`, `kdeps verify`, every form of an eval (`mock:`, `event:`, `then:`, judges), `kdeps replay` for a request that failed, `kdeps compare` for two models or prompts, `kdeps map` for the steps of a project, and work in a team.
 
 ## Verify before finishing
 
@@ -165,6 +165,57 @@ real tool step; a call that fails fails the step:
 The databases of `databases:` are new and empty in each run of `kdeps test`, with the
 setup files run on them; the cases share them in order. A `sql_connections` entry is
 the real database, also in a test.
+
+## Try a failed request again
+
+`kdeps run --dev` keeps the last 20 requests of the project (7 days, on this computer) and what
+each step returned. In a second terminal, or after the agent stopped:
+
+```bash
+kdeps replay --show              # what came in, what each step returned, which step failed
+kdeps replay                     # the last request again, from the step that failed or that you changed
+kdeps replay --only summarize    # one step with the same data, to work on its prompt; the result is on stdout
+kdeps replay --from total        # this step and the ones after it; --all: every step
+kdeps replay --list              # then: kdeps replay 3
+kdeps replay --from total --save "product without a price"   # also writes evals/product_without_a_price.yaml
+```
+
+- The steps before the start give what they gave before: no model call, no wait. The steps that
+  run do their real work, such as sending an email.
+- kdeps does not see a change of a variable, of `config.yaml` or in a database: use `--from`.
+- `--save` mocks the steps that did not run, and checks only the status: add to `assert:`. The file
+  has the data of the request, so read it before you commit it. For a chat with a key of
+  `harness.output`, write its `mock:` yourself (`references/answer-forms.md`).
+- `kdeps clean requests` deletes them; `KDEPS_KEEP_REQUESTS=false` keeps none.
+
+## Which model or prompt is better
+
+A case without `mock:` runs the real model. Write 10 to 20 of them, then:
+
+```bash
+kdeps compare ministral3                 # the model of now next to this one; your files do not change
+kdeps compare                            # your changed files next to the last commit; --commit main, --with FOLDER
+kdeps compare ministral3 --repeat 3      # one test of difference in a single run can be chance
+kdeps compare ministral3 --ask "Where is my order?"   # no evals: shows both answers
+kdeps test --model ministral3            # the evals with one model; fails when one fails; also --step, --repeat
+```
+
+It shows what passes, the time, the tokens, and the cost of a hosted model that has a price. Each
+run does the real work of each step: give a step that sends or buys a `mock:`. A case stops after
+30 seconds: `--timeout 2m` for a slow model.
+
+## See how the steps fit together
+
+```bash
+kdeps map                        # each step: what it does, its file, what it reads, who reads it
+kdeps map --output README.md     # a Mermaid diagram in the README; again: the same place. steps.svg: a picture
+kdeps map --output README.md --check   # for CI: fails when the diagram is old
+kdeps explain llm                # one step, and each line that names it
+```
+
+Run it first in a project that you do not know. `no step reads its result` on a model step or a
+request is work that nobody uses, and `Steps that never run` need a `requires:`. In an editor,
+`kdeps lsp` (`--vscode` adds it to VS Code) goes from `get('llm')` to the step.
 
 Run the skill's fixture suite (requires `kdeps` on PATH; `--run` also `uv`):
 

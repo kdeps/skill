@@ -1,0 +1,15 @@
+actionId: score
+name: Score the offers
+validations: {routes: [/offers]}
+chat:
+  model: {name: ministral3, timeout: 5m}
+  context:
+    prompt: offers of suppliers for a coffee machine
+  harness:
+    output:
+      score:
+        from: "{{ fromCSV(file('data/offers.csv')) }}"
+        field: offer
+        criteria:
+          installed: The supplier installs the machine for free
+          price: {number: price, best: low, weight: 2}     # kdeps compares the prices, not the model

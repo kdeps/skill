@@ -1,0 +1,10 @@
+actionId: summary
+name: The main points of a document
+validations: {routes: [/summary]}
+chat:
+  model: {name: ministral3, timeout: 5m}
+  context:
+    prompt: "{{ file('docs/travel.md') }}"
+  harness:
+    output:
+      summary: 3 points

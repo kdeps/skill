@@ -1,11 +1,11 @@
 apiVersion: kdeps.io/v1
 kind: Workflow
-kdeps: ">=3.48.0"     # harness.output.choices, translate, collect, extract, cite, write, query and themes need this release
+kdeps: ">=3.49.0"     # harness.output.score, match, correct, summary and tasks need this release; the other forms 3.48.0
 
 metadata:
   name: skill-test-answer-forms
   version: "1.0.0"
-  description: Skill fixture - the eight forms of harness.output whose answer kdeps checks, and their functions
+  description: Skill fixture - the thirteen forms of harness.output whose answer kdeps checks, and their functions
   targetActionId: respond
 
 deploy:
@@ -21,6 +21,11 @@ deploy:
       - {path: /write, methods: [POST]}
       - {path: /sales, methods: [POST]}
       - {path: /themes, methods: [POST]}
+      - {path: /offers, methods: [POST]}
+      - {path: /payments, methods: [POST]}
+      - {path: /correct, methods: [POST]}
+      - {path: /summary, methods: [POST]}
+      - {path: /minutes, methods: [POST]}
       - {path: /functions, methods: [POST]}
 
 session: {type: memory, ttl: 1h}
@@ -37,6 +42,11 @@ evals:                # each mock is what the model would say; kdeps checks it a
       write: A jacket.
       query: NONE
       themes: {Delivery: late}
+      score: {installed: {yes: free}}
+      match: {IBM: International Business Machines}
+      correct: We have it.
+      summary: {points: [The rent goes up by 4 percent.]}
+      tasks: {tasks: []}
     assert:
       status: 200
       body: {jsonPath: [{path: $.data.label, equals: bug}]}
@@ -100,6 +110,57 @@ evals:                # each mock is what the model would say; kdeps checks it a
     assert:
       status: 200
       body: {jsonPath: [{path: "$.data.themes[0].name", equals: Delivery}, {path: "$.data.themes[0].count", equals: 2}, {path: $.data.empty, equals: 1}]}
+  - name: the best offer is first
+    request: {method: POST, path: /offers}
+    mock: {<<: *none, score: {installed: {yes: free}}}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: "$.data.items[0].supplier", equals: Beta}      # installs for free, and has the low price
+          - {path: "$.data.items[0].score", equals: 100}
+          - {path: "$.data.items[1].levels.installed", equals: "no"}
+  - name: a payment finds its invoice, and one that nobody paid is left
+    request: {method: POST, path: /payments}
+    mock: {<<: *none, match: {IBM: International Business Machines}}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: "$.data.items[0].match.nr", equals: F-1}
+          - {path: "$.data.items[1].match", equals: null}          # no invoice has this amount
+          - {path: "$.data.left[0].nr", equals: F-2}
+          - {path: $.data.matched, equals: 1}
+  - name: a corrected text, with what a person must look at
+    request: {method: POST, path: /correct, body: {text: "We has it before noon."}}
+    mock:                  # kdeps does not compare a mock of correct with the text, so give changes and check too
+      <<: *none
+      correct:
+        text: We have it before noon.
+        changes: [{before: has, after: have, in: We has it before noon.}]
+        check: [{before: before, after: at, in: We has it before noon., reason: "it is another word, not a correction"}]
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: $.data.text, equals: We have it before noon.}
+          - {path: "$.data.changes[0].after", equals: have}
+          - {path: "$.data.check[0].before", equals: before}
+  - name: a point has the sentence that it comes from
+    request: {method: POST, path: /summary}
+    mock: {<<: *none, summary: {points: [In Paris the limit is 210 euros.]}}
+    assert:
+      status: 200
+      body: {jsonPath: [{path: "$.data.points[0].said", contains: "210"}]}
+  - name: a task has its person and its day
+    request: {method: POST, path: /minutes}
+    mock: {<<: *none, tasks: {tasks: [{what: Book three rooms, who: Bo Smith, when: before the end of the week}]}}
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - {path: "$.data.tasks[0].who", equals: Bo Smith}
+          - {path: "$.data.tasks[0].due", equals: "2027-01-08"}
   - name: the functions that check and read without a model
     request: {method: POST, path: /functions}
     mock: *none
@@ -110,6 +171,7 @@ evals:                # each mock is what the model would say; kdeps checks it a
           - {path: $.data.share, equals: 0.5}
           - {path: "$.data.broken[0].reason", contains: "{name}"}
           - {path: $.data.ok, equals: false}
+          - {path: $.data.closest, equals: Blue pen}
           - {path: "$.data.files[0]", contains: travel.md}
           - {path: $.data.minutes, equals: "[0:01] Ann Lee: Good morning."}
           - {path: $.data.srt, contains: "00:00:01,000 -->"}

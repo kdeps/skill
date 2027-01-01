@@ -1067,6 +1067,8 @@ flow:
     - "First"                 # get('current'), get('prev'), get('next'), get('index')
     - "Second"
 
+  resume: true                # with items: after a stop or an error, the next run goes on
+                              # from the items that are done; see "Long lists" below
   parallel: true              # items at the same time (4, or write a number); also: this
                               # step may run beside other steps that have the key
 
@@ -1149,6 +1151,20 @@ In a step with `items:`, `onError` applies to each item:
 - `retry`: only the failed item runs again.
 - no `onError`: the first failed item stops the step with
   `item execution failed (item 2 of 5): ...`.
+
+**Long lists.** With `flow.resume: true`, each result of an item goes to disk at once. After a
+crash, an error or Ctrl+C, the same command goes on from there, and later steps get the whole list.
+
+- `true` counts until a run completes. `resume: 30d` also counts after it: each run does only the
+  new, the changed and the failed items. Use it for a file that grows.
+- An item runs again when it changed, or its step, or what the step reads from other steps, the
+  request or `set()`. kdeps does not see a change in a web page, a database, or a file that a
+  script opens: then `kdeps clean items`.
+- An item that was in progress runs again, so an email of it can go out two times.
+- The results are in `~/.kdeps/items`: in a container, keep that folder in a volume. In
+  `kdeps test`, `resume` does nothing.
+- The log says `Items done ... 120 of 400 ... time_left` each minute, also without `resume`. A
+  `background: true` run has the same as `progress: {step, done, total, failed}`.
 
 A `check:` can read a key that an earlier step writes with `set()`: it then waits
 for that step. A check that reads only the request runs before any step.

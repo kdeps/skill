@@ -324,6 +324,8 @@ with `parseNumber(.amount)` first. For files with many rows, or for a model, use
 accuracy(rows, 'label', 'choice')     # the right label against the answer: right, total, share, labels, mistakes, wrong
 checkTranslation(file('en.json'), file('nl.json'))   # ok, texts, missing, broken, same, extra; one .po file alone
 checkText(text, {max: '20 words', use: ['7 March'], avoid: ['best']})   # ok, check, characters, words
+closest('Jansen bv', customers, 'name', {least: 0.3})   # the entry of a list that is written most alike, or null
+closest('blu pen', ['Red pen', 'Blue pen'], {most: 2})  # [{match, alike}, ...]; no model: see match in answer-forms.md
 transcript(file('meeting.vtt'))       # a list of {start, end, text, speaker} from .srt or .vtt, as responseFormat: segments
 transcriptText(segments)              # [0:01] Ann Lee: Good morning. ...; {times: false} leaves the times out
 subtitles(segments, 'srt', {shift: -2.5})   # a subtitle file: 'srt' or 'vtt'; also width, lines
