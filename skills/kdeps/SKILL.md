@@ -156,7 +156,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - One step per file under `resources/`. kdeps reads only the first YAML document of a file.
 - `flow.requires` lists each step that this step reads. Without it the run stops with `get("fetch") is empty`.
 - `metadata.targetActionId` names the step whose output is the answer: the `apiResponse` step of an API.
-- Read a step with `output('step')`. `get('step')` also reads a request field with that name, so a caller can set the result of a step that did not run.
+- Read a step with `output('step')`. It is `null` when the step did not run, on every release. In kdeps 3.47.0 and older, `get('step')` then reads a request field with that name, so a caller can set the result; from 3.48.0 on, `get('step')` is `null` too.
 - A step that is skipped (`validations.skip`, or a method or route that does not match) has no output: `output('step')` is `null`. Read a field with `output('step')?.field ?? 'default'`.
 - A value needs `{{ }}`: `answer: "{{ output('llm').message.content }}"`. With quotes around it.
 - Never paste `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`. Pass it in `env:` or `stdin:`.

@@ -158,15 +158,14 @@ Read this when `kdeps validate` passes but the project does something else than 
 - Reading a request param with `get()` when an earlier `set()` or a session
   key has the same name — memory/session win over the body. Use a distinct
   key or `input('name')` for strictly-request data.
-- Reading a step that can be skipped (`skip:`, or `methods:`/`routes:` that leave out
-  some requests) with `get('step')`: when the step did not run, `get` gives the request
-  field named `step`, so a caller sets the result. Write `output('step')` (`null` when
-  the step did not run; `output('step')?.field ?? default` for a field). `kdeps validate`
-  warns.
-- The same hole in other words: `get('step', {})` (the default comes only after the
-  request), the name alone (`step?.field` reads what `get('step')` reads), and
-  `get('find')` in `after:` of the step `find` itself (no output when a `format: row`
-  query finds no row). Write `output('step')` in each case.
+- On kdeps 3.47.0 and older, reading a step that can be skipped (`skip:`, or
+  `methods:`/`routes:` that leave out some requests) with `get('step')`: when the step did
+  not run, `get` gives the request field named `step`, so a caller sets the result. The
+  same holds there for `get('step', {})`, for the name alone (`step?.field`) and for
+  `get('find')` in `after:` of the step `find` itself. Write `output('step')` (`null` when
+  the step did not run; `output('step')?.field ?? default` for a field): it is safe on
+  every release. From 3.48.0 on, `get()` does not read the request for the name of a step,
+  and `kdeps validate` no longer warns about it.
 - Reading a value that only a skippable step stores (`set('code', 404)` in a step with
   `skip:` or of another route) with `get('code')`: when no step stored it, `?code=...`
   from the request is read. Write `get('code', 'memory')`.
