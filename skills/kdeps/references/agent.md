@@ -120,7 +120,7 @@ apiResponse:
 Run and test:
 
 ```bash
-export KDEPS_API_AUTH_TOKEN=dev-token
+export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"   # or kdeps run --dev, which makes one
 kdeps validate workflow.yaml     # also fails on an unset sql connection, API key or env() value,
                                  # and on an expression that cannot run
 kdeps validate --skip-env        # only the files: a key or variable that is not set is a warning (CI)

@@ -10,7 +10,7 @@ Always validate, verify registry readiness, then run:
 kdeps validate .                 # exit 1 = validation error; run from package root
 kdeps verify .                   # exit 1 = a key in any text file, or a .env that git would publish;
                                  # WARN = review model names (also: the only model is pybot)
-export KDEPS_API_AUTH_TOKEN=dev-token   # required whenever apiServer is set
+export KDEPS_API_AUTH_TOKEN="$(openssl rand -hex 32)"   # required whenever apiServer is set
 kdeps run                        # no path = the workflow in the current folder
 ```
 

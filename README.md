@@ -11,10 +11,15 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 **1. Install kdeps.** The skill targets kdeps **v3.48.0**: every key, command and example in it is checked against that release.
 
 ```bash
-V=v3.48.0
-curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.48.0
+brew install kdeps/tap/kdeps                                                    # macOS or Linux with Homebrew
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   # macOS or Linux
 ```
+
+```powershell
+irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
+```
+
+Then open a new terminal.
 
 **2. Add the skill to your coding agent.**
 
@@ -30,6 +35,8 @@ Use `-y` to skip the questions and `-g` to install it for all your projects.
 Make a kdeps agent that answers questions over an HTTP API with a local model.
 Validate it and run its tests.
 ```
+
+If your agent was open during the install, close it and open it again. More requests to copy, and what to do with the result: [Build an agent with an AI assistant](https://kdeps.com/workflow/ai-assistant).
 
 The agent makes the project files, then checks them with `kdeps validate` and `kdeps test`.
 
@@ -54,7 +61,7 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 - Components, agencies, expressions, validation, and error handling
 - Running, validating, packaging, and publishing (`kdeps run`, `kdeps validate`, `kdeps build`, `kdeps verify`, `kdeps publish`)
 
-More about writing kdeps projects with a coding agent: [AI-assisted authoring](https://kdeps.com/reference/ai-assisted-authoring) on kdeps.com.
+More about the skill: [Skill for coding agents](https://kdeps.com/reference/ai-assisted-authoring) on kdeps.com.
 
 The rest of this page is for people who change the skill.
 
@@ -78,6 +85,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     workflow-input.md       # deploy.input sources, listeners, run control, MCP and A2A serving
     connectors.md           # connectors, secrets vault, MCP and A2A clients, OAuth2
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
+    online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
   scripts/
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata

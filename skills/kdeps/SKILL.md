@@ -20,13 +20,21 @@ metadata:
 # kdeps Skill
 
 This skill targets kdeps **v3.48.0**. Every key, command and example here is
-checked against that release. Install the same version:
+checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.48.0 or
+newer, keep it. An older one: `kdeps upgrade --self`, or the command that it prints for Homebrew.
+When there is none, install it, with no administrator rights:
 
 ```bash
-V=v3.48.0
-curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.48.0
+brew install kdeps/tap/kdeps                                                    # macOS or Linux with Homebrew
+curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh   # macOS or Linux
 ```
+
+```powershell
+irm https://raw.githubusercontent.com/kdeps/kdeps/main/install.ps1 | iex        # Windows PowerShell
+```
+
+A terminal that was open before the install does not find `kdeps`: open a new one, or run the
+`export PATH=...` line that the installer prints.
 
 A kdeps that prints `2.0.0-dev (commit: ...)` is a build from source: it is newer than every
 release. This skill still applies; where the two differ, go by `kdeps explain KEY` and
@@ -62,13 +70,23 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 
    For a project that is not a chat with a page, delete `public/`, the `webServer:` block and `resources/llm.yaml`, take `llm` out of the `requires:` of `resources/response.yaml`, and write the README again.
 
+   For a chat agent with a page, the files are ready: change only what the user asked for.
+
+   | The user wants | Change |
+   |---|---|
+   | Who it is, how it answers | The system prompt below `scenario:` in `resources/llm.yaml`. Its `role:` stays `system`. PyBot has fixed answers and ignores it: run `kdeps model llama3.2` too, and tell the user the size of the download |
+   | The name and look of the page | `<title>`, `<h1>`, `value="Hello!"` and `--accent:` in `public/index.html` |
+   | The description | `metadata.description` in `workflow.yaml`: `kdeps verify` warns about the text of `kdeps new` |
+   | Data that the model must know | A step with `kdeps add COMPONENT ID --before llm`, read in `prompt:` of `resources/llm.yaml` |
+
 2. **Look a thing up before you write it.** None of these needs a project.
 
    ```bash
    kdeps info components            # the names of the ready-made steps; --verbose: what each does
-   kdeps info components/sql        # the inputs of one, and what it gives back
+   kdeps info components/sql        # the inputs of one, and what it gives back. Use this and not
+                                    # kdeps explain sql, which in 3.48.0 knows only steps used before
    kdeps explain chat.loop          # what a key does, and the keys below it
-   kdeps explain retry attempts     # find a key or a component by words
+   kdeps explain retry attempts     # find a key by words
    kdeps functions working days     # find an expression function
    kdeps eval "upper('a') + 'b'"    # try an expression
    ```
@@ -188,6 +206,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | A reusable step with typed inputs | `references/component.md` |
 | Two or more agents that call each other | `references/agency.md` |
 | Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; `kdeps verify`; work in a team | `references/verify.md` |
+| Put an agent online for other people: a server, HTTPS, a token for each person | `references/online.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
 | `kdeps --version` is newer than 3.48.0: scoring a list, matching two lists, correcting texts, tasks from a meeting, and what works differently | `references/newer-releases.md` |
@@ -254,4 +273,5 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, work in a team |
 | `references/mistakes.md` | Every known mistake, with the correction |
 | `references/newer-releases.md` | Keys and behavior that a kdeps after 3.48.0 has and 3.48.0 does not |
+| `references/online.md` | A Linux server with Caddy and systemd, tokens for people, the checks from outside, Docker |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |
