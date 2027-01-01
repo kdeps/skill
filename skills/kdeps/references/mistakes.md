@@ -184,14 +184,14 @@ Read this when `kdeps validate` passes but the project does something else than 
 - Reading a file that is not in the project with `file('faq.txt')`: the step stops with
   `file not found` when it runs, while an eval that mocks the step still passes. A path
   starts at the folder of `workflow.yaml` (in an agency, at the folder of that agent).
-  Create the file in the same change as the step. Releases after 3.47.0 warn in
+  Create the file in the same change as the step. kdeps 3.48.0 and newer warn in
   `kdeps validate` (`file('faq.txt') reads a file that is not in the project`); there is
   no warning for a pattern (`file('*.pdf')`), a path from an expression, or a path that
   another step names.
 - Publishing a package whose only model is `pybot`: who installs it gets the fixed
   answers of PyBot until they run `kdeps model NAME`. Run `kdeps model NAME` before
-  `kdeps publish`, or say in the README that the package ships with PyBot. Releases after
-  3.47.0 warn in `kdeps verify`; the warning does not stop a publish.
+  `kdeps publish`, or say in the README that the package ships with PyBot. kdeps 3.48.0 and
+  newer warn in `kdeps verify`; the warning does not stop a publish.
 - Counting on the order of two GET requests: steps that only read overlap. Name the
   first in `flow.requires` of the second when the order matters.
 - Using `flow.parallel` for a list that adds up a total with `set()`: an item does not

@@ -14,18 +14,18 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.47.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.48.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.47.0**. Every key, command and example here is
+This skill targets kdeps **v3.48.0**. Every key, command and example here is
 checked against that release. Install the same version:
 
 ```bash
-V=v3.47.0
+V=v3.48.0
 curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
-kdeps --version   # 3.47.0
+kdeps --version   # 3.48.0
 ```
 
 A kdeps that prints `2.0.0-dev (commit: ...)` is a build from source: it is newer than every
