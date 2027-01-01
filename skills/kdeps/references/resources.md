@@ -103,7 +103,7 @@ chat:
   harness:
     output:
       json: true        # the output is the JSON; an answer with no JSON fails the step
-      # schema: {type: object, properties: {...}, required: [...]}   # checked; implies json
+      # schema: {type: object, properties: {...}, required: [...]}   # checked; implies json; see below
       # choices, translate, collect, extract, cite, write, query, themes: references/answer-forms.md
       keys:         # keys to extract from the JSON response
         - answer
@@ -167,6 +167,38 @@ services take (JPEG, PNG, GIF, WebP, upright, at most 3.7 MB and 8000 pixels a s
 as it is; kdeps turns a sideways photo upright, sends BMP and TIFF as PNG or JPEG, and
 makes a larger picture smaller. HEIC and AVIF are an error (a 400 for an upload). A request without the upload is a 400; to make it optional, write
 `"{{ default(get('file', 'filepath'), '') }}"`.
+
+### An answer with fields (`harness.output.schema`)
+
+```yaml
+# resources/quiz.yaml
+actionId: quiz
+chat:
+  model: {name: ministral3}
+  context:
+    prompt: "Three quiz questions about {{ get('topic', 'param') }}"
+  harness:
+    output:
+      schema:
+        type: object
+        properties:
+          questions:
+            type: array
+            items:
+              type: object
+              properties:
+                question: {type: string}
+                level: {type: string, enum: [easy, hard]}
+              required: [question, level]
+        required: [questions]
+```
+
+- A later step reads `output('quiz').questions[0].question`: the output is the parsed JSON, with
+  no `.message.content`.
+- Keep `type: object` and `properties:` at the top. With the fields straight below `schema:`,
+  nothing is checked, and a small model gives the schema back as its answer. kdeps 3.48.0 does not
+  warn about it.
+- Ask for the right option as text, not as its number: small models count badly.
 
 ### Long documents and long chats
 
@@ -978,6 +1010,41 @@ In a listener run, the target resource's `response` is the run result
 step (`telegram_post`, `slack_post`; see `connectors.md`). A run that skips the target
 step is complete, with no output.
 
+### A step that only calculates
+
+`apiResponse:` in the middle of a workflow prepares values for later steps, with no script:
+
+```yaml
+# resources/totals.yaml
+actionId: totals
+flow:
+  requires: [orders]            # a sql step
+apiResponse:
+  response:
+    count: "{{ len(output('orders').data) }}"
+    revenue: "{{ sum(output('orders').data, 'total') }}"
+```
+
+A later step reads `output('totals').data.revenue`. Without `.data` the value is empty, with no
+error. The caller sees only the answer of the `targetActionId` step.
+
+### One answer for each route
+
+The `targetActionId` step requires the last step of each route, and takes the one that ran:
+
+```yaml
+# resources/answer.yaml
+actionId: answer
+flow:
+  requires: [add, list, count]  # each has its own validations.methods and routes
+apiResponse:
+  response: "{{ output('add') ?? output('list')?.data ?? output('count') }}"
+```
+
+Write `?.` before a field of a step that may not run: `output('list').data` fails on every other
+route with `cannot fetch data from <nil>`. To add a route: name it in `deploy.apiServer.routes`,
+give its steps `routes:`, and add its last step to `requires:` and to the line with `??`.
+
 ## Common cross-cutting fields
 
 Available on any resource alongside its action:
@@ -1103,6 +1170,10 @@ Timeout defaults can be set globally via env vars: `KDEPS_CHAT_TIMEOUT`,
 ## vector_store (component)
 
 Run one vector store operation through the kdeps API.
+
+In 3.48.0 this works with Qdrant (make the collection yourself), Weaviate and Redis. It ignores
+`embedModel` (each backend uses its default model) and cannot use `embedBackend: ollama`. For the
+documents of one project use `load_document` with `rag`, or `embedding`, which need no server.
 
 ```yaml
 component:

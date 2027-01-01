@@ -164,7 +164,8 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - Never paste `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`. Pass it in `env:` or `stdin:`.
 - No credentials in `workflow.yaml`. Use `.env` next to it, `~/.kdeps/config.yaml`, or `secret('NAME')`.
 - The `targetActionId` step answers every route. When steps have `methods:` or `routes:`, list each served method and route in the `validations` of the target step, and take the branch that ran: `output('added') ?? output('listed')`.
-- A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`.
+- A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`. The schema starts with `type: object` and `properties:`; with the fields straight below `schema:`, nothing is checked.
+- An `apiResponse:` step in the middle has its values in `data`: `output('totals').data.revenue`.
 - To sort, translate, collect details, read an invoice, answer from documents or tables, write to a length, or find themes, use the ready-made key of `harness.output`, not a schema and a long prompt: `references/answer-forms.md`.
 - A plain `get('field')` also reads a header. For a field that `rules:` or `check:` checked, write `get('field', 'param')`.
 
@@ -189,6 +190,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; `kdeps verify`; work in a team | `references/verify.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
+| `kdeps --version` is newer than 3.48.0: scoring a list, matching two lists, correcting texts, tasks from a meeting, and what works differently | `references/newer-releases.md` |
 | A project that validates but does the wrong thing | `references/mistakes.md` |
 
 The `tests/fixtures/...` folders that the reference files name are complete projects in
@@ -251,4 +253,5 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | `references/rules.md` | The rules of every manifest: models and backends, credentials, packages, top-level groups |
 | `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, work in a team |
 | `references/mistakes.md` | Every known mistake, with the correction |
+| `references/newer-releases.md` | Keys and behavior that a kdeps after 3.48.0 has and 3.48.0 does not |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |

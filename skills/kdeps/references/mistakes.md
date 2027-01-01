@@ -36,6 +36,13 @@ Read this when `kdeps validate` passes but the project does something else than 
 - A `public: true` route with no `cors.allowOrigins`, or with `"*"`, when the agent runs on
   the computer of a person: each website they open can use it.
 - An alert or a webhook with `onError` and no `failOnError: true`: a 404 or 500 counts as sent.
+- Writing the fields of an answer straight below `harness.output.schema`: nothing is checked. Put
+  them below `type: object` and `properties:` (`references/resources.md`).
+- Reading `output('totals').revenue` of a middle step with `apiResponse:`: its values are in
+  `.data`. The value is empty, with no error.
+- Writing `path: ~/Sorted/a.pdf` in a step: kdeps 3.48.0 makes a folder with the name `~` where
+  it runs. Use an address from `.env`, such as `"{{ env('SORTED_DIR') }}/a.pdf"`. Only the
+  `folder:` listener takes `~/`.
 - Forgetting `targetActionId`, or pointing it at a step that is not the
   `apiResponse` resource in a workflow with an API.
 - Giving a component a `deploy:` or `settings:` block (not allowed).
