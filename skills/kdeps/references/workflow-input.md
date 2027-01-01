@@ -248,8 +248,7 @@ deploy:
         idempotency:
           key: "{{.event.id}}"         # a repeated key gets the first result, no new run
         webhook:
-          path: /hooks/github          # default addr :16396, open to other computers, in 3.48.0
-                                       # also with KDEPS_BIND_HOST=127.0.0.1
+          path: /hooks/github          # default addr :16396, on the address of KDEPS_BIND_HOST
           verify:                      # a POST without a matching HMAC gets 401
             secret: [GITHUB_WEBHOOK_SECRET, "secret:github_webhook_secret"]
             signature: '{{trimPrefix (index .headers "X-Hub-Signature-256") "sha256="}}'

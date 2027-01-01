@@ -14,13 +14,13 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.48.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.49.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.48.0**. Every key, command and example here is
-checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.48.0 or
+This skill targets kdeps **v3.49.0**. Every key, command and example here is
+checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.49.0 or
 newer, keep it. An older one: `kdeps upgrade --self`, or the command that it prints for Homebrew.
 When there is none, install it, with no administrator rights:
 
@@ -83,8 +83,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 
    ```bash
    kdeps info components            # the names of the ready-made steps; --verbose: what each does
-   kdeps info components/sql        # the inputs of one, and what it gives back. Use this and not
-                                    # kdeps explain sql, which in 3.48.0 knows only steps used before
+   kdeps info components/sql        # the inputs of one, and what it gives back
    kdeps explain chat.loop          # what a key does, and the keys below it
    kdeps explain retry attempts     # find a key by words
    kdeps functions working days     # find an expression function
@@ -210,7 +209,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | Put an agent online for other people: a server, HTTPS, a token for each person | `references/online.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
-| `kdeps --version` is newer than 3.48.0: scoring a list, matching two lists, correcting texts, tasks from a meeting, and what works differently | `references/newer-releases.md` |
+| The user stays on kdeps 3.48.0 | `references/older-releases.md` |
 | A project that validates but does the wrong thing | `references/mistakes.md` |
 
 The `tests/fixtures/...` folders that the reference files name are complete projects in
@@ -273,6 +272,6 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | `references/rules.md` | The rules of every manifest: models and backends, credentials, packages, top-level groups |
 | `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, work in a team |
 | `references/mistakes.md` | Every known mistake, with the correction |
-| `references/newer-releases.md` | Keys and behavior that a kdeps after 3.48.0 has and 3.48.0 does not |
+| `references/older-releases.md` | Keys and behavior of 3.49.0 that 3.48.0 does not have |
 | `references/online.md` | A Linux server with Caddy and systemd, tokens for people, the checks from outside, Docker |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |

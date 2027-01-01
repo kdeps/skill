@@ -36,9 +36,8 @@ deploy:
 
 With `public: true`, always name the page in `cors.allowOrigins`. Without a `cors:` block,
 each website that the user opens can send requests to the agent and read the answers, also
-on `127.0.0.1`. kdeps 3.48.0 and before still runs a `text/plain` `POST` of another website,
-so give a step that changes data this check:
-`default(get('Content-Type', 'header'), '') startsWith 'application/json'`.
+on `127.0.0.1`. With it, kdeps refuses a `POST`, `PUT`, `PATCH` or `DELETE` of another website
+with `403`.
 
 A route can have path parameters: `path: /api/users/:id` with `get('id')`, not
 `{id}`. Write the same path in `validations.routes`; `rules` and `required` see `id`
