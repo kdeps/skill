@@ -37,7 +37,9 @@ evals:
 kdeps test                       # in-process, no port bound: exit 0 = all pass, 1 = failure
 ```
 
-`kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run.
+`kdeps test` needs no `KDEPS_API_AUTH_TOKEN`: it makes a token for the run. It uses empty databases, but the
+other steps are real: a step that writes a file writes it in the project, and `http_request` calls the
+address. Mock them. Stop an agent of the same project first when it has `session: {type: sqlite}`: `kdeps test` opens the same file.
 A case can give any step a fixed output with `mock:` (actionId -> value): a
 chat step calls no model, and any other step (component, HTTP, script) does not
 run. A mocked chat reply is still checked against `harness.output.schema`, so

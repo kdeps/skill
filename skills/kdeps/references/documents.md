@@ -690,6 +690,7 @@ component:
     limit: 20
 ```
 
+It needs Python 3 on the computer, and so does `write_file`. Say so to a user on Windows.
 `get('feed').items`: each has `id`, `title`, `url`, `date` (UTC), `author`, `summary` (text
 without HTML). To run for each new item, use it in a `poll:` with `watch: {id: id}`
 (`workflow-input.md`).
