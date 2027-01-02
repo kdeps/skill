@@ -90,6 +90,9 @@ systemctl restart my-agent                       # reads the new token
 
 Open the ports 80 and 443 in the firewall of the provider, and not 16395.
 
+To hear when it fails, add `KDEPS_ALERT_TO=` with a webhook URL or an email address to the env file,
+and run `kdeps alerts --test` with the same variables (`references/running.md`).
+
 ## Check it from another computer
 
 ```bash
@@ -102,5 +105,6 @@ curl -m 5 http://SERVER:16395/health                                    # no con
 
 - Docker: `kdeps build --to package .` writes a `docker-compose.yml`: https://kdeps.com/deploy/docker
 - Kubernetes: https://kdeps.com/deploy/kubernetes
+- A colleague or a phone, now, until you stop kdeps: `kdeps run --share` (`references/running.md`)
 - Only the user needs it, on their own computer, all day: https://kdeps.com/deploy/keep-running
 - Limits for requests and for the cost of a model: `references/workflow-settings.md`

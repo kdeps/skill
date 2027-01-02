@@ -113,8 +113,8 @@ input('q')                      # strictly request inputs: param, header, body (
 
 file('faq.txt')                 # the text of a file of the project, by its path from the folder
                                 # of workflow.yaml (in an agency: the folder of that agent)
-file('*.jpg')                   # uploaded/local file content by glob
-file('*.pdf', 'first')          # selectors: first, last, count, all, mime:<type>
+file('notes/*.md')              # a list with the text of each file; no uploads: request.file('FIELD')
+file('notes/*.md', 'first')     # selectors: first, last, count, all, mime:<type>
 filePaths('invoices/*.{pdf,docx}')  # the paths of the files in a folder, for flow.items; ** is any depth
 componentDir()                  # full path of the component's folder; an error outside a component
 

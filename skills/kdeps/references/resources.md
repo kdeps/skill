@@ -330,6 +330,8 @@ llm:
 - Local names: `kdeps model --list TEXT`. `qwen3` is a chat model; the safety classifier is
   `qwen3guard`.
 - `kdeps model-server run --engine ollama --model llama3.2` starts such a server in Docker.
+- `kdeps model-server router --engine vllm --model NAME --server 10.0.0.10:8000 --server 10.0.0.11:8000 --start`
+  puts one address in front of several servers, with Docker Compose on Linux and no Kubernetes.
   `--model` of the llama.cpp and llamafile engines is a catalog name, a URL or a
   file (`--model ./my-model.gguf`), also in `kdeps model-server build`. Start it with
   `LLM_API_KEY=...` and each client needs that key (401 without it); set it as
@@ -1158,7 +1160,8 @@ validations:
   rules:                    # checked before the step runs; 400 when one fails
     - field: age            # a query, body, form or path parameter
       type: integer         # string, integer, number, boolean, array, object, email, url, uuid, phone, iban,
-                            # date (also takes a time: add the check len(get('day')) == 10)
+                            # date (also takes a time: add the check len(get('day')) == 10),
+                            # file (an upload, with accept: [.pdf, image/*]; maxItems counts the files)
       min: 18               # also max, minLength, maxLength, pattern, enum, minItems, maxItems
       description: "In years"   # a model that calls the route as an MCP tool reads it
   params: [q, limit]        # get() reads only these params; never skips the step

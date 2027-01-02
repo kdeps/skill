@@ -75,7 +75,7 @@ deploy:
   #   pythonVersion: "3.12"
   #   pythonPackages: [pandas]
   #   osPackages: [ffmpeg]
-  #   installOllama: true   # opt-in: bake the ollama server into builds (default backend is llamafile)
+  #   installOllama: false  # keep Ollama out of the image (it is there when a chat step uses it)
   #   env:
   #     SOME_FLAG: "value"    # applies to local runs and Docker; process env wins locally
 ```
@@ -208,7 +208,7 @@ it: it serves the last version that loaded until you save a good one.
 A project of an older kdeps: `kdeps validate --fix --dry-run` lists the changes, and
 `kdeps validate --fix` makes them in the files (keys move, comments stay). Fix each line
 that says `change this by hand` yourself, then run `kdeps validate` and `kdeps test`. A file
-that is not committed to git gets a copy, `NAME.bak`.
+that is not committed to git gets a copy, `NAME.bak`. `kdeps undo` takes the whole change back.
 
 Old command names do not run since v3.47.0, also in scripts, CI and Dockerfiles; the error
 names the new one. `bundle build` is `build`, `bundle package` and `export iso`/`k8s` are
@@ -398,6 +398,9 @@ Set `model.streaming: true` and send the request with
 `references/resources.md`.
 
 ### Browser UI in front of the API
+
+For a form for each route, run `kdeps add page`: it writes the page and the `webServer` block
+(`references/running.md`). For a page of your own:
 
 Add `webServer` next to `apiServer` in the same workflow. Web routes are
 public (no bearer token — browser navigations cannot send one); API routes

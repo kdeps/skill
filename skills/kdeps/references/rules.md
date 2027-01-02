@@ -40,8 +40,8 @@ Read this before you write a manifest by hand: the rules that hold for workflows
   `llama3.2:1b-q6`, `llama3.2:1b-q8`). The **gguf backend** serves GGUF files
   via `llama-server` (llama.cpp): `backend: gguf`; look up a name with
   `kdeps model --list qwen --type gguf`.
-  Ollama is an explicit opt-in: `installOllama: true` plus
-  `runtime.env: {KDEPS_DEFAULT_BACKEND: ollama}`.
+  Ollama is an explicit opt-in: `backend: ollama` on the chat step, or
+  `runtime.env: {KDEPS_DEFAULT_BACKEND: ollama}` for all of them.
   Cloud backends: `openai`, `anthropic`, `google`, `mistral`, `groq`, `together`,
   `perplexity`, `cohere`, `deepseek`, `xai` (Grok), `openrouter` (100+ models).
   All configured in `~/.kdeps/config.yaml` under `llm.backend` and the matching

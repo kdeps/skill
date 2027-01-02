@@ -1,0 +1,6 @@
+name: skill-test-upload-form
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a web page with a form that takes a file, and people can rate the answer
+license: Apache-2.0
+tags: [skill, test]

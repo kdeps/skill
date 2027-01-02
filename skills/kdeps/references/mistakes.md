@@ -234,6 +234,10 @@ Read this when `kdeps validate` passes but the project does something else than 
 - Setting `deploy.limits.cost` with no `llm.prices` for a cloud model: each call fails.
 - Setting `format: row` and then reading `.data[0]`: the output is the row itself.
 - Changing a setup file of `databases:` that ran before: it has no effect. Add a file.
+- Reading an upload with `file('*.pdf')`: it reads files of the project only and gives an empty
+  list. Use `request.file('FIELD')` for the text and `get('FIELD', 'filepath')` for the path.
+- Mounting a volume on `/app/.kdeps` of an Ubuntu image: since 3.50.0 the home folder of every
+  image is `/home/kdeps`, so the volume is `/home/kdeps/.kdeps`.
 - Targeting an old kdeps for browser-facing features: public web routes,
   honored `webServer.portNum`, CORS preflights, `messages:`, proxy `headers:`,
   and 400 validation responses all require a kdeps build from 2026-06-12 or

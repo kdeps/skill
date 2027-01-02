@@ -186,7 +186,10 @@ kdeps replay --from total --save "product without a price"   # also writes evals
 - `--save` mocks the steps that did not run, and checks only the status: add to `assert:`. The file
   has the data of the request, so read it before you commit it. For a chat with a key of
   `harness.output`, write its `mock:` yourself (`references/answer-forms.md`).
+- `kdeps feedback ID --save NAME --expect TEXT` makes a test of an answer that a person called wrong.
 - `kdeps clean requests` deletes them; `KDEPS_KEEP_REQUESTS=false` keeps none.
+
+To go back to the version that worked: `kdeps undo --working` (`references/running.md`).
 
 ## Which model or prompt is better
 

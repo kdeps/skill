@@ -14,13 +14,13 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.49.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.50.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.49.0**. Every key, command and example here is
-checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.49.0 or
+This skill targets kdeps **v3.50.0**. Every key, command and example here is
+checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.50.0 or
 newer, keep it. An older one: `kdeps upgrade --self`, or the command that it prints for Homebrew.
 When there is none, install it, with no administrator rights:
 
@@ -167,6 +167,8 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    kdeps model llama3.2             # optional: a real local model (1.1 GB) in place of PyBot
    ```
 
+   To keep your terminal: `kdeps run --background --dev`, then `kdeps logs` and `kdeps stop`. For a page with a form for each route: `kdeps add page`. To take a change back: `kdeps undo` (`references/running.md`).
+
    In Windows PowerShell 5.1, `curl` is another command and `-d '{"q":"x"}'` loses its quotes: give the user the `curl.exe` command that `kdeps run --dev` prints (the body goes in on a pipe, with `--data-binary '@-'`).
 
    When a request fails, correct the step and run `kdeps replay`: it takes the last request of `kdeps run --dev` and starts at the step that failed or changed. `kdeps replay --show` lists what each step returned. To see also the inputs and what the model got, `kdeps run --dev --instrument=NAME`, then `kdeps instrument show NAME --steps`.
@@ -210,10 +212,11 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | A reusable step with typed inputs | `references/component.md` |
 | Two or more agents that call each other | `references/agency.md` |
 | Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; a failed request again (`kdeps replay`), two models or prompts (`kdeps compare`), the steps of a project (`kdeps map`); `kdeps verify`; work in a team | `references/verify.md` |
+| A web page with a form, a link for a phone or a colleague, run in the background, take a change back, ratings of answers, a message when an agent fails | `references/running.md` |
 | Put an agent online for other people: a server, HTTPS, a token for each person | `references/online.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
-| The user stays on kdeps 3.48.0 | `references/older-releases.md` |
+| The user stays on kdeps 3.49.0 | `references/older-releases.md` |
 | A project that validates but does the wrong thing | `references/mistakes.md` |
 
 The `tests/fixtures/...` folders that the reference files name are complete projects in
@@ -277,6 +280,7 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | `references/rules.md` | The rules of every manifest: models and backends, credentials, packages, top-level groups |
 | `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, `kdeps replay`, `compare` and `map`, work in a team |
 | `references/mistakes.md` | Every known mistake, with the correction |
-| `references/older-releases.md` | Keys and behavior of 3.49.0 that 3.48.0 does not have |
+| `references/older-releases.md` | Keys and behavior of 3.50.0 that 3.49.0 does not have |
+| `references/running.md` | `kdeps add page`, `run --share`, `run --background` with `running`, `logs`, `restart` and `stop`, `undo` and `history`, `feedback`, `alerts` |
 | `references/online.md` | A Linux server with Caddy and systemd, tokens for people, the checks from outside, Docker |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |

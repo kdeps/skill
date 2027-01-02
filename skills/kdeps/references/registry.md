@@ -227,9 +227,11 @@ kdeps publish invoice-agency-1.2.0.kagency --monthly 15     # or --one-time 49; 
 kdeps publish finance-pack.tar.gz --name finance-pack --version 1.0.0 --type asset-group --monthly 15
 ```
 
-`kdeps publish` uploads the archive and prints the formula with the price, the seller and
-the checksum: add it as `formulas/<name>.yaml` in a pull request to `kdeps/registry`.
-kdeps.io keeps 15% of each payment. It refuses an archive over 50 MB or with a `.env` or a
+`kdeps publish` uploads the archive, and the package is on sale at once, with no pull request. Run
+it again for another price; a new version needs a new `metadata.version`. The page on kdeps.io shows
+the `README.md` of the archive: write it for a buyer. Name what a buyer must not get, such as
+`evals` from `kdeps feedback --save`, in `.kdepsignore`. Do not follow the `git` steps of
+`kdeps verify` for a paid package: they make the project public. kdeps.io keeps 15% of each payment. It refuses an archive over 50 MB or with a `.env` or a
 private key in it, and a published version does not change. `kdeps store seller` shows sales,
 the balance and the "Verified seller" badge; `kdeps store seller trace PATH` says who bought a copy
 that you found; the token is in `~/.kdeps/seller.token` (`KDEPS_SELLER_TOKEN` in CI). Never

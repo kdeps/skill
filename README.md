@@ -8,7 +8,7 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 
 ## Quick start
 
-**1. Install kdeps.** The skill targets kdeps **v3.49.0**: every key, command and example in it is checked against that release.
+**1. Install kdeps.** The skill targets kdeps **v3.50.0**: every key, command and example in it is checked against that release.
 
 ```bash
 brew install kdeps/tap/kdeps                                                    # macOS or Linux with Homebrew
@@ -86,9 +86,10 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     workflow-input.md       # deploy.input sources, listeners, run control, MCP and A2A serving
     connectors.md           # connectors, secrets vault, MCP and A2A clients, OAuth2
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
+    running.md              # a page, --share, background, undo, feedback, alerts
     online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
-    older-releases.md       # what kdeps 3.48.0 does not have, or does differently
+    older-releases.md       # what kdeps 3.49.0 does not have, or does differently
   scripts/
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata
 tests/                      # CI only — not installed with the skill
@@ -137,6 +138,7 @@ CI runs all of them on every pull request, on every push to `main`, and once a w
 | `workflows/tables` | `table_query`, `joinTables`, `fill()` for a letter each row, `file_server_put` to a folder, `addWorkingDays` |
 | `workflows/later` | `later_add`, a `later:` listener, `schedule.at` without cron, evals of both |
 | `workflows/website` | `site_read` into a search index (`operation: replace`), `site_check`, a `background: true` route |
+| `workflows/upload-form` | `type: file` with `accept`, a page of `kdeps add page --feedback`, `feedback: true`, `deploy.alerts`, a background run that is rated and stopped |
 | `workflows/watch` | `poll.watch`, a `folder:` listener, `'saved'` values, evals with `saved:` and `listener:` |
 | `workflows/error-answers` | `statusCode`, `success: false`, `failOnError`, retry with `fallback:`, SQL named params |
 | `workflows/control-flow` | `items:` iteration + `before:` expressions |
