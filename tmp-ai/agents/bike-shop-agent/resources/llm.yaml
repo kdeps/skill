@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: llm
+name: LLM Chat
+
+flow:
+  requires:
+    - shop
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/chat]
+  required: [q]          # kdeps run prints a curl command that sends every required field
+  rules:
+    - {field: q, type: string}
+  check:
+    - get('q') != ''
+  error:
+    code: 400
+    message: "'q' is required"
+
+chat:
+  model:
+    # Local model, runs on this computer. Set it once with: kdeps model ministral3
+    # (a 3.2 GB download the first time). Use llama3.2 for a smaller 1.1 GB download.
+    name: ministral3
+    timeout: 120s
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          You are the customer assistant of a bike shop.
+          Answer the customer's question using ONLY the shop information given in the prompt.
+          Quote opening hours and prices exactly as they are written there.
+          If the information does not answer the question, say so politely and suggest
+          that the customer contacts the shop directly. Do not invent prices, hours or services.
+          Keep answers short: two to four sentences.
+    # The text of data/shop-info.txt (read by the step shop) and the question of the customer.
+    prompt: |
+      Shop information:
+      {{ fromJSON(output('shop')).documents[0].content }}
+
+      Customer question: {{ get('q') }}

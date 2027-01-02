@@ -4,10 +4,11 @@ permissions: {contents: read}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy: {fail-fast: false, matrix: {agent: [nora, hn-digest, summarizer, expenses, salon-booking]}}
+    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {agent: [nora, bike-shop-agent, support-triage, weather-rain-alert]}}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - if: matrix.agent != 'bike-shop-agent'
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
       - run: bash tmp-ai/run.sh ${{ matrix.agent }} 2>&1

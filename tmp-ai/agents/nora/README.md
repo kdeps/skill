@@ -1,6 +1,6 @@
 # nora
 
-Nora, a cook who helps people decide what to make for dinner. She uses the local model llama3.2.
+AI agent powered by kdeps
 
 ## Quick Start
 
@@ -24,7 +24,7 @@ Nora, a cook who helps people decide what to make for dinner. She uses the local
    curl -X POST http://localhost:16395/api/v1/chat \
      -H "Authorization: Bearer $(kdeps config --token)" \
      -H "Content-Type: application/json" \
-     -d '{"q": "What can I make with eggs and rice?"}'
+     -d '{"q": "Hello!"}'
    ```
 
 To try it on your phone, or to let a colleague in the same network try it, run
@@ -36,9 +36,9 @@ Keep `kdeps run --dev` open: it loads each file again when you save it.
 
 | To change | Do this |
 |---|---|
-| Who the agent is, and how it answers | Edit the text below `scenario:` in `resources/llm.yaml`. Then ask again |
-| The model | Run `kdeps model NAME` in this folder. See [Model](#model) |
-| The page | Edit `public/index.html`: the name is in `<title>` and `<h1>`, the first question in `value="..."`. Then reload the page |
+| Who the agent is, and how it answers | Edit the text below `scenario:` in `resources/llm.yaml`. It needs a language model: PyBot has fixed answers |
+| The model | Run `kdeps model llama3.2` in this folder. See [Model](#model) |
+| The page | Edit `public/index.html`: the name is in `<title>` and `<h1>`, the first question in `value="Hello!"`. Then reload the page |
 | What the agent knows | Add a step that gets the data, and put its output in the prompt. See [Add a step](#add-a-step) |
 
 With examples: https://kdeps.com/workflow/customize
@@ -102,7 +102,7 @@ nora/
 
 **Request:**
 ```json
-{ "q": "What can I make with eggs and rice?" }
+{ "q": "Hello!" }
 ```
 
 **Response:**
@@ -111,14 +111,14 @@ nora/
   "success": true,
   "data": {
     "answer": "...",
-    "model": "llama3.2"
+    "model": "pybot"
   }
 }
 ```
 
 ## Model
 
-`resources/llm.yaml` uses `llama3.2`, a small language model that runs on this computer (1.1 GB, downloaded once by `kdeps run`). To change it, run `kdeps model NAME` in this folder.
+`resources/llm.yaml` uses `pybot`, a rule-based chatbot (14 MB). To use a language model, run `kdeps model NAME` in this folder. `kdeps run` downloads the model once.
 
 ```bash
 kdeps model              # show the model of each chat step

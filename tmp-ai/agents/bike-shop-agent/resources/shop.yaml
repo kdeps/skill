@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: shop
+name: "Get the text of a document: PDF, Word, Excel, PowerPoint, or a web page"
+component:
+  name: load_document
+  with:
+    source: data/shop-info.txt  # Path of the document, or a web address that begins with https://
+    type: text  # Document type, such as pdf, docx, xlsx, pptx, html, markdown, csv, json, jsonl, xml, yaml, toml, archive (zip, tar), email (eml, msg, mbox) or subtitles (srt, vtt). Omitted types follow the file extension
+    # sections: false  # Markdown and HTML - true gives one document for each heading with the text below it. Subtitles - one for each minute
+    # chunkSize: 0  # Split into chunks of this many characters (for RAG). 0 = no splitting
+    # chunkOverlap: 0  # Characters of overlap between consecutive chunks
+    # columns: []  # CSV and Excel - optional column filter. Empty loads all columns
+    # records: ""  # JSON, XML, YAML and TOML - where the records are, such as orders or Invoice.InvoiceLine. Gives one document for each record
+    # password: ""  # PDF only - decryption password for encrypted PDFs
+    # chunkSplitter: ""  # Splitting strategy when chunkSize is set - recursive (default), token, or markdown
