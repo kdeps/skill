@@ -142,8 +142,8 @@ def check_fixtures() -> None:
 
 @functools.cache
 def kdeps(*args: str) -> str:
-    run = subprocess.run(["kdeps", *args], capture_output=True, text=True, timeout=60)
-    return run.stdout + run.stderr
+    """The standard output. On a new computer, kdeps also reports its first downloads, on stderr."""
+    return subprocess.run(["kdeps", *args], capture_output=True, text=True, timeout=120).stdout
 
 
 def loosen(schema):
