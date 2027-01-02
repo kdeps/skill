@@ -81,6 +81,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     mistakes.md             # every known mistake, with the correction
     answer-forms.md         # sort, translate, collect, extract, cite, write, query, themes, score, match, correct, summary, tasks
     resources.md            # chat, agent, component inputs, apiResponse
+    documents.md            # components for documents, websites, tables, pictures, sound, calendars
     expressions.md          # expression functions and operators
     workflow-input.md       # deploy.input sources, listeners, run control, MCP and A2A serving
     connectors.md           # connectors, secrets vault, MCP and A2A clients, OAuth2
@@ -92,6 +93,8 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata
 tests/                      # CI only — not installed with the skill
   validate.sh               # validate every fixture + component + agency
+  check_docs.py             # the docs against themselves and against kdeps
+  check_scaffold.sh         # what scaffold-pkg.sh writes and leaves alone
   npx-skills-install.sh     # verify npx skills add installs skill files only
   check_manifests.py        # kdeps.pkg.yaml vs metadata alignment
   fixtures/                 # minimal workflows used by the test script
@@ -105,9 +108,13 @@ The tests check that each example in the skill is valid for the pinned kdeps ver
 ./tests/validate.sh          # pinned version, validate, manifests, registry, build --to package, install
 ./tests/validate.sh --run    # adds runtime smokes and evals
 ./tests/npx-skills-install.sh
+
+pip install -r tests/requirements.txt
+python3 tests/check_docs.py  # the docs: pointers, sizes, and each YAML block, command and function against kdeps
+./tests/check_scaffold.sh    # scripts/scaffold-pkg.sh
 ```
 
-CI runs all three on every push to `main`.
+CI runs all of them on every pull request, on every push to `main`, and once a week.
 
 | Fixture | What it tests |
 |---|---|
@@ -133,6 +140,23 @@ CI runs all three on every push to `main`.
 | `workflows/watch` | `poll.watch`, a `folder:` listener, `'saved'` values, evals with `saved:` and `listener:` |
 | `workflows/error-answers` | `statusCode`, `success: false`, `failOnError`, retry with `fallback:`, SQL named params |
 | `workflows/control-flow` | `items:` iteration + `before:` expressions |
+| `workflows/a2a-agent` | One workflow served as MCP tools and as an A2A agent |
+| `workflows/agent-loop` | `loop:` with read-only tools |
+| `workflows/api-web` | `apiServer` and `webServer` on one port |
+| `workflows/chat-memory` | A chat that remembers and streams |
+| `workflows/chat-tools` | A model that calls a step as a tool, with evals |
+| `workflows/env-templates` | Templates: a route for each language in `LANGUAGES`, a port with a default |
+| `workflows/functions` | Contact details, totals, a signed token and a QR code in expressions |
+| `workflows/own-connector` | A connector of the project (`tool.yaml`), and cases in `evals/` |
+| `workflows/personal-data` | `guardrails.mask`, allowed hosts, token limits, `kdeps forget` |
+| `workflows/pybot-api` | The project that `kdeps new` writes, on PyBot |
+| `workflows/sql-rows` | The rows of a `SELECT` |
+| `workflows/store-data` | `databases:`, a 404, a 409 and a CSV report |
+| `workflows/webhook-approval` | A webhook run that waits for a person (`approval:`) |
 | `agencies/simple` | Two-agent agency + `agent:` resource |
 | `components/echo/.../echo` | Standalone component package |
 | `workflows/component-caller/.../uppercase` | Standalone component package |
+
+## Security and license
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md). The skill has the [Apache License 2.0](LICENSE).

@@ -183,7 +183,9 @@ run_server_smoke() {
   export KDEPS_API_AUTH_TOKEN="$token"
 
   printf '%-40s ' "$label"
-  kdeps run "$path" --port "$port" >/tmp/kdeps-skill-run.log 2>&1 &
+  local log
+  log=$(mktemp)
+  kdeps run "$path" --port "$port" >"$log" 2>&1 &
   local pid=$!
   local ok=false
   for _ in $(seq 1 30); do
@@ -201,8 +203,10 @@ run_server_smoke() {
     PASS=$((PASS + 1))
   else
     echo "FAIL (run)"
+    tail -20 "$log"
     FAIL=$((FAIL + 1))
   fi
+  rm -f "$log"
 }
 
 # The route answers 202 with the address of the run, and the run reads the site.
@@ -210,17 +214,17 @@ website_check() {
   local url="$1" auth="Authorization: Bearer skill-test-token" run
   run=$(curl -sf -X POST -H "$auth" "$url/update" | sed -n 's/.*"status":"\([^"]*\)".*/\1/p') &&
     [ -n "$run" ] &&
-    curl -sf -H "$auth" "$url$run?wait=30s" | grep '"state":"done"' | grep "within 45 days" | grep -q 'old.html'
+    curl -sf -H "$auth" "$url$run?wait=30s" | grep '"state":"done"' | grep "within 45 days" | grep 'old.html' >/dev/null
 }
 
 web_app_check() {
   local url="$1" jar status
   jar=$(mktemp)
   local call=(curl -s -b "$jar" -c "$jar" -H "Authorization: Bearer skill-test-token")
-  curl -sf "$url/settings" | grep -q "web-app fixture" &&
-    "${call[@]}" "$url/api/login" -d 'name=ann&age=20' | grep -q Welcome &&
-    "${call[@]}" "$url/api/me" | grep -q ann &&
-    "${call[@]}" -X POST "$url/api/logout" | grep -q "Logged out" &&
+  curl -sf "$url/settings" | grep "web-app fixture" >/dev/null &&
+    "${call[@]}" "$url/api/login" -d 'name=ann&age=20' | grep Welcome >/dev/null &&
+    "${call[@]}" "$url/api/me" | grep ann >/dev/null &&
+    "${call[@]}" -X POST "$url/api/logout" | grep "Logged out" >/dev/null &&
     [ "$("${call[@]}" -o /dev/null -w '%{http_code}' "$url/api/me")" = "401" ]
   status=$?
   rm -f "$jar"
@@ -234,46 +238,18 @@ echo "fixtures: $FIXTURES"
 echo
 
 # --- Resources (one workflow per primary action) ---
-for action in exec httpClient python sql scraper searchWeb searchLocal embedding chat file git browser computerUse; do
-  validate_path "resource/$action" "$FIXTURES/resources/$action"
+for dir in "$FIXTURES"/resources/*/; do
+  validate_path "resource/$(basename "$dir")" "${dir%/}"
 done
 
 # --- Component ---
 validate_path "component/echo" "$FIXTURES/components/echo"
 
 # --- Workflow patterns ---
-validate_path "workflow/inline-resources" "$FIXTURES/workflows/inline-resources"
-validate_path "workflow/file-input" "$FIXTURES/workflows/file-input"
-validate_path "workflow/listen-bot" "$FIXTURES/workflows/listen-bot"
-validate_path "workflow/webhook-approval" "$FIXTURES/workflows/webhook-approval"
-validate_path "workflow/a2a-agent" "$FIXTURES/workflows/a2a-agent"
-validate_path "workflow/component-input" "$FIXTURES/workflows/component-input"
-validate_path "workflow/component-caller" "$FIXTURES/workflows/component-caller"
-validate_path "workflow/llm-repl" "$FIXTURES/workflows/llm-repl"
-validate_path "workflow/agent-loop" "$FIXTURES/workflows/agent-loop"
-validate_path "workflow/webserver" "$FIXTURES/workflows/webserver"
-validate_path "workflow/sql-rows" "$FIXTURES/workflows/sql-rows"
-validate_path "workflow/api-web" "$FIXTURES/workflows/api-web"
-validate_path "workflow/web-app" "$FIXTURES/workflows/web-app"
-validate_path "workflow/file-answer" "$FIXTURES/workflows/file-answer"
-validate_path "workflow/session" "$FIXTURES/workflows/session"
-validate_path "workflow/chat-memory" "$FIXTURES/workflows/chat-memory"
-validate_path "workflow/chat-tools" "$FIXTURES/workflows/chat-tools"
-validate_path "workflow/error-answers" "$FIXTURES/workflows/error-answers"
-validate_path "workflow/control-flow" "$FIXTURES/workflows/control-flow"
-validate_path "workflow/own-connector" "$FIXTURES/workflows/own-connector"
-validate_path "workflow/store-data" "$FIXTURES/workflows/store-data"
-validate_path "workflow/personal-data" "$FIXTURES/workflows/personal-data"
-validate_path "workflow/documents" "$FIXTURES/workflows/documents"
-validate_path "workflow/files" "$FIXTURES/workflows/files"
-validate_path "workflow/pages" "$FIXTURES/workflows/pages"
-validate_path "workflow/functions" "$FIXTURES/workflows/functions"
-validate_path "workflow/answer-forms" "$FIXTURES/workflows/answer-forms"
-validate_path "workflow/tables" "$FIXTURES/workflows/tables"
-validate_path "workflow/later" "$FIXTURES/workflows/later"
-validate_path "workflow/website" "$FIXTURES/workflows/website"
-validate_path "workflow/watch" "$FIXTURES/workflows/watch"
-validate_path "workflow/env-templates" "$FIXTURES/workflows/env-templates"
+# Every folder, so that a new fixture is checked without a line here.
+for dir in "$FIXTURES"/workflows/*/; do
+  validate_path "workflow/$(basename "$dir")" "${dir%/}"
+done
 validate_path "component/price (alone)" "$FIXTURES/workflows/env-templates/components/price"
 
 # --- kdeps add: the new step validates ---
@@ -355,8 +331,6 @@ install_roundtrip_path "install/agency-simple" "$FIXTURES/agencies/simple"
 
 echo
 if $RUN_TESTS; then
-  pkill -f "kdeps run.*kdeps-skill" 2>/dev/null || true
-  sleep 0.5
   export KDEPS_API_AUTH_TOKEN="skill-test-token"
 
   run_server_smoke "exec (HTTP smoke)" \
@@ -519,7 +493,8 @@ if $RUN_TESTS; then
   # surfacing its configured 400. Requires kdeps from 2026-06-12 or later;
   # older releases put web routes behind auth, so a 401 on "/" means SKIP.
   printf '%-40s ' "api-web (public UI + authed API)"
-  kdeps run "$FIXTURES/workflows/api-web" --port 17620 >/tmp/kdeps-skill-run.log 2>&1 &
+  apiweb_log=$(mktemp)
+  kdeps run "$FIXTURES/workflows/api-web" --port 17620 >"$apiweb_log" 2>&1 &
   apiweb_pid=$!
   ui_status=000
   for _ in $(seq 1 30); do
@@ -530,18 +505,20 @@ if $RUN_TESTS; then
   if [ "$ui_status" = "401" ]; then
     echo "SKIP (kdeps too old for public web routes)"
     SKIP=$((SKIP + 1))
-  elif [ "$ui_status" = "200" ] && curl -s http://127.0.0.1:17620/ | grep -q "api-web fixture" &&
+  elif [ "$ui_status" = "200" ] && curl -s http://127.0.0.1:17620/ | grep "api-web fixture" >/dev/null &&
     [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"text":"hi"}' http://127.0.0.1:17620/api/v1/echo)" = "401" ] &&
-    curl -sf -X POST -H "Authorization: Bearer skill-test-token" -H "Content-Type: application/json" -d '{"text":"hi"}' http://127.0.0.1:17620/api/v1/echo | grep -q "echo:hi" &&
+    curl -sf -X POST -H "Authorization: Bearer skill-test-token" -H "Content-Type: application/json" -d '{"text":"hi"}' http://127.0.0.1:17620/api/v1/echo | grep "echo:hi" >/dev/null &&
     [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer skill-test-token' -H 'Content-Type: application/json' -d '{"text":""}' http://127.0.0.1:17620/api/v1/echo)" = "400" ]; then
     echo "OK (run)"
     PASS=$((PASS + 1))
   else
     echo "FAIL (run)"
+    tail -20 "$apiweb_log"
     FAIL=$((FAIL + 1))
   fi
   kill "$apiweb_pid" 2>/dev/null || true
   wait "$apiweb_pid" 2>/dev/null || true
+  rm -f "$apiweb_log"
 fi
 
 echo

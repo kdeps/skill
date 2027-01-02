@@ -6,6 +6,14 @@
 long-running listeners: webhooks, websockets, polled tools, schedules, files,
 named pipes and chat services (Telegram, Slack, Discord, WhatsApp).
 
+Contents (find a section by its heading, and read only that part):
+
+- Sources
+- Prompt and skill input
+- Listeners (`input.listen`)
+- Interactive prompt (`interactive` source)
+- Reading input in resources
+
 ## Sources
 
 | Source | When to use | Server/listener started? |
@@ -304,7 +312,7 @@ kdeps run workflow.yaml --tick scans         # a folder: the oldest file; a poll
 
 ### Reminders and follow-ups (`later`)
 
-A job that `later_add` made (see `resources.md`) starts the whole workflow at its time, with
+A job that `later_add` made (see `references/documents.md`) starts the whole workflow at its time, with
 `input('text')`, the values of its `event`, `input('job')` and `input('from')` (the input of
 the run that made it). A job that was missed runs when kdeps starts again; `ttl: 1h` on the
 listener drops one that is too late. A failed job runs again after 1 and 5 minutes.
@@ -447,7 +455,7 @@ A webhook that answers `202` names the run: `{"run": "<id>"}`. A route with
 | same with `?wait=30s` | Answers when the run ends, at the latest after that time (55 s at most) |
 | `GET /_kdeps/runs/<id>/result` | The answer itself: status, headers and body, such as a file |
 | same, `Accept: text/event-stream` | One `step` event per step, then the final `state` |
-| `POST /_kdeps/runs/<id>/approve` or `/reject` | Decide a step with `approval:` (see resources.md) |
+| `POST /_kdeps/runs/<id>/approve` or `/reject` | Decide a step with `approval:` (see `references/resources.md`) |
 | `POST /_kdeps/runs/<id>/cancel` | Stop a run that is not finished |
 | `POST /_kdeps/runs/<id>/replay` | New run with the same event (`replayOf` in the answer) |
 | `GET /_kdeps/batches/<id>` | The runs of a `webhook.items` batch |

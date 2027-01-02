@@ -4,6 +4,34 @@ Functions and operators usable in any field that supports `{{ }}`
 interpolation and in expression lists (`before:`, `after:`,
 `validations.check`, `validations.skip`, `onError.expr`, `onError.when`).
 
+Contents (find a section by its heading, and read only that part):
+
+- Templates (Jinja2)
+- Core functions
+- Data handling
+- Data files: JSON lines, XML, YAML, TOML
+- Markdown, HTML and charts
+- Dates and numbers
+- Deadlines, working days and opening hours
+- Reports: CSV and tables
+- Arrays and strings
+- Lists and statistics
+- Combine tables
+- Check a model's work, and transcripts
+- Text forms
+- Patterns: get values out of a text
+- Compare two versions
+- Ids, hashes, signatures and tokens
+- Web addresses
+- Money, units and durations
+- Contact details
+- Places
+- QR codes and barcodes
+- Operators
+- Iteration context
+- Resource-specific accessors
+- Usage contexts
+
 ## Templates (Jinja2)
 
 A template changes a workflow, resource or component file when kdeps reads it, before
@@ -177,7 +205,7 @@ apiResponse:
 ```
 
 `kdeps run workflow.yaml > page.html` prints an answer that is not JSON as it is. The
-settings of `chart()` are those of `chart_write` in `references/resources.md`.
+settings of `chart()` are those of `chart_write` in `references/documents.md`.
 
 ## Dates and numbers
 
@@ -383,7 +411,7 @@ similarity('kitten', 'sitting')                         # 0.6154, from 0 to 1
 ```
 
 Put `diff(...)` in a prompt in place of both texts: fewer tokens, and the model cannot
-miss a change. For two files, use `compare_files` (`references/resources.md`).
+miss a change. For two files, use `compare_files` (`references/documents.md`).
 
 ## Ids, hashes, signatures and tokens
 
@@ -506,7 +534,7 @@ barcode('590123412345', {type: 'ean13'})            # the check digit is added; 
 
 Answer with it as `chart()`: the whole response, with `Content-Type: image/svg+xml`. For a
 file (`.png` for a chat or a PDF) and to read a code in a photo, use `qr_write` and
-`qr_read` (`references/resources.md`).
+`qr_read` (`references/documents.md`).
 
 ## Operators
 

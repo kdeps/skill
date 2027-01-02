@@ -5,6 +5,27 @@ TLS, input sources, `runtime:`), its session store under `session:`, and its
 stdin REPL under `repl:`. SQLite databases of the project go under `databases:`.
 All of them are optional.
 
+Contents (find a section by its heading, and read only that part):
+
+- apiServer (HTTP API)
+- webServer (static files / proxy)
+- runtime (under deploy)
+- Relative paths
+- scale (scale to zero, Kubernetes)
+- OpenTelemetry traces
+- Databases
+- SQL connections
+- session (persistent session state)
+- Limits on a run, and stops
+- Tokens and cost
+- Allowed hosts
+- Company network (proxy and certificate)
+- Personal data
+- Limits on what an agent may do
+- Update a running server
+- input and repl
+- Per-agent config overrides
+
 ## apiServer (HTTP API)
 
 ```yaml
@@ -406,7 +427,7 @@ kdeps doctor     # Network: reached ... through the proxy, or the cause and the 
 
 ## Personal data
 
-- Hide it from a hosted model with `guardrails.mask` (see `resources.md`).
+- Hide it from a hosted model with `guardrails.mask` (see `references/resources.md`).
 - kdeps keeps a conversation only for a chat with `loop.session`; `loop.keep: 30d` deletes old ones.
 - A route that lets a visitor delete their data. Use an id that the caller cannot choose:
 

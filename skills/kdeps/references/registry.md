@@ -72,7 +72,8 @@ tags: [invoice, pdf]
 
 It can repeat the other fields, and they must then match the project file.
 
-Scaffold from existing metadata (run from the package root):
+Scaffold from existing metadata (run from the package root). In a file that is there, only the
+name, version, type and description change; the license and tags stay. It needs PyYAML:
 
 ```bash
 scripts/scaffold-pkg.sh .    # in a project the skill created
