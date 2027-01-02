@@ -1,0 +1,36 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+kdeps: ">=3.50.0"     # type: file, feedback and alerts need this release
+
+metadata:
+  name: skill-test-upload-form
+  version: "1.0.0"
+  description: Skill fixture - a web page with a form that takes a file, and people can rate the answer
+  targetActionId: claim
+
+deploy:
+  alerts: {after: 3, remind: 2d}     # where the message goes: KDEPS_ALERT_TO
+  apiServer:
+    feedback: true   # people can rate an answer: kdeps feedback
+    hostIp: "127.0.0.1"
+    portNum: 17650
+    routes:
+      - {path: /claim, methods: [POST], description: Send a claim}
+
+  # The page for people (kdeps add page), on the same port.
+  webServer:
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+
+evals:
+  - name: takes a PDF
+    request: {method: POST, path: /claim, body: {name: Ann, amount: "12"}, files: {receipt: data/receipt.pdf}}
+    assert: {status: 200}
+  - name: refuses a text file
+    request: {method: POST, path: /claim, body: {name: Ann, amount: "12"}, files: {receipt: data/receipt.txt}}
+    assert: {status: 400}
+  - name: needs the receipt
+    request: {method: POST, path: /claim, body: {name: Ann, amount: 12}}
+    assert: {status: 400}

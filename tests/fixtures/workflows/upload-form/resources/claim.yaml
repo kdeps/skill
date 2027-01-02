@@ -1,0 +1,14 @@
+actionId: claim
+validations:
+  routes: [/claim]
+  methods: [POST]
+  required: [name, amount, receipt]
+  rules:
+    - {field: name, type: string, maxLength: 80, description: Your first and last name}
+    - {field: amount, type: number, minimum: 1, maximum: 5000}
+    - {field: kind, type: string, enum: [travel, food, other]}
+    - {field: receipt, type: file, accept: [.pdf, image/*], maxItems: 2}
+apiResponse:
+  response:
+    message: "Thanks {{ get('name') }}"
+    files: "{{ info('filecount') }}"

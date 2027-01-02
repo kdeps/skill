@@ -33,7 +33,7 @@ entirely when `apiServer` handles HTTP and nothing else is needed.
 ### API (HTTP)
 
 Default for workflows with `deploy.apiServer`. Request params, headers, JSON
-body, and uploads are read via `get('key')`, `input('key')`, or `file('*.pdf')`.
+body, and uploads are read via `get('key')` or `input('key')`.
 
 ```yaml
 deploy:
@@ -57,6 +57,18 @@ each field name.
 `request.file('file')` is the text of the upload in the form field `file`, or
 `nil` with no upload: check `request.file('file') != nil` and read a CSV upload
 with `fromCSV(request.file('file'))`.
+
+To refuse a request with no file or with another kind, name the field in `validations:`. The path
+is then `get('receipt', 'filepath')`:
+
+```yaml
+validations:
+  required: [receipt]
+  rules:
+    - {field: receipt, type: file, accept: [.pdf, image/*], maxItems: 2}   # endings and media types
+```
+
+`accept` trusts the media type that the caller sends: it finds mistakes, not attacks.
 
 Helper workflow (no HTTP server; another agent of the same agency calls it with `agent:`):
 
@@ -497,7 +509,8 @@ when the steps need one field, the line fills it; for more fields, type JSON
 |---|---|
 | `get('q')` | Auto-detect: param, body field, prior resource output |
 | `input('q')` | Strictly request inputs (params, headers, body, component `with:`) |
-| `file('*.pdf')` | Uploaded or local file content by glob |
+| `file('notes/*.md')` | Text of the files of the project by glob, as a list; not of uploads |
+| `get('receipt', 'filepath')` | Path of the upload in the form field `receipt` |
 | `request.files()` | Paths of all uploaded files |
 | `request.file('name')` | Text of the upload in the form field `name`, or `nil` |
 | `info('path')` | Request metadata: method, path, sessionId, filecount |

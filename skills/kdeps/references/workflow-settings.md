@@ -49,6 +49,7 @@ deploy:
       burst: 10               # the most at once (no burst: the value of requestsPerMinute);
                               # per client (its token name, else its IP), for the whole
                               # server, never per route; wrong tokens count
+    feedback: true            # people can rate an answer: references/running.md
     maxBodyBytes: 1048576     # 1 MB; 413 when exceeded; the default is 10 MB
     trustedProxies:           # honor X-Forwarded-For only from these CIDRs; list EVERY proxy:
                               # the client is the last entry not listed here
@@ -110,7 +111,7 @@ Rate limits and idempotency keys then count per client, the run log shows
 change; remove the line of a client to take its token away.
 
 `kdeps export openapi [path] --server URL --output FILE` writes an OpenAPI file for
-the routes. It has the fields that `validations:` names (`required`, `rules`,
+the routes, with the `description:` of each route: read it before you share the file. It has the fields that `validations:` names (`required`, `rules`,
 `params`), not one that a step only reads with `get()`.
 
 A 429 has the seconds to wait in `Retry-After`; so has the 503 at `maxConcurrent`.
@@ -208,7 +209,8 @@ deploy:
     pythonVersion: "3.12"
     pythonPackages: [pandas, requests]
     osPackages: [ffmpeg]
-    installOllama: true   # opt-in: bake the ollama server into Docker/ISO builds
+    installOllama: false  # true: the Ollama server is in the image; false: never. Left out: when a
+                          # chat step uses Ollama
     env:
       MY_FLAG: "value"
 ```
@@ -260,16 +262,22 @@ Chat resources run on the **file backend (llamafile)** unless configured
 otherwise: model aliases like `llama3.2:1b` resolve to Mozilla llamafiles,
 auto-downloaded to `~/.kdeps/models` and self-served locally. No ollama or
 other server is installed in images by default; the referenced llamafiles are
-pre-baked instead. To use ollama, set `installOllama: true` and pin the
-runtime backend:
+pre-baked instead. To use ollama, write `backend: ollama` on the chat step, or pin the
+backend for all steps:
 
 ```yaml
 deploy:
   runtime:
-    installOllama: true
     env:
       KDEPS_DEFAULT_BACKEND: ollama
 ```
+
+`kdeps build` then puts Ollama in the image, and the container downloads the models at its start.
+Keep them with `-v ollama-models:/app/.ollama/models`, or build with `KDEPS_OFFLINE_MODE=true` to
+have them in the image. When Ollama runs outside the image,
+set `installOllama: false` and give the container `OLLAMA_HOST=http://HOST:11434`. Mount what
+the agent saves (sessions, memory, saved values): `-v NAME-state:/home/kdeps/.kdeps`. The
+`docker-compose.yml` of `kdeps build --to package` has that volume.
 
 ## Databases
 
@@ -350,6 +358,7 @@ deploy:
   kdeps ends the runs and their commands, and the callers get a `503`.
 - `docker-compose.yml` and `kdeps build --to k8s` have a stop time that fits `drain`. Plain
   `docker stop` waits 10 seconds only: use `docker stop -t 85 NAME`.
+- To hear about a failure, set `KDEPS_ALERT_TO`: `references/running.md`.
 - When the workflow process crashes, open requests get a `502` and the next request starts
   it again. With `scale.min: 1`, `kdeps run` exits: use a restart policy.
 - `GET /health` does not wake or keep up a sleeping workflow, and `rateLimit` and

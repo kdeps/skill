@@ -217,6 +217,35 @@ website_check() {
     curl -sf -H "$auth" "$url$run?wait=30s" | grep '"state":"done"' | grep "within 45 days" | grep 'old.html' >/dev/null
 }
 
+# A page, an upload that a person rates, and a stop, all with an agent in the background.
+# A copy in a HOME of its own: kdeps stop and kdeps feedback then see only this agent.
+upload_form_check() {
+  local dir url=http://127.0.0.1:17650 rate status
+  dir=$(mktemp -d)
+  cp -R "$FIXTURES/workflows/upload-form/." "$dir/"
+  rm -r "$dir/public"                          # kdeps add page makes it again
+  (
+    export HOME="$dir/home"
+    mkdir -p "$HOME" && cd "$dir" &&
+      kdeps add page | grep "POST /claim: name, amount (number), kind? (choice), receipt (file)" &&
+      kdeps run --background &&
+      curl -sf "$url/" | grep "kdeps-forms" >/dev/null &&
+      rate=$(curl -sf -H "Authorization: Bearer skill-test-token" -F name=Ann -F amount=12 \
+        -F receipt=@data/receipt.pdf "$url/claim" | sed -n 's/.*"feedback":"\([^"]*\)".*/\1/p') &&
+      [ -n "$rate" ] &&
+      curl -sf -X POST -H 'Content-Type: application/json' "$url$rate" -d '{"good":false,"comment":"no total"}' &&
+      kdeps feedback | grep "no total" &&
+      kdeps history | grep "kdeps add page" &&
+      kdeps running | grep skill-test-upload-form
+    status=$?
+    kdeps stop || status=1
+    exit $status
+  )
+  status=$?
+  rm -rf "$dir"
+  return $status
+}
+
 web_app_check() {
   local url="$1" jar status
   jar=$(mktemp)
@@ -346,7 +375,7 @@ if $RUN_TESTS; then
   run_smoke "error-answers (kdeps test evals)" \
     "kdeps test \"$FIXTURES/workflows/error-answers\""
 
-  for name in later listen-bot file-answer web-app own-connector env-templates store-data personal-data functions component-caller/components/uppercase; do
+  for name in upload-form later listen-bot file-answer web-app own-connector env-templates store-data personal-data functions component-caller/components/uppercase; do
     run_smoke "$name (kdeps test evals)" \
       "kdeps test \"$FIXTURES/workflows/$name\""
   done
@@ -411,6 +440,8 @@ if $RUN_TESTS; then
   run_smoke "watch (--tick of a folder)" \
     "(cd \"$WATCH_DIR\" && kdeps run \"$FIXTURES/workflows/watch\" --tick inbox 2>/dev/null) | grep -q 'file: a.txt'"
   rm -rf "$WATCH_DIR"
+
+  run_smoke "upload-form (page, background, rating)" upload_form_check
 
   # A login gives a new session ID, and a logout empties the session.
   run_server_smoke "web-app (login, logout, spa)" \
