@@ -300,7 +300,7 @@ Shipped components called through `component:`:
 | `generate_image` | `prompt`, `size`, `quality`, `format`, `outputFile`; the output is the path of the picture |
 
 For the full schema (chat groups, component inputs, onError), read
-`references/resources.md`.
+`references/resources.md`; for the components that read or make files, `references/documents.md`.
 
 Optional per-resource fields: `description`, `category`,
 `flow:` with `requires:`, `items:` (run once per list item; read

@@ -186,6 +186,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`. The schema starts with `type: object` and `properties:`; with the fields straight below `schema:`, nothing is checked.
 - An `apiResponse:` step in the middle has its values in `data`: `output('totals').data.revenue`.
 - To sort, translate, collect details, read an invoice, answer from documents or tables, write to a length, find themes, score or match lists, correct or summarize a text, or get tasks out of a meeting, use the ready-made key of `harness.output`, not a schema and a long prompt: `references/answer-forms.md`.
+- `loop: true`, or a `loop:` with no `tools:`, gives the model every built-in tool, the shell (`bash_exec`) too, with the rights of the user. Name only the tools that the task needs: `loop: {tools: [web_search]}`. When other people can reach the agent, or it reads texts of strangers (emails, web pages), also set `KDEPS_PERMISSION_MODE=read-only`, or put `approval:` on the step that changes something (`references/workflow-settings.md`, "Limits on what an agent may do").
 - A plain `get('field')` also reads a header. For a field that `rules:` or `check:` checked, write `get('field', 'param')`.
 
 The full lists: `references/rules.md` and `references/mistakes.md`.
@@ -198,7 +199,8 @@ Read a file only when the task needs it. Each one starts with what it holds.
 |---|---|
 | Anything more about one workflow: `kdeps run` forms, which local model fits which job, the inputs of each component, chat history, streaming, a web page | `references/agent.md` |
 | Move a script, a LangChain program or an n8n flow to kdeps | `references/agent.md`, "A script or a flow that the user has" |
-| A model step, the agent loop (`loop:`), structured output, RAG, error handling (`onError`), each resource key | `references/resources.md` |
+| A model step, the agent loop (`loop:`), structured output, RAG, an HTTP request, SQL, a script, error handling (`onError`), each resource key | `references/resources.md` |
+| A step that reads or makes a file (PDF, Word, Excel, a picture, a chart, a zip), reads a website, queries a table, plans something for later, or works with a calendar, sound or a file server | `references/documents.md` |
 | Sort messages, translate, collect a booking, read an invoice, answer with the source, ask questions about a table, write to rules, find themes, score and rank, match two lists, correct, summarize, tasks of a meeting | `references/answer-forms.md` |
 | The tools that a model can call, and how to limit them | `references/tools.md` |
 | An expression: functions, dates, lists, tables, `'session'` and `'saved'` values | `references/expressions.md` |
@@ -261,7 +263,8 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 
 | File | Contents |
 |---|---|
-| `references/resources.md` | Full schema per resource action, browser and computer use, websites, files on a server, `table_query`, `later_add`, Excel, Word, PDF and calendar components |
+| `references/resources.md` | `chat`, `agent`, `component`, `apiResponse`, the fields of every step, and the components for HTTP, SQL, scripts, files, git, search, embeddings, browser and computer use |
+| `references/documents.md` | The components for Excel, Word, PDF and data files, websites, files on a server, `table_query`, `later_add`, pictures, charts, QR codes, sound, calendars and feeds |
 | `references/answer-forms.md` | `harness.output`: `choices`, `translate`, `collect`, `extract`, `cite`, `write`, `query`, `themes`, `score`, `match`, `correct`, `summary`, `tasks`, and their mocks |
 | `references/expressions.md` | Functions, operators, `'session'` and `'saved'` values, dates, numbers, CSV and tables, lists and statistics, deadlines and working days, joins and pivots, `fill()`, text forms, patterns, compare, ids and tokens, web addresses, money and units, contact details, places, QR codes, templates (`{{ env.X }}`, `.j2`) |
 | `references/workflow-input.md` | `deploy.input` sources, listeners (`poll.watch`, `folder:`, `schedule.at`, `later:`), run control, MCP and A2A serving, discovery cards, prompt and skill input |

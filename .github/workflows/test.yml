@@ -5,20 +5,50 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # What the skill installs can break with no change here: a release asset, a package, a service.
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash # with pipefail, so a failed download fails its step
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install the pinned kdeps
         run: |
           V="v$(sed -n 's/^  kdeps: "\([^"]*\)".*/\1/p' skills/kdeps/SKILL.md)"
-          curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
+          curl --retry 3 -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
 
       - name: Add kdeps to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check the shell scripts
+        run: shellcheck --severity=warning skills/kdeps/scripts/*.sh tests/*.sh
+
+      - name: Check the docs against kdeps
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r tests/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" tests/check_docs.py
+
+      - name: Check scaffold-pkg.sh
+        run: ./tests/check_scaffold.sh
 
       - name: Validate fixtures
         run: ./tests/validate.sh
@@ -28,13 +58,16 @@ jobs:
 
   smoke:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install the pinned kdeps
         run: |
           V="v$(sed -n 's/^  kdeps: "\([^"]*\)".*/\1/p' skills/kdeps/SKILL.md)"
-          curl -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
+          curl --retry 3 -LsSf "https://raw.githubusercontent.com/kdeps/kdeps/$V/install.sh" | sh -s -- "$V"
 
       - name: Add kdeps to PATH
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"

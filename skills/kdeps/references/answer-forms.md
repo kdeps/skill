@@ -89,7 +89,7 @@ chat:
 - A text that did not work stays in the source language, and is in `check`.
 - Without a model, `checkTranslation(file('en.json'), file('nl.json'))` gives `ok`, `missing`,
   `broken`, `same` and `extra`.
-- Word, PowerPoint and Excel: three steps with `office_texts` (`references/resources.md`).
+- Word, PowerPoint and Excel: three steps with `office_texts` (`references/documents.md`).
 
 ## Details from a person (`collect`)
 
