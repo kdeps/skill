@@ -4,11 +4,18 @@ permissions: {contents: read}
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {agent: [nora, bike-shop-agent, support-triage, weather-rain-alert]}}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {d: built, u: "https://example.com"}
+          - {d: built, u: "https://go.dev/blog/go1.22"}
+          - {d: short, u: "https://go.dev/blog/go1.22"}
+          - {d: plain, u: "https://go.dev/blog/go1.22 https://example.com"}
+          - {d: plain, u: "https://en.wikipedia.org/wiki/Tea"}
+          - {d: chat, u: ""}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
-      - if: matrix.agent != 'bike-shop-agent'
-        run: curl -LsSf https://astral.sh/uv/install.sh | sh
-      - run: bash tmp-ai/run.sh ${{ matrix.agent }} 2>&1
+      - run: bash tmp-ai/run.sh ${{ matrix.d }} "${{ matrix.u }}" 2>&1

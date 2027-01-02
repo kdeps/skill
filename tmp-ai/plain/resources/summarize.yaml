@@ -1,0 +1,10 @@
+actionId: summarize
+flow:
+  requires: [fetch]
+chat:
+  model: {name: ministral3, timeout: 5m}
+  context:
+    scenario:
+      - role: system
+        prompt: Summarize the web page in exactly three sentences. Use only what the page says. No headings, no lists.
+    prompt: "{{ truncate(output('fetch'), 20000) }}"

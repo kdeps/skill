@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: llm
+name: LLM Chat
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/chat]
+  required: [q]          # kdeps run prints a curl command that sends every required field
+  rules:
+    - {field: q, type: string}
+  check:
+    - get('q') != ''
+  error:
+    code: 400
+    message: "'q' is required"
+
+chat:
+  model:
+    # PyBot: a rule-based chatbot with no model weights (14 MB download).
+    # For a language model, run: kdeps model llama3.2 (1B, 1.1 GB llamafile, offline).
+    # For better answers and tool calls, run: kdeps model ministral3 (3B, 3.2 GB).
+    # Default backend is "file": the model runs as a local server, no install needed.
+    # To use ollama instead: set KDEPS_DEFAULT_BACKEND=ollama and installOllama: true in workflow.yaml
+    name: llama3.2
+    timeout: 60s
+  context:
+    scenario:
+      # Who the agent is and how it answers. Write your own text here.
+      # A language model follows it. PyBot does not: it has fixed answers.
+      - role: system
+        prompt: |
+          You are a helpful assistant.
+          Answer in a few short sentences.
+    # What the model gets for each request: q is the question of the user.
+    prompt: |
+      Facts about the shop:
+      {{ file('notes.txt') }}
+
+      Question: {{ get('q') }}
+  # The agent remembers the conversation of each browser, so that "And the second one?" works.
+  # To answer each question by itself, delete these three lines.
+  loop:
+    tools: none                                                          # it talks only: no tools
+    session: "{{ info('sessionId') }}"
