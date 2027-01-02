@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: response
+name: API Response
+
+flow:
+  requires:
+    - summarize
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/summarize]
+
+apiResponse:
+  success: true
+  response:
+    url: "{{ get('url', 'param') }}"
+    summary: "{{ output('summarize').message.content }}"

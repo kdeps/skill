@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: fetch
+name: Read the web page
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/summarize]
+  required: [url]
+  rules:
+    - {field: url, type: string}
+  check:
+    - get('url', 'param') != ''
+  error:
+    code: 400
+    message: "'url' is required"
+
+component:
+  name: web_scraper
+  with:
+    url: "{{ get('url', 'param') }}"

@@ -9,9 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {d: summary, u: "https://en.wikipedia.org/wiki/Tea"}
-          - {d: summary, u: "https://go.dev/blog/go1.22 https://example.com"}
-          - {d: chat, u: ""}
+          - {d: summary, u: "https://en.wikipedia.org/wiki/Tea https://en.wikipedia.org/wiki/Moon"}
+          - {d: llama, u: "https://en.wikipedia.org/wiki/Tea https://en.wikipedia.org/wiki/Moon"}
+          - {d: s3000, u: "https://en.wikipedia.org/wiki/Tea https://en.wikipedia.org/wiki/Moon"}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}

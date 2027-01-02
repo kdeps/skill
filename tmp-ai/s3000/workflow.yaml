@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/workflow.json
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: page-summary
+  description: Reads a web page and answers with a summary of three sentences
+  version: "1.0.0"
+  targetActionId: response
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 16395
+    routes:
+      - path: /api/v1/summarize
+        methods: [POST]
+        description: Summarize the web page at the address "url" in three sentences
+
+# kdeps test runs these cases in-process, with no port bound.
+# They need no model and no network.
+evals:
+  - name: health
+    request:
+      path: /health
+    assert:
+      status: 200
+
+  - name: rejects a missing address
+    request:
+      method: POST
+      path: /api/v1/summarize
+      body:
+        url: ""
+    assert:
+      status: 400
+
+  - name: summarizes a page
+    request:
+      method: POST
+      path: /api/v1/summarize
+      body:
+        url: "https://example.com/article"
+    mock:
+      fetch: "Page Title: Example\n\nContent\nThe text of the article."
+      summarize: "First sentence. Second sentence. Third sentence."
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.summary
+            equals: "First sentence. Second sentence. Third sentence."
+          - path: $.data.url
+            equals: "https://example.com/article"

@@ -1,4 +1,4 @@
-# nora
+# page-summary
 
 AI agent powered by kdeps
 
@@ -86,7 +86,7 @@ Other editors: https://kdeps.com/reference/editors
 ## Project Structure
 
 ```
-nora/
+page-summary/
 ├── workflow.yaml        # Workflow config: API server, routing, target resource
 ├── public/
 │   └── index.html       # Web page: asks the API a question
@@ -144,11 +144,11 @@ HTTPS, and a token for each person. Before other people can reach the agent:
 To package it, as one file, one binary or a Docker image:
 
 ```bash
-kdeps build --to package .                               # -> nora-1.0.0.kdeps
-kdeps build --to binary nora-1.0.0.kdeps   # one binary per OS, no Docker (--arch linux-amd64 for one)
-kdeps build nora-1.0.0.kdeps               # or a Docker image nora:1.0.0
+kdeps build --to package .                               # -> page-summary-1.0.0.kdeps
+kdeps build --to binary page-summary-1.0.0.kdeps   # one binary per OS, no Docker (--arch linux-amd64 for one)
+kdeps build page-summary-1.0.0.kdeps               # or a Docker image page-summary:1.0.0
 
 # Run the image with the token of this computer
 export KDEPS_API_AUTH_TOKEN="$(kdeps config --token)"
-docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN nora:1.0.0
+docker run -p 16395:16395 -e KDEPS_API_AUTH_TOKEN page-summary:1.0.0
 ```
