@@ -252,7 +252,7 @@ kdeps run --dev         # one real request works
 kdeps verify .          # only before you share or publish it
 ```
 
-A text for a local model: at most 6000 characters, with `timeout: 5m`, or the answer takes minutes on a computer with no
+A text for a local model: at most 3000 characters, with `timeout: 5m`, or the answer takes minutes on a computer with no
 graphics card (`references/agent.md`). With a model that you could not run here, say that in your last message. For a user who does not
 program, `references/hand-over.md` has what that message says, and a file that starts the agent with a
 double-click.

@@ -330,11 +330,13 @@ Which local model for which job (measured on 4 CPU cores with no graphics card):
 | Write to a customer, such as the reply to a review | `ministral3` | `llama3.2` said sorry for things that nobody wrote, and began with "Here is a potential reply" |
 | Call tools in an agent loop (`loop:`) | `qwen3.5:4b` (3.9 GB) | Smaller models describe a tool call in text or answer from their own knowledge. The first answer takes minutes |
 
-How much text: on that computer, `ministral3` needed one to two minutes to summarize
-a page of 6000 characters, and a long web page cut at 20 000 characters ran into `timeout: 5m`. Cut a web page or a document before the prompt,
-`{{ truncate(output('fetch'), 6000) }}`, set `timeout: 5m`, and tell the user that the model reads
-only the start. For a whole long text, use a cloud model, or `summary` of
-`references/answer-forms.md` in a job that nobody waits for.
+How much text: on that computer, `ministral3` summarized the first 3000 characters of a Wikipedia
+page in 50 seconds. 6000 characters took two and a half to three minutes, and 20 000 ran into `timeout: 5m`.
+Cut a web page or a document before the prompt, `{{ truncate(output('fetch'), 3000) }}`, set
+`timeout: 5m`, and tell the user that the model reads only the start (`web_scraper` gives the title and the
+headings of the page first). `llama3.2` read 6000 characters in 40 seconds, and got a fact wrong. For a
+whole long text, use a cloud model, or `summary` of `references/answer-forms.md` in a job that
+nobody waits for.
 
 A draft for a customer: a model that does not know the facts makes them up (`ministral3` wrote "we
 do not have a store in Utrecht"). Give it the facts in the prompt, or write in the role: `When the
