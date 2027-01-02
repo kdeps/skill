@@ -22,7 +22,10 @@ metadata:
 This skill targets kdeps **v3.50.0**. Every key, command and example here is
 checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.50.0 or
 newer, keep it. An older one: `kdeps upgrade --self`, or the command that it prints for Homebrew.
-When there is none, install it, with no administrator rights:
+When there is none, show the user the command for their computer, say what it does, and run it only
+after a yes. It needs no administrator rights. The script downloads the newest release from GitHub,
+stops when the SHA-256 checksum is wrong, puts `kdeps` in `~/.local/bin` and adds that folder to the
+`PATH`. A user who wants to read it first can open the address in a browser.
 
 ```bash
 brew install kdeps/tap/kdeps                                                    # macOS or Linux with Homebrew
@@ -99,7 +102,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    kdeps add http_request fetch --with url=https://example.com   # a ready-made step (a component)
    kdeps add python total           # a script; needs uv on the computer (references/resources.md)
    kdeps add chat summarize         # a model step; --before STEP when another step than the last reads it
-   kdeps add curl URL -H "Authorization: Bearer KEY"   # a step from a curl example; the key goes to .env
+   kdeps add curl URL -H 'Authorization: Bearer $CRM_TOKEN'   # a step from a curl example; the name of the key, never the key
    kdeps add openapi openapi.json   # the calls of a service; add one by its name (references/connectors.md)
    ```
 
@@ -187,6 +190,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 - A value needs `{{ }}`: `answer: "{{ output('llm').message.content }}"`. With quotes around it.
 - Never paste `{{ get(...) }}` into a `python` `script:` or an `exec` `command:`. Pass it in `env:` or `stdin:`.
 - No credentials in `workflow.yaml`. Use `.env` next to it, `~/.kdeps/config.yaml`, or `secret('NAME')`.
+- Never ask for a key or a password in the chat, never write one in a command, and do not print `.env`. Tell the user the name of the variable: they write the value in `.env`, or run `kdeps secret set NAME` in their own terminal. When they paste one in the chat, do not repeat it, and advise a new key.
 - The `targetActionId` step answers every route. When steps have `methods:` or `routes:`, list each served method and route in the `validations` of the target step, and take the branch that ran: `output('added') ?? output('listed')`.
 - A chat step with `harness.output.schema` gives the parsed JSON (`output('classify').category`), not `.message.content`. The schema starts with `type: object` and `properties:`; with the fields straight below `schema:`, nothing is checked.
 - An `apiResponse:` step in the middle has its values in `data`: `output('totals').data.revenue`.
