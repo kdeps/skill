@@ -297,6 +297,12 @@ Other transports: `fifo:` (named pipe), `websocket:` (connect, identify,
 heartbeat). Templates in listener blocks use Go template syntax over `.event`,
 `.cursor`, `.item`, `.body` and `.headers` - not kdeps expressions.
 
+A schedule does not run the times that it missed while the computer was off. For a user whose computer
+is not always on: `cron: "*/10 7-18 * * mon-fri"`, in each step that does work
+`skip: ["get('lastDay', 'saved', '') == formatDate(now(), 'YYYY-MM-DD')"]`, and in `after:` of the last
+one `set('lastDay', formatDate(now(), 'YYYY-MM-DD'), 'saved')`. So it runs one time a day, and a step that
+failed is tried again 10 minutes later.
+
 Per-listener queue controls:
 
 | Key | Effect |

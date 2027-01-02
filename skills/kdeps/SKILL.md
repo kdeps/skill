@@ -80,6 +80,8 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    | The description | `metadata.description` in `workflow.yaml`: `kdeps verify` warns about the text of `kdeps new` |
    | Data that the model must know | A step with `kdeps add COMPONENT ID --before llm`, read in `prompt:` of `resources/llm.yaml` |
 
+   Ask first if the task needs a model. To compare, count, look up, sort by a date or fill in a form, use functions and components: exact answers, at once, with no download. Keep the model for what only language can do.
+
 2. **Look a thing up before you write it.** None of these needs a project.
 
    ```bash
@@ -164,7 +166,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 
    ```bash
    kdeps run --dev                  # loads a file again when you save it, and makes an API token
-                                    # without --dev: export KDEPS_API_AUTH_TOKEN=... first
+                                    # without --dev or --share: export KDEPS_API_AUTH_TOKEN=... first
    kdeps model llama3.2             # optional: a real local model (1.1 GB) in place of PyBot
    ```
 
@@ -214,6 +216,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | Two or more agents that call each other | `references/agency.md` |
 | Every form of an eval: a step that fails (`fail:`), a second request (`then:`), an event, what a step received (`assert.steps`), saved values, judges; a failed request again (`kdeps replay`), two models or prompts (`kdeps compare`), the steps of a project (`kdeps map`); `kdeps verify`; work in a team | `references/verify.md` |
 | A web page with a form, a link for a phone or a colleague, run in the background, take a change back, ratings of answers, a message when an agent fails | `references/running.md` |
+| The last message to a user who does not program, a file to double-click, colleagues in the office, a copy for a friend | `references/hand-over.md` |
 | Put an agent online for other people: a server, HTTPS, a token for each person | `references/online.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
@@ -231,6 +234,10 @@ kdeps test              # each behavior has a case, and all pass
 kdeps run --dev         # one real request works
 kdeps verify .          # only before you share or publish it
 ```
+
+With a model that you could not run here, say that in your last message. For a user who does not
+program, `references/hand-over.md` has what that message says, and a file that starts the agent with a
+double-click.
 
 ## What to create
 
@@ -283,5 +290,6 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | `references/mistakes.md` | Every known mistake, with the correction |
 | `references/older-releases.md` | Keys and behavior that 3.49.0 and 3.48.0 do not have |
 | `references/running.md` | `kdeps add page`, `run --share`, `run --background` with `running`, `logs`, `restart` and `stop`, `undo` and `history`, `feedback`, `alerts` |
+| `references/hand-over.md` | What to tell the user, start files for Mac and Windows, tokens for colleagues, a package for a friend, a tunnel, privacy |
 | `references/online.md` | A Linux server with Caddy and systemd, tokens for people, the checks from outside, Docker |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |

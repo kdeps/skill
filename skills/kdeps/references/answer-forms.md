@@ -183,6 +183,13 @@ chat:
 - `sources` has `source` (the file), `place` (headings, page, row), `quote` (a copy of your
   text) and `passage`. `found: false` gives `notFound` as the `answer`.
 - Without `from`, the texts are `context.files`: a question about one upload needs no index.
+- For one short file, no index: `from: "{{ file('notes.txt') }}"`. A change of the file counts at the
+  next question.
+- It answers in the language of the question by itself. Do not name languages in `note:` or in the
+  role: with "Answer a German question in German, and an English question in English",
+  `ministral3` answered every question in German.
+- For follow-up questions, give the last messages in `context.messages`.
+- A greeting or a "thank you" is a question with no answer: answer it with a fixed text and a `skip:`.
 - Fill the index with `load_document` (`source: docs`, `sections: true`) and `embedding` with
   `operation: replace` on a route of its own.
 
@@ -320,7 +327,7 @@ in the text. To try that, run the step with a real model.
 | `choices` | the label: `sort: bug` |
 | `translate`, `write` | the text |
 | `collect`, `extract` | the values: `read: {number: A-17, total: 131}` |
-| `cite` | the answer; `""` is a question with no answer |
+| `cite` | the answer as a text, not a record; `""` is a question with no answer. kdeps compares its numbers with the texts |
 | `query` | the query: `"SELECT COUNT(*) AS n FROM orders"`; `NONE` has no answer |
 | `themes` | the words that put a comment in a theme: `{Delivery: [late, parcel]}` |
 | `score` | a level for each text, or the words that give it: `rate: {need: {yes: [clinic, salon]}}` |

@@ -87,6 +87,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     connectors.md           # connectors, secrets vault, MCP and A2A clients, OAuth2
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
     running.md              # a page, --share, background, undo, feedback, alerts
+    hand-over.md            # what to tell the user, start files, copies for other people
     online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
     older-releases.md       # what kdeps 3.49.0 and 3.48.0 do not have, or does differently

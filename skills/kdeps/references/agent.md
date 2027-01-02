@@ -327,7 +327,13 @@ Which local model for which job (measured on 4 CPU cores with no graphics card):
 |---|---|---|
 | Answer in a chat, or summarize a short text | `llama3.2` (1.1 GB) | Answers in seconds |
 | Sort a text into classes, fill fixed fields, or write a digest of several items: use the keys of `references/answer-forms.md` | `ministral3` (3.2 GB) | `llama3.2` got about half of the classes wrong and invented items |
+| Write to a customer, such as the reply to a review | `ministral3` | `llama3.2` said sorry for things that nobody wrote, and began with "Here is a potential reply" |
 | Call tools in an agent loop (`loop:`) | `qwen3.5:4b` (3.9 GB) | Smaller models describe a tool call in text or answer from their own knowledge. The first answer takes minutes |
+
+Answers in the language of the question: most models do this by themselves. Name no language in the role:
+"Answer an English question in English, and a German question in German" made `ministral3` answer English
+questions in German. When it is needed: `The language of your answer is always the language of the
+question, not of these notes.` Test a question in each language with the real model.
 
 To answer questions from the documents of the user, start with RAG (an `embedding` step
 that indexes, then a chat step that gets the parts that match): one model call, seconds for

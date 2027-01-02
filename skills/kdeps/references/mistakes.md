@@ -56,7 +56,11 @@ Read this when `kdeps validate` passes but the project does something else than 
 - Giving a component a `deploy:` or `settings:` block (not allowed).
 - Listing transitive dependencies in `requires:` (direct only).
 - Forgetting `KDEPS_API_AUTH_TOKEN` when `apiServer` is configured -- kdeps
-  refuses to start without it.
+  refuses to start without it, except with `--dev` or `--share`, which make and save one.
+- Naming a value of `let` like a function: `{{ let first = ...; first }}` fails at each request with
+  `cannot redeclare builtin first`, and `kdeps validate` of 3.50.0 does not see it. The same for `all`,
+  `one`, `map`, `filter`, `count`, `sum`, `min`, `max`, `last`, `now`, `date`. Write `let firstRow = ...`.
+  Try a long expression with `kdeps eval`.
 - Writing `gt`, `notIn`, `is string` or the bare name of a request field (`q != ''`) in an
   expression: the workflow does not start. Write `>`, `not in`, `type(x) == 'string'` and
   `get('q')`. Only a value that a step stored with `set('name', ...)` reads by its name.
