@@ -16,6 +16,7 @@ Contents (find a section by its heading, and read only that part):
 - chat (LLM)
 - http_request (component)
 - sql (component)
+- Programs that a step needs
 - python (component)
 - exec (component)
 - file (component)
@@ -679,6 +680,24 @@ params: {min: 30, ids: "{{ get('ids') }}"}     # names; a list fills IN
 - To change only the fields that are in the request: `SET item = COALESCE($1, item)`.
 - A failed connection or statement fails the step; use `flow.onError` for it.
 - A PostgreSQL server on another host with no TLS needs `?sslmode=disable`.
+
+## Programs that a step needs
+
+Some steps run another program, which the person installs one time. `kdeps validate` does
+not say that it is missing: the step fails when it runs. `kdeps doctor` looks only for
+Python 3. Before you hand over a project with such a step, tell the person what to install;
+<https://kdeps.com/workflow/programs> has the commands for macOS, Linux and Windows.
+
+| Step or tool | Needs |
+|---|---|
+| `python`, `browser`, `browser_session`, `computer_use` | uv (see `python` below) |
+| `file`, `read_file`, `write_file`, `edit_file`, `list_files`, `tail_file`, `md5_file`, `email_send`, `email_read`, `web_search`, `web_scraper`, `wikipedia`, `feed_read`, `hf_search`, `hf_repo_files`, `sql_query`, `sql_list_tables`, `sql_describe_table`, `calculator`, `mcp`, `a2a`, `clipboard_copy` | Python 3 |
+| `git` | git and Python 3; an image needs `osPackages: [git]` |
+| `ocr_image`, `ocr_pdf` | tesseract; `ocr_pdf` also uv |
+| `speak_text_offline` | `espeak-ng` |
+| `transcribe_audio_offline` | `whisper-cli` and a model file |
+| `load_document` of `.epub`, `.rtf` | pandoc |
+| `bash_exec` on Windows | bash |
 
 ## python (component)
 
