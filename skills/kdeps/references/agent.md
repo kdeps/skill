@@ -75,7 +75,6 @@ deploy:
   #   pythonVersion: "3.12"
   #   pythonPackages: [pandas]
   #   osPackages: [ffmpeg]
-  #   installOllama: true   # opt-in: bake the ollama server into builds (default backend is llamafile)
   #   env:
   #     SOME_FLAG: "value"    # applies to local runs and Docker; process env wins locally
 ```
@@ -398,6 +397,27 @@ Set `model.streaming: true` and send the request with
 `references/resources.md`.
 
 ### Browser UI in front of the API
+
+`kdeps add page` writes `public/index.html` with a form for each route, and adds `webServer`. Do
+not write such a page by hand. The fields come from `validations:` (`required`, `rules`) and from
+what the steps read with `get()`; `description:` of a rule is the help text, `description:` of the
+route the title.
+
+```bash
+kdeps add page                          # every route; kdeps add page /claim: only this one
+kdeps add page --feedback               # also asks "Was this answer good?" below each answer
+kdeps add page --output public/form.html   # next to a page that you keep; --replace writes over it
+```
+
+Run it again after a change of the fields: it writes only the block `kdeps-forms`. Texts and style
+that you changed stay. The page asks for the API token one time.
+
+With `--feedback` (`deploy.apiServer.feedback: true`), `kdeps feedback` lists the answers that
+people rated, and `kdeps feedback ID --save NAME --expect "30 days"` writes the question as an eval
+that fails until the answer has that text. A page of your own sends
+`POST {"good": false, "comment": "..."}` to the address in `meta.feedback` of the answer.
+
+A page of your own:
 
 Add `webServer` next to `apiServer` in the same workflow. Web routes are
 public (no bearer token — browser navigations cannot send one); API routes

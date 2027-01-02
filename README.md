@@ -8,7 +8,7 @@ kdeps runs AI agents from YAML files on your own computer. An [agent skill](http
 
 ## Quick start
 
-**1. Install kdeps.** The skill targets kdeps **v3.49.0**: every key, command and example in it is checked against that release.
+**1. Install kdeps.** The skill targets kdeps **v3.50.0**: every key, command and example in it is checked against that release.
 
 ```bash
 brew install kdeps/tap/kdeps                                                    # macOS or Linux with Homebrew
@@ -87,7 +87,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     workflow-settings.md    # deploy (apiServer, auth, TLS, runtime), memory, agent
     online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
-    older-releases.md       # what kdeps 3.48.0 does not have, or does differently
+    older-releases.md       # what kdeps 3.49.0 and 3.48.0 do not have, or does differently
   scripts/
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata
 tests/                      # CI only — not installed with the skill
@@ -121,6 +121,7 @@ CI runs all three on every push to `main`.
 | `workflows/webserver` | Static `webServer` |
 | `workflows/listen-bot` | Telegram bot with memory, and evals with `event:` (no token) |
 | `workflows/web-app` | Path parameters, form `rules:`, `renewSession()` / `clearSession()`, `spa: true` |
+| `workflows/claim-page` | The page of `kdeps add page`, an upload with `type: file`, `feedback: true` |
 | `workflows/file-answer` | `apiResponse: file:` from one folder |
 | `workflows/session` | `session:` SQLite config |
 | `workflows/documents` | `sheet_write`, `sheet_read`, `word_write`, `pdf_write`, and `calendar_write` with `if_free` |

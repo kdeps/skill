@@ -1,13 +1,30 @@
-# When the user stays on kdeps 3.48.0
+# When the user stays on kdeps 3.49.0 or 3.48.0
 
-Read this when `kdeps --version` prints 3.48.0 and the user cannot update. The rest of this skill
-is about 3.49.0. The changed behavior is silent, and `kdeps validate` of 3.48.0 refuses the new
+Read this when `kdeps --version` prints 3.49.0 or 3.48.0 and the user cannot update. The rest of
+this skill is about 3.50.0. With 3.48.0, both parts count.
+
+## What 3.49.0 does not have
+
+| Subject | 3.49.0 | 3.50.0 |
+|---|---|---|
+| A web page for the routes | Write `public/index.html` and `webServer:` by hand | `kdeps add page` |
+| Answers that people rate | Not there; `validate` refuses `apiServer.feedback` | `feedback: true`, `kdeps feedback` |
+| An uploaded file in `validations:` | `required:` refuses the request, and there is no `type: file`: use `check: ["request.file('receipt') != nil"]` | `required:` and `type: file` |
+| Ollama in an image | `installOllama: true`, and run `kdeps upgrade` before the build | `backend: ollama` is enough |
+| `pythonPackages: ["pandas>=2.0"]` in an image | The limit has no effect: write `pandas==2.2.3` | It has |
+| A container with no network | `python` steps download Python and packages at the first call | They use the image |
+| Data of a container | No volume in `docker-compose.yml` but those of `databases:` | A volume for sessions, memory and saved values |
+| `requirementsFile` | Relative to the folder where kdeps runs | Relative to `workflow.yaml` |
+
+## What 3.48.0 does not have
+
+The changed behavior is silent, and `kdeps validate` of 3.48.0 refuses the new
 keys: `harness.output` with `score`, `match`, `correct`, `summary` or `tasks`, and `flow.resume`.
 In place of them, use `themes`, `extract` or a `schema`.
 
-## What works differently
+### What works differently
 
-| Subject | 3.48.0 | 3.49.0 |
+| Subject | 3.48.0 | 3.49.0 and newer |
 |---|---|---|
 | `/mcp` and `/a2a` of an agent with a web page on the same port | No token asked | The API token |
 | `KDEPS_BIND_HOST=127.0.0.1` and a `webhook:` with no host in `addr` | The port of the webhook stays open to other computers | Closed too; `addr: "0.0.0.0:16396"` opens it |

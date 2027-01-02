@@ -185,9 +185,9 @@ deploy:
     timezone: Europe/Amsterdam   # of now(), formatDate(), commands, loop.at and schedule.cron;
                                  # without it, the time zone of the computer
     pythonVersion: "3.12"
-    pythonPackages: [pandas, requests]
+    pythonPackages: ["pandas>=2.0", requests]
     osPackages: [ffmpeg]
-    installOllama: true   # opt-in: bake the ollama server into Docker/ISO builds
+    installOllama: true   # only to force it: a chat step with backend: ollama and no baseURL does it
     env:
       MY_FLAG: "value"
 ```
@@ -202,6 +202,10 @@ An unknown key under `apiServer`, `webServer`, `runtime` or `session` is a warni
 in `kdeps validate`: kdeps ignores the key. So are `packages`, `repositories`, `args`,
 `pyprojectFile` and `lockFile` under `runtime`: use `osPackages`, `pythonPackages`,
 `requirementsFile` and `env`.
+
+In a container, what the agent saves (sessions, memory, saved values) is in
+`/home/kdeps/.kdeps`. The `docker-compose.yml` of `kdeps build --to package` has a volume for
+it; with `docker run`, add `-v NAME-state:/home/kdeps/.kdeps`.
 
 ## Relative paths
 
@@ -239,13 +243,13 @@ Chat resources run on the **file backend (llamafile)** unless configured
 otherwise: model aliases like `llama3.2:1b` resolve to Mozilla llamafiles,
 auto-downloaded to `~/.kdeps/models` and self-served locally. No ollama or
 other server is installed in images by default; the referenced llamafiles are
-pre-baked instead. To use ollama, set `installOllama: true` and pin the
-runtime backend:
+pre-baked instead. To use ollama, name the backend. The image then has Ollama, and
+downloads the models when it starts. `installOllama: false`, or a `baseURL:` in the
+step, leaves it out:
 
 ```yaml
 deploy:
   runtime:
-    installOllama: true
     env:
       KDEPS_DEFAULT_BACKEND: ollama
 ```

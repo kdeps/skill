@@ -178,6 +178,7 @@ kdeps replay --only summarize    # one step with the same data, to work on its p
 kdeps replay --from total        # this step and the ones after it; --all: every step
 kdeps replay --list              # then: kdeps replay 3
 kdeps replay --from total --save "product without a price"   # also writes evals/product_without_a_price.yaml
+kdeps feedback ID --save "return time" --expect "30 days"    # an eval of an answer that a person rated as wrong
 ```
 
 - The steps before the start give what they gave before: no model call, no wait. The steps that

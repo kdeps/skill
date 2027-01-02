@@ -14,13 +14,13 @@ license: Apache-2.0
 metadata:
   author: kdeps
   version: "1.0.0"
-  kdeps: "3.49.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
+  kdeps: "3.50.0"   # the kdeps release this skill matches; CI and tests/validate.sh use it
 ---
 
 # kdeps Skill
 
-This skill targets kdeps **v3.49.0**. Every key, command and example here is
-checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.49.0 or
+This skill targets kdeps **v3.50.0**. Every key, command and example here is
+checked against that release. Look first: `kdeps --version`. When the user has kdeps 3.50.0 or
 newer, keep it. An older one: `kdeps upgrade --self`, or the command that it prints for Homebrew.
 When there is none, install it, with no administrator rights:
 
@@ -77,6 +77,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    | Who it is, how it answers | The system prompt below `scenario:` in `resources/llm.yaml`. Its `role:` stays `system`. PyBot has fixed answers and ignores it: run `kdeps model llama3.2` too, and tell the user the size of the download |
    | The name and look of the page | `<title>`, `<h1>`, `value="Hello!"` and `--accent:` in `public/index.html` |
    | The description | `metadata.description` in `workflow.yaml`: `kdeps verify` warns about the text of `kdeps new` |
+   | A form with more fields, or a file to upload | `validations:` of the steps, then `kdeps add page`: it writes the page again with a form for each route (`references/agent.md`) |
    | Data that the model must know | A step with `kdeps add COMPONENT ID --before llm`, read in `prompt:` of `resources/llm.yaml` |
 
 2. **Look a thing up before you write it.** None of these needs a project.
@@ -211,7 +212,7 @@ Read a file only when the task needs it. Each one starts with what it holds.
 | Put an agent online for other people: a server, HTTPS, a token for each person | `references/online.md` |
 | Share or publish: `kdeps build --to package`, `kdeps.pkg.yaml`, kdeps.io | `references/registry.md` |
 | Models, backends, credentials and the other rules of every file | `references/rules.md` |
-| The user stays on kdeps 3.48.0 | `references/older-releases.md` |
+| The user stays on kdeps 3.49.0 or 3.48.0 | `references/older-releases.md` |
 | A project that validates but does the wrong thing | `references/mistakes.md` |
 
 The `tests/fixtures/...` folders that the reference files name are complete projects in
@@ -274,6 +275,6 @@ cp -r /tmp/kdeps-skill/skills/kdeps ~/.grok/skills/kdeps     # Grok
 | `references/rules.md` | The rules of every manifest: models and backends, credentials, packages, top-level groups |
 | `references/verify.md` | `kdeps validate`, `kdeps verify`, every form of an eval, `kdeps replay`, `compare` and `map`, work in a team |
 | `references/mistakes.md` | Every known mistake, with the correction |
-| `references/older-releases.md` | Keys and behavior of 3.49.0 that 3.48.0 does not have |
+| `references/older-releases.md` | Keys and behavior that 3.49.0 and 3.48.0 do not have |
 | `references/online.md` | A Linux server with Caddy and systemd, tokens for people, the checks from outside, Docker |
 | `references/registry.md` | `kdeps.pkg.yaml`, verify, `build --to package`, publish to kdeps.io, paid packages (`kdeps store buy`, `activate`, `seller`, `kdeps trust`) |

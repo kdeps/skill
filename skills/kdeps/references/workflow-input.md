@@ -492,6 +492,11 @@ when the steps need one field, the line fills it; for more fields, type JSON
 | `file('*.pdf')` | Uploaded or local file content by glob |
 | `request.files()` | Paths of all uploaded files |
 | `request.file('name')` | Text of the upload in the form field `name`, or `nil` |
+| `get('receipt', 'filepath')` | Path of the upload in the form field `receipt` |
 | `info('path')` | Request metadata: method, path, sessionId, filecount |
+
+Check an upload in `validations:`: `required: [receipt]`, and a rule
+`{field: receipt, type: file, accept: [.pdf, image/*]}`. `kdeps run`, `kdeps export openapi` and
+`kdeps add page` then send a form with the file.
 
 Component resources must use `input('name')`, not `inputs.name`.

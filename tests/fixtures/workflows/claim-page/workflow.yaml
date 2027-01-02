@@ -1,0 +1,32 @@
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: skill-test-claim-page
+  version: "1.0.0"
+  description: Skill fixture - a page from kdeps add page, an uploaded file, answers that people rate
+  targetActionId: claim
+
+deploy:
+  apiServer:
+    hostIp: "127.0.0.1"
+    portNum: 17651
+    feedback: true
+    routes:
+      - path: /claim
+        methods: [POST]
+        description: Send a claim
+
+  # The page for people (kdeps add page), on the same port.
+  webServer:
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+
+evals:
+  - name: no receipt
+    request: {method: POST, path: /claim, body: {name: Ann, amount: 12}}
+    assert:
+      status: 400
+      body: {contains: receipt}

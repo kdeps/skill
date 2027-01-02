@@ -1,0 +1,12 @@
+actionId: claim
+validations:
+  routes: [/claim]
+  required: [name, amount, receipt]
+  rules:
+    - {field: name, type: string, maxLength: 80, description: Your first and last name}
+    - {field: amount, type: number, min: 1, max: 5000}
+    - {field: receipt, type: file, accept: [.pdf, image/*]}
+apiResponse:
+  response:
+    message: "Thanks {{ get('name') }}, we got {{ len(request.files()) }} file"
+    path: "{{ get('receipt', 'filepath') }}"

@@ -217,7 +217,7 @@ kdeps install finance-pack --group ledger   # one group of an asset pack
   package stop.
 
 To sell: `kdeps store seller login` (GitHub device code; the GitHub name is the seller name),
-`kdeps store seller payouts` (prints the Stripe page for bank details, one time), then
+`kdeps store seller payouts` (prints the Stripe page for bank details; again later to change them), then
 
 ```bash
 kdeps build --to package .

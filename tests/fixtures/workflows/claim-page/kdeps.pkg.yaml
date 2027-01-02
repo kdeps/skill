@@ -1,0 +1,6 @@
+name: skill-test-claim-page
+version: "1.0.0"
+type: workflow
+description: Skill fixture - a page from kdeps add page, an uploaded file, answers that people rate
+license: Apache-2.0
+tags: [test, fixture]
