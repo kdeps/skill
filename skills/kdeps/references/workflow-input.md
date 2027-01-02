@@ -48,7 +48,7 @@ deploy:
 Uploads (`multipart/form-data`): kdeps keeps every file, also two files with the
 same field name. `request.files()` lists the paths: the fields `file`, `file[]`,
 `files`, `files[]` first, then the others by name. Run a step once per file with
-`items: ["{{ request.files() }}"]`; `{{ item }}` is the path. The output is then a list in the
+`flow: {items: ["{{ request.files() }}"]}`; `{{ item }}` is the path. The output is then a list in the
 same order, also for one file, and with `onError: {action: continue, fallback: ...}` a failed file
 has the fallback in its place. `info('filenames')` lists the names that the user gave, in the same
 order; the path on disk has a random part before the name. Call it with

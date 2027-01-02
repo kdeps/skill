@@ -71,9 +71,22 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
    cd my-agent               # then read AGENTS.md there: the rules of this project
    ```
 
-   For a project that is not a chat with a page, delete `public/`, the `webServer:` block and `resources/llm.yaml`, take `llm` out of the `requires:` of `resources/response.yaml`, and write the README again.
+   For a project that is not a chat with a page, delete `public/`, the `webServer:` block and `resources/llm.yaml`, take `llm` out of the `requires:` of `resources/response.yaml`, and write the README again. For an API with a model and no page, keep `resources/llm.yaml`, or move its `validations:` to the first step that reads the request: they refuse a request with a missing field. Change the route and the field in `evals:` too.
 
-   For a chat agent with a page, the files are ready: change only what the user asked for.
+   For a chat agent with a page, the files are ready but for one thing: in 3.50.0 each question is a new
+   conversation, so "How do I cook the first one?" gets a wrong answer. Always add this at the end of
+   `resources/llm.yaml`, unless the file has a `loop:` or the user wants single questions:
+
+   ```yaml
+   # resources/llm.yaml (part)
+   chat:
+     loop:                                  # next to model: and context:
+       tools: none                          # talk only: the model gets no tools
+       session: "{{ info('sessionId') }}"   # one conversation for each browser
+       keep: 30d                            # kept in ~/.kdeps/sessions: tell the user
+   ```
+
+   Then change only what the user asked for.
 
    | The user wants | Change |
    |---|---|
@@ -233,13 +246,14 @@ the skill repository (https://github.com/kdeps/skill), not in the installed skil
 ## Before you say it is done
 
 ```bash
-kdeps validate .        # no error and no warning
+kdeps validate .        # no error and no warning; --skip-env while the user has not written .env yet
 kdeps test              # each behavior has a case, and all pass
 kdeps run --dev         # one real request works
 kdeps verify .          # only before you share or publish it
 ```
 
-With a model that you could not run here, say that in your last message. For a user who does not
+A text for a local model: at most 3000 characters, with `timeout: 5m`, or the answer takes minutes on a computer with no
+graphics card (`references/agent.md`). With a model that you could not run here, say that in your last message. For a user who does not
 program, `references/hand-over.md` has what that message says, and a file that starts the agent with a
 double-click.
 
