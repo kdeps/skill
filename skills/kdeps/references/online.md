@@ -41,6 +41,7 @@ deploy:
 scp -r my-agent root@SERVER:/opt/                # on the computer of the user; the rest on the server
 apt-get update && apt-get install -y caddy curl python3
 curl -LsSf https://raw.githubusercontent.com/kdeps/kdeps/main/install.sh | sh -s -- -b /usr/local/bin
+curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh   # only for a project with a python step
 useradd --create-home agent && chown -R agent: /opt/my-agent
 (umask 077; cat > /etc/my-agent.env <<EOF
 KDEPS_BIND_HOST=127.0.0.1

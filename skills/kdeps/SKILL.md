@@ -97,7 +97,7 @@ Do these steps in this order. Each one is checked by kdeps itself, so you do not
 
    ```bash
    kdeps add http_request fetch --with url=https://example.com   # a ready-made step (a component)
-   kdeps add python total           # a script
+   kdeps add python total           # a script; needs uv on the computer (references/resources.md)
    kdeps add chat summarize         # a model step; --before STEP when another step than the last reads it
    kdeps add curl URL -H "Authorization: Bearer KEY"   # a step from a curl example; the key goes to .env
    kdeps add openapi openapi.json   # the calls of a service; add one by its name (references/connectors.md)

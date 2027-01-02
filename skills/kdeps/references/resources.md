@@ -702,8 +702,21 @@ component:
 The output is what the script prints: a JSON object or list as data, anything else
 as text.
 
-A `python` step needs `uv` on the `PATH`: kdeps makes the virtual environment with
-it. Without it, the step fails with `exec: "uv": executable file not found`.
+A `python` step needs `uv` on the `PATH`, also with no `packages:` and also when the
+computer has Python. kdeps does not install it, and `kdeps validate`, `kdeps doctor` and
+`kdeps run --plan` do not say that it is missing: the step fails with `uv is not installed`.
+So run `uv --version` before you hand over a project with such a step, and tell the person
+to install uv one time and open a new terminal:
+
+- macOS, Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- Windows PowerShell: `irm https://astral.sh/uv/install.ps1 | iex`
+- A server, for the user of a service: `curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin sh`
+- CI: the file of `kdeps export ci` does not install it. Add the first command before `kdeps test`.
+
+`browser`, `browser_session`, `computer_use` and `ocr_pdf` need uv too. An image of
+`kdeps build` has it. uv brings Python 3.12 when the computer has no such version. Name each
+package that the script imports in `packages:`; one from `pip install` is not in the
+environment of the step.
 
 Pass request data and other steps' output in `env:` and read it with
 `os.environ`. Do not paste `{{ get(...) }}` into `script:`: a quote in the data
