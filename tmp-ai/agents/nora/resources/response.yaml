@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: response
+name: API Response
+flow:
+  requires:
+    - llm
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/chat]
+
+apiResponse:
+  success: true
+  response:
+    # chat output is the raw response object; the reply text is at .message.content
+    answer: "{{ output('llm').message.content }}"
+    # the model that answered: the page in public/ says when it is PyBot
+    model: "{{ output('llm').model }}"

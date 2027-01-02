@@ -1,0 +1,19 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: list
+validations:
+  methods: [POST]
+  routes: [/api/v1/day]
+  required: [day]
+  rules:
+    - {field: day, type: date, message: "Please choose a day."}
+  check:
+    - info('client') == ''     # the owner only, not a guest or a named client
+  error:
+    code: 403
+    message: "Only the salon owner can see the list."
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "SELECT time, name, phone FROM appointments WHERE day = $1 ORDER BY time"
+    params: ["{{ get('day', 'param') }}"]

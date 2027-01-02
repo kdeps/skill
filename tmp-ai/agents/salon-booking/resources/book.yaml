@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: book
+validations:
+  methods: [POST]
+  routes: [/api/v1/book]
+  required: [name, phone, day, time]
+  rules:
+    - {field: name, type: string, minLength: 2, maxLength: 80, message: "Please write your name."}
+    - {field: phone, type: string, pattern: '^\+?[0-9 ()./-]{6,20}$', message: "Please write a phone number, digits only."}
+    - {field: day, type: date, message: "Please choose a day."}
+    - field: time
+      type: string
+      enum: ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30", "17:00", "17:30"]
+      message: "Please choose a time from the list."
+  check:
+    - "get('day', 'param') + ' ' + get('time', 'param') > formatDate(now(), 'YYYY-MM-DD HH:mm')"
+  error:
+    code: 400
+    message: "That time has already passed. Please choose a later one."
+flow:
+  onError:
+    action: continue
+    when: ["error.type == 'CONFLICT'"]
+    fallback: {taken: true}
+component:
+  name: sql
+  with:
+    connectionName: main
+    query: "INSERT INTO appointments (day, time, name, phone) VALUES ($1, $2, $3, $4)"
+    params:
+      - "{{ get('day', 'param') }}"
+      - "{{ get('time', 'param') }}"
+      - "{{ get('name', 'param') }}"
+      - "{{ get('phone', 'param') }}"

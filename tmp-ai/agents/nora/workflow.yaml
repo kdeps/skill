@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/workflow.json
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: nora
+  description: Nora, a cook who helps people decide what to make for dinner
+  version: "1.0.0"
+  targetActionId: response
+
+deploy:
+  apiServer:
+    hostIp: "0.0.0.0"
+    portNum: 16395
+    routes:
+      - path: /api/v1/chat
+        methods: [POST]
+        description: Ask Nora what to make for dinner   # a model reads this when the agent is its tool
+
+  # The page in public/, on the same port. It asks for the API token once.
+  webServer:
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+
+# kdeps test runs these cases in-process, with no port bound.
+# They need no model. Add a case for each behavior you want to keep.
+evals:
+  - name: health
+    request:
+      path: /health
+    assert:
+      status: 200
+
+  - name: rejects an empty question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: ""
+    assert:
+      status: 400
+
+  # mock: gives the chat step llm a fixed reply, so these cases need no model.
+  # They check the wiring, not what llama3.2 says.
+  - name: suggests a dinner
+    request:
+      method: POST
+      path: /api/v1/chat
+      body:
+        q: "I have eggs and rice. What can I make?"
+    mock:
+      llm: "How about egg fried rice? It takes 15 minutes."
+    assert:
+      status: 200
+      body:
+        jsonPath:
+          - path: $.data.answer
+            equals: "How about egg fried rice? It takes 15 minutes."
+
+  - name: rejects a request with no question
+    request:
+      method: POST
+      path: /api/v1/chat
+      body: {}
+    assert:
+      status: 400

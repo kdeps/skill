@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: report
+name: Add up the expenses by category
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/report]
+  required: [file]
+  rules:
+    - {field: file, type: file, maxItems: 1, description: "The CSV file from your bank"}
+
+component:
+  name: python
+  with:
+    scriptFile: scripts/report.py
+    env:
+      CSV_PATH: "{{ get('file', 'filepath') }}"
+    timeout: 60s

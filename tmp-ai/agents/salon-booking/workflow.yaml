@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/workflow.json
+apiVersion: kdeps.io/v1
+kind: Workflow
+
+metadata:
+  name: salon-booking
+  description: Books hair salon appointments and shows the appointments of a day
+  version: "1.0.0"
+  targetActionId: response
+
+databases:
+  main:
+    file: data/salon.db
+    setup: db/
+
+deploy:
+  apiServer:
+    hostIp: "0.0.0.0"
+    portNum: 16395
+    routes:
+      - path: /api/v1/book
+        methods: [POST]
+        public: true          # customers book without a password
+        description: Book an appointment
+      - path: /api/v1/day
+        methods: [POST]       # needs the API token: only the salon
+        description: Appointments of one day
+    cors:
+      allowOrigins: ["http://localhost:16395"]
+    rateLimit:
+      requestsPerMinute: 30
+      burst: 30
+
+  # The page for people (kdeps add page), on the same port.
+  webServer:
+    routes:
+      - path: /
+        serverType: static
+        publicPath: ./public
+
+# kdeps test runs these with new, empty databases, shared by the cases:
+# each case uses its own day.
+evals:
+  - name: books a free time and shows it in the list
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "2099-03-02", time: "10:00"}}
+    assert:
+      status: 200
+      body: {contains: "Your appointment is booked."}
+    then:
+      - request: {method: POST, path: /api/v1/day, body: {day: "2099-03-02"}}
+        assert:
+          status: 200
+          body:
+            jsonPath:
+              - {path: '$.data.appointments[0].name', equals: Ann}
+              - {path: '$.data.appointments[0].time', equals: "10:00"}
+  - name: does not book the same time twice
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "2099-03-03", time: "10:00"}}
+    assert: {status: 200}
+    then:
+      - request: {method: POST, path: /api/v1/book, body: {name: Bob, phone: "0687654321", day: "2099-03-03", time: "10:00"}}
+        assert:
+          status: 409
+          body: {contains: "already booked"}
+      - request: {method: POST, path: /api/v1/day, body: {day: "2099-03-03"}}
+        assert:
+          status: 200
+          body: {contains: Ann}
+  - name: lists a day in order of time
+    request: {method: POST, path: /api/v1/book, body: {name: Late, phone: "0612345678", day: "2099-03-04", time: "15:00"}}
+    assert: {status: 200}
+    then:
+      - request: {method: POST, path: /api/v1/book, body: {name: Early, phone: "0612345678", day: "2099-03-04", time: "09:00"}}
+        assert: {status: 200}
+      - request: {method: POST, path: /api/v1/day, body: {day: "2099-03-04"}}
+        assert:
+          status: 200
+          body:
+            jsonPath:
+              - {path: '$.data.appointments[0].name', equals: Early}
+              - {path: '$.data.appointments[1].name', equals: Late}
+  - name: refuses a day in the past
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "2020-01-06", time: "10:00"}}
+    assert: {status: 400, body: {contains: "already passed"}}
+  - name: refuses a time that is not offered
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "2099-03-02", time: "03:00"}}
+    assert: {status: 400}
+  - name: refuses a booking with no phone number
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, day: "2099-03-02", time: "10:00"}}
+    assert: {status: 400}
+  - name: refuses the day written as 02/03/2099
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "02/03/2099", time: "10:00"}}
+    assert: {status: 400}
+  - name: refuses the day written as 2099-3-2
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "2099-3-2", time: "10:00"}}
+    assert: {status: 400}
+  - name: refuses the day written as 2099-02-30
+    request: {method: POST, path: /api/v1/book, body: {name: Ann, phone: "0612345678", day: "2099-02-30", time: "10:00"}}
+    assert: {status: 400}
