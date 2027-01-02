@@ -9,11 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {d: built, u: "https://example.com"}
-          - {d: built, u: "https://go.dev/blog/go1.22"}
-          - {d: short, u: "https://go.dev/blog/go1.22"}
-          - {d: plain, u: "https://go.dev/blog/go1.22 https://example.com"}
-          - {d: plain, u: "https://en.wikipedia.org/wiki/Tea"}
+          - {d: summary, u: "https://en.wikipedia.org/wiki/Tea"}
+          - {d: summary, u: "https://go.dev/blog/go1.22 https://example.com"}
           - {d: chat, u: ""}
     steps:
       - uses: actions/checkout@v4

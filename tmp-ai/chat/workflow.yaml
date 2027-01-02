@@ -3,8 +3,8 @@ apiVersion: kdeps.io/v1
 kind: Workflow
 
 metadata:
-  name: a
-  description: AI agent powered by kdeps
+  name: nora
+  description: Nora, a cook who helps people decide what to make for dinner
   version: "1.0.0"
   targetActionId: response
 

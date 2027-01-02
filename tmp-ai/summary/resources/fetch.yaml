@@ -9,10 +9,10 @@ validations:
   rules:
     - {field: url, type: string}
   check:
-    - isUrl(get('url', 'param'))
+    - get('url', 'param') != ''
   error:
     code: 400
-    message: "'url' must be a web address that starts with http:// or https://"
+    message: "'url' is required"
 
 component:
   name: web_scraper

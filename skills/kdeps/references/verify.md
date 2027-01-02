@@ -82,7 +82,7 @@ evals:
 `kdeps test` starts no model only when each case that expects an answer (not `/health`, not
 a status of 400 or higher) gives every chat step a `mock:`, a `fail:` or
 `assert.steps.ID.ran: false`. A `skip:` line alone does not tell it: a case with none of the
-three starts the model first (PyBot is a download). `steps.ID.prompt` compares the
+three starts the model first (PyBot is a download), also an `event:` case that expects an `error`. `steps.ID.prompt` compares the
 `prompt:` only, not the `scenario:` messages. An `apiResponse` with `success: false` in an
 `input:` case is an answer, not an error: check it with `body`. The `rateLimit` of the
 project counts the cases: a `burst` under the number of cases gives `429`.

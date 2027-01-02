@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://kdeps.com/schemas/v1/resource.json
+actionId: summarize
+name: Summarize in three sentences
+
+flow:
+  requires:
+    - fetch
+
+validations:
+  methods: [POST]
+  routes: [/api/v1/summarize]
+
+chat:
+  model:
+    # A local model of about 3 GB: run `kdeps model ministral3` once before the first real request.
+    name: ministral3
+    timeout: 120s
+  context:
+    scenario:
+      - role: system
+        prompt: |
+          You summarize web pages. Answer with exactly three sentences that say
+          what the page is about. Use only the text you are given. No list, no heading.
+    prompt: "Summarize this page in three sentences:\n\n{{ truncate(output('fetch'), 6000) }}"

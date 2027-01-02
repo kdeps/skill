@@ -330,6 +330,17 @@ Which local model for which job (measured on 4 CPU cores with no graphics card):
 | Write to a customer, such as the reply to a review | `ministral3` | `llama3.2` said sorry for things that nobody wrote, and began with "Here is a potential reply" |
 | Call tools in an agent loop (`loop:`) | `qwen3.5:4b` (3.9 GB) | Smaller models describe a tool call in text or answer from their own knowledge. The first answer takes minutes |
 
+How much text: on that computer, `ministral3` needed one to two minutes to summarize
+a page of 6000 characters, and a long web page cut at 20 000 characters ran into `timeout: 5m`. Cut a web page or a document before the prompt,
+`{{ truncate(output('fetch'), 6000) }}`, set `timeout: 5m`, and tell the user that the model reads
+only the start. For a whole long text, use a cloud model, or `summary` of
+`references/answer-forms.md` in a job that nobody waits for.
+
+A draft for a customer: a model that does not know the facts makes them up (`ministral3` wrote "we
+do not have a store in Utrecht"). Give it the facts in the prompt, or write in the role: `When the
+answer needs a fact that is not here, write that we will look it up.` Show it to a person before it
+goes out.
+
 Answers in the language of the question: most models do this by themselves. Name no language in the role:
 "Answer an English question in English, and a German question in German" made `ministral3` answer English
 questions in German. When it is needed: `The language of your answer is always the language of the

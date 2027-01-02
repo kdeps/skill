@@ -1,4 +1,4 @@
-# summarizer
+# page-summary
 
 This is a kdeps workflow. kdeps runs it from the YAML files in this directory.
 
