@@ -698,7 +698,8 @@ without HTML). To run for each new item, use it in a `poll:` with `watch: {id: i
 ## ocr_image and ocr_pdf (components)
 
 Read text from a picture or a scanned PDF with tesseract, on this computer. A `component:`
-step installs tesseract when it is missing (apt-get, apk or brew).
+step installs a missing tesseract on a Mac with Homebrew, and on Linux only as root. Else the
+person installs it (<https://kdeps.com/workflow/programs#tesseract>). `ocr_pdf` also needs uv.
 
 ```yaml
 component:
@@ -717,7 +718,8 @@ component:
 ## transcribe_audio (component)
 
 Transcribe audio or video through a speech API. `transcribe_audio_offline` does it on this
-computer with `whisper-cli`, which the user installs.
+computer with `whisper-cli`, which the user installs
+(<https://kdeps.com/workflow/programs#whisper-cli>).
 
 ```yaml
 component:
@@ -762,7 +764,8 @@ component:
 ```
 
 `speak_text_offline` needs no key: `text`, `voice` (a language such as `en`, `de`),
-`speed` (words a minute) and `outputFile`. It runs `espeak-ng` and makes a WAV file.
+`speed` (words a minute) and `outputFile`. It runs `espeak-ng`, which the user installs
+(<https://kdeps.com/workflow/programs#espeak-ng>), and makes a WAV file.
 
 ## generate_image (component)
 

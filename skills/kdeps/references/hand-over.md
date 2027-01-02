@@ -112,8 +112,8 @@ kdeps run --background             # in 3.50.0, add --dev to the first start on 
 2. `kdeps verify .`, then `kdeps build --to package . --output dist/`: it makes
    `dist/NAME-VERSION.kdeps`, with no `.env` in it.
 3. They install kdeps, then run `kdeps install ~/Downloads/NAME-VERSION.kdeps` and
-   `kdeps run NAME --dev`. With a `python` step in the project, they install uv before that:
-   `references/resources.md` has the command.
+   `kdeps run NAME --dev`. Before that, they install the programs that the steps need, such as uv
+   for a `python` step: `references/resources.md`, "Programs that a step needs".
 4. For a new version, raise `metadata.version` and send the new file. They run
    `kdeps upgrade ~/Downloads/NAME-NEW.kdeps`. Saved values and `.env` stay. A file that they changed
    is replaced, and stays next to the new one as `.bak`: say so.
