@@ -510,6 +510,7 @@ when the steps need one field, the line fills it; for more fields, type JSON
 | `get('q')` | Auto-detect: param, body field, prior resource output |
 | `input('q')` | Strictly request inputs (params, headers, body, component `with:`) |
 | `file('notes/*.md')` | Text of the files of the project by glob, as a list; not of uploads |
+| `get('receipt', 'filepath')` | Path of the upload in the form field `receipt` |
 | `request.files()` | Paths of all uploaded files |
 | `request.file('name')` | Text of the upload in the form field `name`, or `nil` |
 | `info('path')` | Request metadata: method, path, sessionId, filecount |

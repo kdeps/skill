@@ -276,7 +276,8 @@ deploy:
 Keep them with `-v ollama-models:/app/.ollama/models`, or build with `KDEPS_OFFLINE_MODE=true` to
 have them in the image. When Ollama runs outside the image,
 set `installOllama: false` and give the container `OLLAMA_HOST=http://HOST:11434`. Mount what
-the agent saves on `/home/kdeps/.kdeps`.
+the agent saves (sessions, memory, saved values): `-v NAME-state:/home/kdeps/.kdeps`. The
+`docker-compose.yml` of `kdeps build --to package` has that volume.
 
 ## Databases
 

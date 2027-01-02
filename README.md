@@ -89,7 +89,7 @@ skills/kdeps/               # the agent skill (agentskills.io layout)
     running.md              # a page, --share, background, undo, feedback, alerts
     online.md               # a server with HTTPS, tokens for people
     registry.md             # kdeps.pkg.yaml and publishing to kdeps.io
-    older-releases.md       # what kdeps 3.49.0 does not have, or does differently
+    older-releases.md       # what kdeps 3.49.0 and 3.48.0 do not have, or does differently
   scripts/
     scaffold-pkg.sh         # generate kdeps.pkg.yaml from metadata
 tests/                      # CI only — not installed with the skill
